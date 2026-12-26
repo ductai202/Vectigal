@@ -218,7 +218,7 @@ func serve(t *testing.T, overrides map[string]string) string {
 	}
 }
 
-// A profile can hold prompts and keys, so it has its own address, and needs a decision.
+// Profiles show internals and cost CPU time, so they have their own address, and need a decision.
 func TestProfilesOnlyOnTheirOwnAddress(t *testing.T) {
 	var listen net.ListenConfig
 	free, err := listen.Listen(t.Context(), "tcp", "127.0.0.1:0")

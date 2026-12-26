@@ -109,8 +109,8 @@ func run(ctx context.Context, getenv func(string) string, output io.Writer) erro
 	return err
 }
 
-// serveProfiles shows memory and CPU profiles, for load tests. They can hold prompts
-// and keys, so without an address nothing is served.
+// serveProfiles shows memory and CPU profiles, for load tests. They show how the program
+// works inside, and each one costs CPU time, so without an address nothing is served.
 func serveProfiles(ctx context.Context, address string, logger *slog.Logger) (stop func(), err error) {
 	if address == "" {
 		return func() {}, nil
@@ -125,7 +125,7 @@ func serveProfiles(ctx context.Context, address string, logger *slog.Logger) (st
 	mux.HandleFunc("GET /debug/pprof/profile", pprof.Profile)
 	profiles := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = profiles.Serve(listener) }()
-	logger.Warn("profiles are served, and can hold prompts and keys", "address", listener.Addr().String())
+	logger.Warn("profiles are served, for load tests only", "address", listener.Addr().String())
 	return func() { _ = profiles.Close() }, nil
 }
 

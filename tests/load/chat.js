@@ -1,6 +1,5 @@
 // One load test. tests/load/run.py sets everything through the environment.
 //   MODE=rate:    RATE requests/s for SECONDS, started on time even if the target is slow
-//   MODE=rise:    RATE requests/s at first, then more, up to TO after SECONDS
 //   MODE=clients: CLIENTS at the same time, each sends its next request after the last one
 import http from 'k6/http'
 import { Counter, Trend } from 'k6/metrics'
@@ -9,7 +8,6 @@ const e = __ENV
 const seconds = Number(e.SECONDS)
 const shape = {
   rate: { executor: 'constant-arrival-rate', rate: Number(e.RATE), timeUnit: '1s', duration: `${seconds}s` },
-  rise: { executor: 'ramping-arrival-rate', startRate: Number(e.RATE), timeUnit: '1s', stages: [{ target: Number(e.TO), duration: `${seconds}s` }] },
   clients: { executor: 'constant-vus', vus: Number(e.CLIENTS), duration: `${seconds}s` },
 }[e.MODE]
 if (e.MODE !== 'clients') Object.assign(shape, { preAllocatedVUs: Number(e.VUS || 200), maxVUs: Number(e.VUS || 200) })

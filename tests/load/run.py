@@ -1,11 +1,11 @@
 """Measures the quality targets with k6, and writes every run to docs/benchmarks/data.
 
-Usage: python tests/load/run.py [--quick] [name ...]. Without names, all tests run, in about 90 minutes.
+Usage: python tests/load/run.py [--quick] [name ...]. Without names, all tests run, in about 3 hours.
 Needs Docker with 8 CPUs, and Python. Stop other containers first: they take time from what is measured.
 --quick makes everything short, to try the scripts. Its numbers go to a temporary folder and mean nothing.
 """
 
-import collections, concurrent.futures, contextlib, json, math, pathlib, platform, statistics, subprocess, sys, tempfile, threading, time, urllib.request
+import concurrent.futures, contextlib, json, math, pathlib, platform, random, statistics, subprocess, sys, tempfile, threading, time, urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "e2e"))
 from faults import redis  # noqa: E402
@@ -32,14 +32,18 @@ def number(text):
 
 
 @contextlib.contextmanager
-def watched(into):
-    """Writes the CPU (100 is one CPU) and the memory of each container during the block."""
+def watched(into, sending=False):
+    """Writes the CPU (100 is one CPU) and the memory of each container during the block.
+    If k6 is used, only while it sends, so that its start and end do not make the mean smaller."""
     seen, stop = {}, threading.Event()
 
     def look():
         while not stop.is_set():
-            for line in docker("stats", "--no-stream", "--format", "{{json .}}").splitlines():
-                row = json.loads(line)
+            rows = [json.loads(line) for line in docker("stats", "--no-stream", "--format", "{{json .}}").splitlines()]
+            k6 = [row for row in rows if row["Name"] == "tollgate-k6"]
+            if sending and (not k6 or k6[0]["CPUPerc"] == "--" or float(k6[0]["CPUPerc"].rstrip("%")) < 2):
+                continue
+            for row in rows:
                 if row["CPUPerc"] == "--":  # it starts or stops just now
                     continue
                 used = seen.setdefault(row["Name"].removeprefix("tollgate-full-").removesuffix("-1"), {"cpu": [], "memory": []})
@@ -62,7 +66,7 @@ def k6(targets, model, key, seconds, watch=True, **settings):
                "-v", f"{ROOT / 'tests/load'}:/load:ro", *[a for k, v in settings.items() for a in ("-e", f"{k}={v}")],
                "grafana/k6:2.4.0", "run", "--quiet", "--no-usage-report", "--log-output=none", "/load/chat.js"]
     result = {"settings": {k: v for k, v in settings.items() if k != "KEY"}}
-    with watched(result) if watch else contextlib.nullcontext():
+    with watched(result, sending=True) if watch else contextlib.nullcontext():
         result.update(json.loads(docker(*command).splitlines()[-1]))
     return result
 
@@ -72,11 +76,15 @@ def ops(path):
         return answer.read()
 
 
-def heap():
-    """Bytes of live objects in the gateway. Pools let go of their objects only at the second garbage collection."""
+def memory():
+    """Bytes of live objects and of stacks in the gateway. Pools let go of their objects only at the second garbage collection."""
     ops("/debug/pprof/heap?gc=1")
-    text = ops("/debug/pprof/heap?gc=1&debug=1").decode()
-    return int(next(line.split("=")[1] for line in text.splitlines() if line.startswith("# HeapAlloc")))
+    lines = dict(line[2:].split(" = ", 1) for line in ops("/debug/pprof/heap?gc=1&debug=1").decode().splitlines() if line.startswith("# ") and " = " in line)
+    return {"heap": int(lines["HeapAlloc"]), "stacks": int(lines["Stack"].split(" / ")[0])}
+
+
+def heap():
+    return memory()["heap"]
 
 
 def own_overhead(seconds):
@@ -161,14 +169,18 @@ class Bench:
         """The provider alone comes first. It shows how much k6 and the provider can do."""
         self.warm()
         alone = {"target": "provider", "run": 1, "steps": self.steps([PROVIDER], "fake-1", "none", self.RATES[1:])}
-        runs = [alone] + [{"target": "gateway", "run": run + 1, "steps": self.steps([GATEWAY], "chat", self.key, self.RATES)} for run in range(RUNS)]
-        time.sleep(10)
-        with concurrent.futures.ThreadPoolExecutor() as pool:  # where does the time go?  go tool pprof -top cpu-profile.pb.gz
-            load = pool.submit(k6, [GATEWAY], "chat", self.key, 25, watch=False, MODE="rate", RATE=1000)
-            time.sleep(1 if QUICK else 5)
-            (OUT / "cpu-profile.pb.gz").write_bytes(ops(f"/debug/pprof/profile?seconds={2 if QUICK else 15}"))
-            load.result()
-        return runs
+        return [alone] + [{"target": "gateway", "run": run + 1, "steps": self.steps([GATEWAY], "chat", self.key, self.RATES)} for run in range(RUNS)]
+
+    def profile(self):
+        """Where does the CPU time go?  go tool pprof -top cpu-profile.pb.gz"""
+        self.warm()
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            load = pool.submit(k6, [GATEWAY], "chat", self.key, 40, MODE="rate", RATE=1000)
+            time.sleep(1 if QUICK else 7)
+            (OUT / "cpu-profile.pb.gz").write_bytes(ops(f"/debug/pprof/profile?seconds={2 if QUICK else 30}"))
+            result = load.result()
+        show(result["results"], result["ok_ms"], result["containers"]["gateway"])
+        return [{"run": 1, **result}]
 
     def streams(self):
         script = 'fake:{"text":"%s","chunk_runes":4,"chunk_delay_ms":100}' % ("word" * 100)  # 10 seconds
@@ -185,59 +197,63 @@ class Bench:
         """Clients that read a long answer slowly. What does each of them cost, and which are cut?"""
         runs = []
         seconds = 10 if QUICK else 60
-        for count, speed in ((100, 200),) if QUICK else ((100, 200), (100, 2_000), (100, 20_000), (300, 20_000), (600, 20_000)):
-            before, samples, result = heap(), [], {"clients": count, "bytes_per_second": speed}
-            with watched(result), concurrent.futures.ThreadPoolExecutor() as pool:
-                clients = pool.submit(docker, "run", "--rm", "--name", "tollgate-slow", "--network", "tollgate-full_default", "--cpuset-cpus", "5,6",
-                                      "-v", f"{ROOT / 'tests/load'}:/load:ro", "-e", f"KEY={self.key}", "-e", f"CLIENTS={count}", "-e", f"SECONDS={seconds}",
-                                      "-e", f"SPEED={speed}", "python:3.12-slim", "python", "/load/slow.py")
-                while not clients.done():
-                    samples.append(heap())
-                    time.sleep(5)
-                result |= json.loads(clients.result().splitlines()[-1])
-            time.sleep(5)
-            result |= {"heap_before": before, "heap_during": samples, "heap_after": heap(), "heap_per_client_kib": round((max(samples) - before) / count / 1024, 1)}
-            runs.append(result)
-            show({k: v for k, v in result.items() if k != "containers"}, result["containers"]["gateway"])
+        for run in range(RUNS):
+            for count, speed in ((100, 200),) if QUICK else ((100, 200), (100, 2_000), (100, 20_000), (300, 20_000), (600, 20_000)):
+                memory()
+                before, samples, active, result = memory(), [], [], {"run": run + 1, "clients": count, "bytes_per_second": speed}
+                with watched(result), concurrent.futures.ThreadPoolExecutor() as pool:
+                    clients = pool.submit(docker, "run", "--rm", "--name", "tollgate-slow", "--network", "tollgate-full_default", "--cpuset-cpus", "5,6",
+                                          "-v", f"{ROOT / 'tests/load'}:/load:ro", "-e", f"KEY={self.key}", "-e", f"CLIENTS={count}", "-e", f"SECONDS={seconds}",
+                                          "-e", f"SPEED={speed}", "python:3.12-slim", "python", "/load/slow.py")
+                    while not clients.done():
+                        samples.append(memory())
+                        active.append(round(sum(value for _, value in ask('tollgate_requests_active{stream="true"}'))))
+                        time.sleep(5)
+                    result |= json.loads(clients.result().splitlines()[-1])
+                most = {part: round((max(s[part] for s in samples) - before[part]) / count / 1024, 1) for part in before}
+                result |= {"before": before, "during": samples, "open_streams": active, "kib_per_client": most}
+                time.sleep(15)  # until these streams are gone, and are not counted for the next ones
+                runs.append(result)
+                show({k: v for k, v in result.items() if k not in ("containers", "during")}, result["containers"]["gateway"])
         return runs
 
     def provider_faults(self):
         """The first deployment fails, with and without a second one."""
         broken = {"429": 'fake:{"status":429}', "silent": 'fake:{"first_delay_ms":600000}'}
         runs = []
-        for fault, script in broken.items():
-            for fallback in (False, True):
-                key = self.route("routed", {"upstream_model": script}, *([{}] if fallback else []))
-                self.restart("gateway")  # so that no circuit remembers anything
-                before = self.provider_calls()
-                result = k6([GATEWAY], "routed", key, 60 if fault == "429" else 150, MODE="rate", RATE=50, VUS=4000, STREAM=1, TIMEOUT="90s")
-                calls = self.provider_calls() - before
-                runs.append({"fault": fault, "fallback": fallback, "provider_calls": calls, **result})
-                show(fault, fallback, result["results"], dict(calls))
+        for run in range(RUNS):
+            for fault, script in broken.items():
+                for fallback in (False, True):
+                    name = f"{'silent' if fault == 'silent' else 'full'}{'_fallback' if fallback else ''}_{run + 1}"
+                    key = self.route(name, {"upstream_model": script}, *([{}] if fallback else []))
+                    result = k6([GATEWAY], name, key, 60 if fault == "429" else 150, MODE="rate", RATE=50, VUS=4000, STREAM=1, TIMEOUT="90s")
+                    calls = self.provider_calls(name)
+                    runs.append({"run": run + 1, "fault": fault, "fallback": fallback, "provider_calls": calls, **result})
+                    show(run + 1, fault, fallback, result["results"], calls)
         return runs
 
-    def provider_calls(self):
-        """Finished calls of the routed deployments, for example {"d_routed_0 first": 10}."""
+    def provider_calls(self, name):
+        """Finished calls of an alias, for example {"0 first": 10} for its first deployment. Each case has its own
+        name: Prometheus shows the counters of a stopped gateway for 5 more minutes, so a difference would be wrong."""
         time.sleep(8)  # until the last values have arrived
-        return collections.Counter({f"{labels['deployment']} {labels['kind']}": round(value) for labels, value in
-                                    ask('sum by (deployment, kind) (tollgate_provider_calls_total{deployment=~"d_routed_.*"})')})
+        return {f"{labels['deployment'].removeprefix(f'd_{name}_')} {labels['kind']}": round(value) for labels, value in
+                ask(f'sum by (deployment, kind) (tollgate_provider_calls_total{{deployment=~"d_{name}_.*"}})')}
 
     def outage(self):
         """100 requests are running when the first deployment begins to fail. Each may be repeated safely."""
         runs = []
-        key = self.route("routed", {"upstream_model": 'fake:{"status":503,"first_delay_ms":2000}'}, {})
         for run in range(RUNS):
-            self.restart("gateway")
-            before = self.provider_calls()
-            result = k6([GATEWAY], "routed", key, 1, MODE="rate", RATE=100, VUS=200)
-            calls = self.provider_calls() - before
+            name = f"outage_{run + 1}"
+            key = self.route(name, {"upstream_model": 'fake:{"status":503,"first_delay_ms":2000}'}, {})
+            result = k6([GATEWAY], name, key, 1, MODE="rate", RATE=100, VUS=200)
+            calls = self.provider_calls(name)
             runs.append({"run": run + 1, "provider_calls": calls, **result})
-            show(run + 1, result["results"], dict(calls))
+            show(run + 1, result["results"], calls)
         return runs
 
     def slow_redis(self):
         runs = []
-        for pause in (0, 100, 400, 1500):
+        for run, pause in [(run + 1, pause) for run in range(RUNS) for pause in (0, 100, 400, 1500)]:
             stop = threading.Event()
 
             def stand_still():
@@ -249,7 +265,7 @@ class Bench:
             result = k6([GATEWAY], "chat", self.key, 40, MODE="rate", RATE=200, VUS=1000)
             stop.set()
             thread.join()
-            runs.append({"pause_ms": pause, **result})
+            runs.append({"run": run, "pause_ms": pause, **result})
             show(pause, result["results"], result["ok_ms"])
         return runs
 
@@ -258,17 +274,19 @@ class Bench:
         self.restart("gateway", "gateway-2", "gateway-3", "provider", GATEWAY_CPUS="0", PROVIDER_CPUS="3")
         for target in MANY[1:]:
             wait("the other gateways answer", lambda: self.reached(target))
-        for count in (1, 2, 3):
+        for run, count in [(run + 1, count) for run in range(RUNS) for count in (1, 2, 3)]:
             self.warm(MANY[:count])
-            runs.append({"gateways": count, "steps": self.steps(MANY[:count], "chat", self.key, self.RATES)})
+            runs.append({"run": run, "gateways": count, "steps": self.steps(MANY[:count], "chat", self.key, self.RATES)})
         key_id, key = self.issue()
         put_limits(f"{self.project}/keys/{key_id}", rpm=600, burst=20)
         wait("the limit applies", lambda: any(chat(key)[0] == 429 for _ in range(60)))
         time.sleep(3)  # until the 20 of the burst are there again
-        result = k6(MANY, "chat", key, 60, MODE="rate", RATE=100)
-        allowed = 20 + 600 * int(result["settings"]["SECONDS"]) / 60
-        runs.append({"gateways": 3, "limit": "600 requests a minute, 20 at once", "at_most": allowed, **result})
-        show("one limit over three gateways", result["results"], "allowed", allowed)
+        for run in range(RUNS):
+            result = k6(MANY, "chat", key, 60, MODE="rate", RATE=100)
+            allowed = 20 + 600 * int(result["settings"]["SECONDS"]) / 60
+            runs.append({"run": run + 1, "gateways": 3, "limit": "600 requests a minute, 20 at once", "at_most": allowed, **result})
+            show("one limit over three gateways", result["results"], "allowed", allowed)
+            time.sleep(5)
         self.compose("--profile", "many", "stop", "gateway-2", "gateway-3")
         self.restart("gateway", "provider", GATEWAY_CPUS="0,1", PROVIDER_CPUS="2,3")
         return runs
@@ -282,8 +300,9 @@ class Bench:
         wait("the last key works", lambda: chat(keys[-1]["token"])[0] == 200)
         took, answered = [], []
         with concurrent.futures.ThreadPoolExecutor() as pool:
-            load = pool.submit(k6, [GATEWAY], "chat", self.key, 60, watch=False, MODE="rate", RATE=100)
+            load = pool.submit(k6, [GATEWAY], "chat", self.key, 180, watch=False, MODE="rate", RATE=100)
             for key in keys:
+                time.sleep(random.random() / 2)  # so that the worker, which looks every half second, is met at any moment
                 assert chat(key["token"])[0] == 200, "the key must work before it is revoked"
                 began = time.perf_counter()
                 admin("POST", f"{self.project}/keys/{key['id']}/revoke", want=(200, 204))
@@ -292,6 +311,7 @@ class Bench:
                     time.sleep(0.01)
                 assert status == 401, status
                 took.append(1000 * (time.perf_counter() - began))
+            assert QUICK or not load.done(), "the other requests ended before the last key"
             others = load.result()["results"]
         at = lambda values, share: round(sorted(values)[math.ceil(share * len(values)) - 1], 1)  # noqa: E731
         run = {"keys": len(keys), "other_requests": others, **{name: {f"p{q}": at(values, q / 100) for q in (50, 95, 99, 100)} for name, values in (("api_answered_ms", answered), ("refused_after_ms", took))}, "all_refused_after_ms": [round(t, 1) for t in took]}
@@ -331,13 +351,13 @@ def show(*values):
     print("    ", *values, flush=True)
 
 
-TESTS = ("overhead", "limit", "streams", "slow_clients", "provider_faults", "outage", "slow_redis", "several_gateways", "revocation", "sizes", "proxies")
+TESTS = ("overhead", "limit", "profile", "streams", "slow_clients", "provider_faults", "outage", "slow_redis", "several_gateways", "revocation", "sizes", "proxies")
 
 if __name__ == "__main__":
     names = [name for name in TESTS if name in sys.argv] or TESTS
     git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()  # noqa: E731
     others = [name for name in docker("ps", "--format", "{{.Names}}").split() if not name.startswith("tollgate-")]
-    about = {"commit": git("rev-parse", "HEAD"), "changed_files": len(git("status", "--porcelain").splitlines()), "machine": platform.processor(), "docker": docker("info", "--format", "{{.NCPU}} CPUs, {{.MemTotal}} bytes, {{.ServerVersion}}, {{.KernelVersion}}").strip(), "other_containers": others}
+    about = {"commit": git("rev-parse", "HEAD"), "changed_files": len(git("status", "--porcelain", "--", "gateway", "control-plane", "deploy", "tests").splitlines()), "machine": platform.processor(), "docker": docker("info", "--format", "{{.NCPU}} CPUs, {{.MemTotal}} bytes, {{.ServerVersion}}, {{.KernelVersion}}").strip(), "other_containers": others}
     print(json.dumps(about), flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
     with system("telemetry.yaml", "load.yaml") as (compose, _):

@@ -38,6 +38,8 @@ You need the .NET SDK 10.0.405 or a later patch, and Docker.
 
 `dotnet user-jwts` is for development. In any other environment the control plane refuses to start with local signing keys, and needs an `https` OIDC authority.
 
+Outside Development, both connection strings of PostgreSQL must have `SSL Mode=VerifyFull`. Otherwise the control plane and the migration refuse to start.
+
 ## Change the routing
 
 1. Read `GET /admin/v1/routing/draft`. The answer has an `ETag`.
@@ -48,8 +50,6 @@ You need the .NET SDK 10.0.405 or a later patch, and Docker.
 Then allow the aliases for a tenant, and for its keys. `POST /admin/v1/routing/versions/{version}/rollback` puts an old version in force again.
 
 ## Revoke quickly
-
-Outside Development, both connection strings of PostgreSQL must have `SSL Mode=VerifyFull`. Otherwise the control plane and the migration refuse to start.
 
 Revoking a key, or disabling a tenant or project, reaches gateways through Redis in about a second. Set `ConnectionStrings:Redis`, for example to `127.0.0.1:6379` in Development. In any other environment it is required and must have `ssl=true`. The Redis user needs only these rights:
 

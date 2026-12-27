@@ -48,7 +48,7 @@ def up():
     tags = build()
     run("helm", "upgrade", "development", CHARTS / "development", "--install", "--namespace", NAMESPACE, "--create-namespace",
         "--set-file", f"roles={(ROOT / 'deploy/postgres/10-roles.sh').as_posix()}", "--set", f"images.fakeProvider=tollgate-fake-provider:{tags['tollgate-fake-provider']}", "--wait", "--timeout", "10m")
-    install("--set", f"gateway.image.tag={tags['tollgate-gateway']}", "--set", f"controlPlane.image.tag={tags['tollgate-control-plane']}")
+    install("--set-string", f"gateway.image.tag={tags['tollgate-gateway']}", "--set-string", f"controlPlane.image.tag={tags['tollgate-control-plane']}")
     print(f"installed in {time.time() - started:.0f} s. Next: python tests/e2e/cluster.py")
 
 

@@ -18,7 +18,7 @@
       "required": ["requests", "limits"],
       "properties": {
         "requests": { "type": "object", "required": ["cpu", "memory"] },
-        "limits": { "type": "object", "required": ["memory"], "properties": { "memory": { "type": "string" } } }
+        "limits": { "type": "object", "required": ["memory"], "properties": { "memory": { "type": ["string", "integer"] } } }
       }
     },
     "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$" },

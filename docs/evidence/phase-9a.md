@@ -10,7 +10,7 @@ The model provider is the scripted fake. Everything ran in a cluster that was cr
 
 | Check | Command | Result |
 | --- | --- | --- |
-| New cluster, images, and installation | `python deploy/kind/up.py` | Installed in 203 seconds. Without the new cluster and new images: 30 seconds |
+| New cluster, images, and installation | `python deploy/kind/up.py` | Installed in 203 seconds, measured on commit `e1098fe`. The run in CI took 160 seconds on commit `2e2df32` |
 | Smoke test in that cluster | `python tests/e2e/cluster.py` | Pass, 10 checks |
 | Control-plane tests, with real PostgreSQL and Redis | `dotnet run --project tests/ControlPlane.Tests` | 395 of 395 pass, 9 of them new |
 | Rendered chart, and the lint of Helm | `python tests/helm/chart.py` | 6 of 6 pass, no lint error |

@@ -59,18 +59,26 @@ jobs:
 
       - name: Publish and sign the images, each with the list of its parts and how it was built
         run: |
-          publish() { # name, then what to build
-            name=$1; shift
+          publish() { # name, title, description, then what to build
+            name=$1 title=$2 description=$3; shift 3
+            # Labels are for each image. GitHub reads the annotations of the index over both platforms
+            for about in "title=$title" "description=$description" "licenses=Apache-2.0" "url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              "documentation=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md" \
+              "source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "revision=$GITHUB_SHA" "version=$VERSION"; do
+              set -- "$@" --label "org.opencontainers.image.$about" --annotation "index,manifest:org.opencontainers.image.$about"
+            done
             docker buildx build --push --platform linux/amd64,linux/arm64 --sbom=true --provenance=mode=max \
-              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-              --label "org.opencontainers.image.revision=$GITHUB_SHA" --label "org.opencontainers.image.version=$VERSION" \
               --tag "$REGISTRY/$name:$VERSION" --metadata-file "$RUNNER_TEMP/$name.json" "$@"
             digest=$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/$name.json")
             cosign sign --yes "$REGISTRY/$name@$digest"
             echo "$digest" > "$RUNNER_TEMP/$name.digest"
           }
-          publish tollgate-gateway --target gateway gateway
-          publish tollgate-control-plane control-plane
+          publish tollgate-gateway "Tollgate gateway" \
+            "Data plane of Tollgate, in Go. Answers the chat completions API of OpenAI on port 8080: checks keys, limits, and budgets, chooses a provider, streams the answer, and falls back to another one. Health and policy are on port 8081. Needs a policy file, or a control plane and Redis. Runs without root and without a shell." \
+            --target gateway gateway
+          publish tollgate-control-plane "Tollgate control plane" \
+            "Control plane of Tollgate, in .NET. Admin API on port 8080 for tenants, projects, keys, limits, routing versions, usage, and audit. Gives the gateways their policy, and keeps the ledger. Needs PostgreSQL, Redis, and an OpenID Connect provider. The argument migrate prepares the database. Runs without root and without a shell." \
+            control-plane
 
       - name: Publish and sign the chart, which names the images by their digests
         shell: bash # this one also stops if a command before a pipe fails
@@ -107,5 +115,7 @@ jobs:
             cosign verify "ghcr.io/$GITHUB_REPOSITORY_OWNER/$part:${GITHUB_REF_NAME#v}" \
               --certificate-oidc-issuer https://token.actions.githubusercontent.com \
               --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_WORKFLOW_REF" > /dev/null
+            docker buildx imagetools inspect --raw "ghcr.io/$GITHUB_REPOSITORY_OWNER/$part:${GITHUB_REF_NAME#v}" |
+              jq --exit-status '.annotations["org.opencontainers.image.description"]' # what the page of the package shows
             echo "signed and public: $part"
           done

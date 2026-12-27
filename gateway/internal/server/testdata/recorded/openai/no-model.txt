@@ -1,0 +1,12 @@
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+X-Request-Id: req_1
+
+{
+    "error": {
+        "message": "The model `no-such-model` does not exist or you do not have access to it.",
+        "type": "invalid_request_error",
+        "param": null,
+        "code": "model_not_found"
+    }
+}

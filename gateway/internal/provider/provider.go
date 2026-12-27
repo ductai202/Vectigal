@@ -60,7 +60,8 @@ func (e *ReportedError) Error() string { return "provider: the provider reported
 // because it can repeat the prompt or tell about the account.
 type providerError struct {
 	Type    string         `json:"type"`
-	Code    jsontext.Value `json:"code"` // some services send a number
+	Message jsontext.Value `json:"message"` // never logged or passed on
+	Code    jsontext.Value `json:"code"`    // some services send a number
 	Details struct {
 		Code string `json:"error_code"`
 	} `json:"details"`

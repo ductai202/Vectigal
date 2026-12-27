@@ -1,0 +1,24 @@
+HTTP/1.1 200 OK
+Content-Type: text/event-stream; charset=utf-8
+X-Request-Id: req_1
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1798355837,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"role":"assistant","content":null,"tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"get_weather","arguments":""}}],"refusal":null},"finish_reason":null}],"usage":null,"obfuscation":"removed"}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1798355837,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\""}}]},"finish_reason":null}],"usage":null,"obfuscation":"removed"}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1798355837,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"city"}}]},"finish_reason":null}],"usage":null,"obfuscation":"removed"}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1798355837,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\":\""}}]},"finish_reason":null}],"usage":null,"obfuscation":"removed"}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1798355837,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"H"}}]},"finish_reason":null}],"usage":null,"obfuscation":"removed"}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1798355837,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"anoi"}}]},"finish_reason":null}],"usage":null,"obfuscation":"removed"}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1798355837,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"}"}}]},"finish_reason":null}],"usage":null,"obfuscation":"removed"}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1798355837,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":null,"obfuscation":"removed"}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1798355837,"model":"gpt-6-luna","service_tier":"default","system_fingerprint":null,"choices":[],"usage":{"prompt_tokens":128,"completion_tokens":18,"total_tokens":146,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0},"completion_tokens_details":{"reasoning_tokens":0,"audio_tokens":0,"accepted_prediction_tokens":0,"rejected_prediction_tokens":0}},"obfuscation":"removed"}
+
+data: [DONE]
+

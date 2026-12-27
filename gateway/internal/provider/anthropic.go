@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -263,7 +264,11 @@ func (anthropic) Authorize(header http.Header, credential string) {
 	header.Set("X-Api-Key", credential)
 }
 
-// Failure recognizes the documented codes. An error in this API's own format is
+// usedUp are the beginnings of messages that mean "no money" in a plain 400. No code
+// tells it, and a client cannot choose how the message begins.
+var usedUp = regexp.MustCompile(`^(You have reached your specified .{0,20}API usage limits|Your credit balance is too low)`)
+
+// Failure recognizes the documented codes, and two messages. An error in this API's own format is
 // free: "Failed requests are not charged", support.claude.com/en/articles/8977456.
 func (anthropic) Failure(status int, body []byte) Failure {
 	var answer struct {
@@ -273,11 +278,14 @@ func (anthropic) Failure(status int, body []byte) Failure {
 	if json.Unmarshal(body, &answer) != nil {
 		return Failure{OutOfFunds: status == http.StatusPaymentRequired}
 	}
+	var message string
+	_ = json.Unmarshal(answer.Error.Message, &message)
 	return Failure{
 		Kind: answer.Error.kind(),
 		Free: answer.Type == "error" && answer.Error.Type != "",
 		OutOfFunds: status == http.StatusPaymentRequired ||
-			status == http.StatusTooManyRequests && answer.Error.Details.Code == "enforced_spend_limit_reached",
+			status == http.StatusTooManyRequests && answer.Error.Details.Code == "enforced_spend_limit_reached" ||
+			status == http.StatusBadRequest && answer.Error.Type == "invalid_request_error" && usedUp.MatchString(message),
 	}
 }
 

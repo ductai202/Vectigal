@@ -1,0 +1,6 @@
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+X-Should-Retry: false
+Request-Id: req_1
+
+{"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long: 260024 tokens > 200000 maximum"},"request_id":"req_1"}

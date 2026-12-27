@@ -64,6 +64,7 @@ MUTATIONS = {
     "retry-forever": ("bounded", ATTEMPTS, "|| last.number >= ex.server.config.MaxAttempts", "|| last.number >= 9"),
     "retry-uncertain-always": ("INV-08", ATTEMPTS, "failed.uncertain && !ex.decision.Alias.RetryUncertain ||", ""),
     "forget-uncertain": ("INV-08", ATTEMPTS, "ended.err.NoRetry || uncertain", "ended.err.NoRetry"),
+    "limit-is-a-mistake": ("FS-06", ANTHROPIC, "&& usedUp.MatchString(message)", "&& usedUp.MatchString(message) && false"),
     "error-is-free": ("INV-08", CHAT, "at.unexecuted = at.unexecuted || said.Free", "at.unexecuted = true"),
     "charge-free-error": ("ledger", CHAT, "at.unexecuted = at.unexecuted || said.Free", "_ = said.Free"),
     "wait-for-late-answer": ("availability", CHAT, "if limit := at.deployment.AnswerTimeout(); limit > 0 {", "if limit := at.deployment.AnswerTimeout(); limit > 0 && false {"),

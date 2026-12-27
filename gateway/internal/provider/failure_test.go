@@ -95,3 +95,24 @@ func TestAnthropicPassesTheCacheCountsOn(t *testing.T) {
 		t.Errorf("details without counts: %+v, %v", without, err)
 	}
 }
+
+// Anthropic reports most used-up limits as a plain 400, so only the message tells
+// them from a mistake of the client.
+func TestAnthropicLimitsInABadRequest(t *testing.T) {
+	for message, want := range map[string]bool{
+		"You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.": true, // recorded
+		"You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.":           true,
+		"Your credit balance is too low to access the Anthropic API.":                                                    true,
+		"prompt is too long: 260024 tokens > 200000 maximum":                                                             false,
+		"tools.0.name: 'You have reached your specified API usage limits' is not valid":                                  false, // a client can write this
+		"You have reached your specified number of tools.":                                                               false,
+	} {
+		body := `{"type":"error","error":{"type":"invalid_request_error","message":"` + message + `"}}`
+		if got := (anthropic{}).Failure(400, []byte(body)); got.OutOfFunds != want {
+			t.Errorf("%q: %+v", message, got)
+		}
+		if (anthropic{}).Failure(500, []byte(body)).OutOfFunds {
+			t.Errorf("%q counts with status 500", message)
+		}
+	}
+}

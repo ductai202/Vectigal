@@ -67,7 +67,7 @@ A call that ends without output gives no measurement. If the deployment has none
 | Other 5xx, in Anthropic's own error format | Yes | Yes | No, because Anthropic does not charge for it |
 | Other 5xx | Only with `retry_uncertain` | Only with `retry_uncertain` | Estimate, in full ([ADR-0023](../adr/0023-server-errors-follow-the-provider.md)) |
 | Timeout, lost connection, broken answer | Only with `retry_uncertain` | Only with `retry_uncertain` | Estimate, in full |
-| 408 | No | No | Estimate, in full, because the provider may have started |
+| 408 | No | No | Estimate, in full, because the provider may have started. Nothing if it is in Anthropic's own error format |
 | Other 4xx | No | No | No |
 | Client left, deadline, shutdown | No | No | As today |
 

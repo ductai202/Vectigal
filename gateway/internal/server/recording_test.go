@@ -169,7 +169,16 @@ func TestRecordedAnswers(t *testing.T) {
 		"bad-key":     {kind: "invalid_request_error/invalid_api_key authentication_error"},
 		"no-model":    {kind: "invalid_request_error/model_not_found not_found_error"},
 	}
-	for name, recording := range recordings(t) {
+	all := recordings(t)
+	for step := range cases {
+		if all["openai/"+step] == "" || all["anthropic/"+step] == "" {
+			t.Errorf("no recording of %s for each provider", step)
+		}
+	}
+	if all["anthropic/spending-limit"] == "" {
+		t.Error("no recording of a used-up limit")
+	}
+	for name, recording := range all {
 		provider, step, _ := strings.Cut(name, "/")
 		want, known := cases[step]
 		if !known {

@@ -69,7 +69,7 @@ To stop it: `docker compose -f deploy/compose/compose.yaml down`.
 
 | To see more | Command | Guide |
 | --- | --- | --- |
-| The whole system in your browser, with nothing to install | [Open a Codespace](https://codespaces.new/ductai202/tollgate-ai) with 4 cores. It uses the free hours of your GitHub account | [First steps](docs/guides/using-tollgate.md) |
+| The whole system in your browser, with nothing to install | [Open a Codespace](https://codespaces.new/ductai202/tollgate-ai) with 4 cores. This is new and **was not tried yet**. It uses the free hours of your GitHub account | [First steps](docs/guides/using-tollgate.md) |
 | Failures on purpose | A message that starts with `fake:` | [Gateway](gateway/README.md#trigger-failures) |
 | The whole system with a dashboard and traces | `python tests/e2e/telemetry.py --keep` | [Telemetry](deploy/README.md#telemetry) |
 | Three gateways in Kubernetes, as a video | [Watch 4 minutes](docs/demo.mp4), without sound | |
@@ -134,7 +134,7 @@ All 23 decisions, with their advantages and trade-offs, are in the [ADRs](docs/a
 
 ## Known limitations
 
-- **Only one or two models of each provider were tried for real:** `gpt-6-luna` and `gpt-6.2-sol`, `claude-haiku-5-5` and `claude-opus-5-6`, on one day ([evidence](docs/evidence/phase-10.md#10b-real-providers)). Their answers are now test data, but nothing checks regularly if the providers change them.
+- **Only one model of each provider was tried in every case,** `gpt-6-luna` and `claude-haiku-5-5`, on one day ([evidence](docs/evidence/phase-10.md#10b-real-providers)). Their answers are now test data, but nothing checks regularly if the providers change them.
 - **Nothing is cached at Anthropic,** because that needs a mark in the request which the gateway does not send yet.
 - **Everything was measured on one laptop.** It is not known if three gateways do more than two.
 - **OpenAI requests with `temperature` or `top_p` cannot continue at Anthropic,** because the gateway refuses a field that a provider does not support instead of dropping it.

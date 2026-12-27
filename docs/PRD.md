@@ -44,7 +44,7 @@ Priority: **P0** is needed for the portfolio-complete release, **P1** follows it
 | FR-04 | Structured errors, request IDs, and trace correlation | P0 | 2 | [2](evidence/phase-2.md), [7a](evidence/phase-7.md#phase-7a) |
 | FR-05 | Client cancellation propagated to the provider | P0 | 2 | [2](evidence/phase-2.md) |
 | FR-06 | Deterministic fake provider with scripted failures | P0 | 2 | [2](evidence/phase-2.md) |
-| FR-07 | OpenAI and Anthropic adapters that pass one conformance suite | P0 | 3 | **Partly:** [3](evidence/phase-3.md). Never run against the real APIs |
+| FR-07 | OpenAI and Anthropic adapters that pass one conformance suite | P0 | 3 | [3](evidence/phase-3.md), [10](evidence/phase-10.md#10b-real-providers) |
 | FR-08 | Tool-call requests, responses, and streamed deltas | P0 | 3 | [3](evidence/phase-3.md) |
 | FR-09 | Tenant, project, and API-key lifecycle, including rotation and revocation | P0 | 4 | [4a](evidence/phase-4.md#phase-4a), [5a](evidence/phase-5.md#phase-5a) |
 | FR-10 | Versioned policy snapshots with validation and rollback | P0 | 4 | [4b](evidence/phase-4.md#phase-4b), [4c](evidence/phase-4.md#phase-4c) |

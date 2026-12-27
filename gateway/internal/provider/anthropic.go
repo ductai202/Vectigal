@@ -265,7 +265,7 @@ func (anthropic) Authorize(header http.Header, credential string) {
 }
 
 // usedUp are the beginnings of messages that mean "no money" in a plain 400. No code
-// tells it, and a client cannot choose how the message begins.
+// tells it. In all errors that we saw, text of the client comes later in the message.
 var usedUp = regexp.MustCompile(`^(You have reached your specified .{0,20}API usage limits|Your credit balance is too low)`)
 
 // Failure recognizes the documented codes, and two messages. An error in this API's own format is

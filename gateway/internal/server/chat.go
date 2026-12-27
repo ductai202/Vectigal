@@ -110,10 +110,12 @@ func refusal(resp *http.Response, at *attempt) *failure {
 	at.unexecuted = refusedBeforeWork(resp.StatusCode)
 	impatience := time.AfterFunc(patient, func() { _ = resp.Body.Close() })
 	body, err := io.ReadAll(io.LimitReader(resp.Body, enough))
-	impatience.Stop()
-	var said provider.Failure
-	if err == nil {
-		said = at.adapter.Failure(resp.StatusCode, body)
+	if !impatience.Stop() && err == nil {
+		err = io.ErrUnexpectedEOF // closing the body can look like its end
+	}
+	said := at.adapter.Failure(resp.StatusCode, body)
+	if err != nil { // only the status is certain
+		said = provider.Failure{OutOfFunds: at.adapter.Failure(resp.StatusCode, nil).OutOfFunds}
 	}
 	at.providerError = said.Kind
 	at.unexecuted = at.unexecuted || said.Free

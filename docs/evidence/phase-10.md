@@ -13,7 +13,7 @@
 | Whole system, routing and limits | `python tests/e2e/policy.py` | Pass |
 | Whole system with Prometheus, Jaeger, and Grafana | `python tests/e2e/telemetry.py` | Pass |
 | Update from v0.1.0, new fields, and back | `python tests/e2e/upgrade.py` | Pass |
-| Deliberate breakage of the new rules, 19 entries | `python tests/mutation/run.py <names>` | All caught |
+| Deliberate breakage of the changed code, 19 entries | `python tests/mutation/run.py <names>` | All caught |
 | Real providers | `TestLive`, `TestLiveErrors`, `TestLiveEstimate`, `TestLiveUntilRefused` | See [10b](#10b-real-providers) |
 
 The race detector, the linter, the scans, the Kubernetes tests, and the full list of breakages run in CI.
@@ -63,11 +63,12 @@ One day of calls through the gateway, with short harmless prompts. The gateway c
 - Some OpenAI models refuse tools unless the request sets `reasoning_effort` to `none`. The gateway passes the refusal on, but clients only see that the provider refused.
 - Eleven older breakages no longer matched the code after 10a, and would have tested nothing. CI refuses that. They are repaired.
 - **The demo could kill the wrong gateway:** one of the step before that was still ending. Then no stream broke, although the text says so. It now kills one that is in use: 3 streams were cut, 3 requests refused, and 21 went on.
+- **The independent review found nine things,** none of them critical, and all are corrected. The most important: an error whose body never ends was sometimes taken as complete, so it was free and repeated. Closing a body can look like its normal end.
 - The first version of the update test published the same routing twice, and the control plane refused it. That was a mistake in the test.
 
 ## Limits of this evidence
 
 - The count of the gateway was **not compared with the usage pages** of the providers, because that needs the sign-in of the developer.
-- Two models of each provider, on one day.
+- One model of each provider for all cases, on one day. Two more served single tests: `gpt-4o-mini` and `claude-haiku-4-5` for an input that is too long, `gpt-6.2-sol` and `claude-opus-5-6` to use up the limit.
 - That a failed call is free at Anthropic is only what its help page says.
 - The recordings show the answers of that day. Nothing notices by itself if a provider changes them.

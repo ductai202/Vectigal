@@ -19,7 +19,7 @@ As of 2026-12-27. The next one is Phase 8, which starts when the developer has c
 | 7 | Merged, waits for the developer's review | [7a](evidence/phase-7.md#phase-7a), [7b](evidence/phase-7.md#phase-7b), [7c](evidence/phase-7.md#phase-7c), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
 | 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9.md#phase-9a), [9b](evidence/phase-9.md#phase-9b), [9c](evidence/phase-9.md#phase-9c) | The autoscaler under real load |
 | 8 | Not started | | [Plan](plans/phase-8.md) |
-| 10 | Built, waits for the developer's review | [10](evidence/phase-10.md) | |
+| 10 | Built, waits for the developer's review | [10](evidence/phase-10.md) | The Codespace was not tried, and the ledger was not compared with the usage pages of the providers |
 
 ### Decisions for the developer
 

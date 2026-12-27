@@ -2,7 +2,7 @@
 
 From an empty system to a key that calls a model, stays within its budget, and is revoked in the end. It takes about 15 minutes and costs nothing, because a fake provider answers.
 
-There is no admin console yet, so an administrator uses the Admin API. You need Docker, Python, and a shell. On Windows, use Git Bash. In a [GitHub Codespace](https://codespaces.new/ductai202/tollgate-ai) all of this is there, and step 1 has already run. Run all commands from the repository root, in the same terminal.
+There is no admin console yet, so an administrator uses the Admin API. You need Docker, Python, and a shell. On Windows, use Git Bash. In a [GitHub Codespace](https://codespaces.new/ductai202/tollgate-ai) all of this should be there, and step 1 has already run. That way was not tried yet. Run all commands from the repository root, in the same terminal.
 
 | Who | Does what | Steps |
 | --- | --- | --- |

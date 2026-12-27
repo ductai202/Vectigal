@@ -526,12 +526,19 @@ func TestASlowClientIsNotTheFaultOfTheProvider(t *testing.T) {
 }
 
 func TestAnAccountWithoutFundsOpensForEveryProvider(t *testing.T) {
-	h := start(t, options{speaks: "anthropic", provider: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusPaymentRequired)
-	})})
-	_ = h.post(chatBody(false, "hi", ""))
-	if h.server.circuits.wait("d_fake") == 0 {
-		t.Error("402 did not open the circuit")
+	for _, stalls := range []bool{false, true} {
+		h := start(t, options{speaks: "anthropic", provider: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = io.Copy(io.Discard, r.Body)
+			w.WriteHeader(http.StatusPaymentRequired)
+			if stalls { // the status alone says enough
+				_ = http.NewResponseController(w).Flush()
+				<-r.Context().Done()
+			}
+		})})
+		resp := h.post(chatBody(false, "hi", ""))
+		if e := readError(t, resp.Body); e.Code != "no_healthy_deployment" || h.server.circuits.wait("d_fake") == 0 {
+			t.Errorf("stalls %v: %+v, and the circuit is not open", stalls, e)
+		}
 	}
 }
 

@@ -103,7 +103,29 @@ The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts 
 
 ## 9c: delivery
 
-Written before 9c begins, in this file.
+![A change is tested on a new cluster. A tag is scanned, published, signed, and checked](images/phase-9c-release.png)
+
+**Each change** is installed on a new cluster in GitHub Actions, with the same commands as on a laptop. This cluster is the staging environment: it lives for some minutes, and has no real data.
+
+**A release** starts with a tag such as `v0.1.0`:
+
+1. The commit must be on `main`, and all its tests must have passed.
+2. Both images are built and scanned. A known serious vulnerability that has a fix, a secret, a file of the Development mode, a shell, or a root user stops the release. Each pull request runs the same scan.
+3. The images are published for Intel and ARM, each with a list of its parts (SBOM) and a record of how it was built.
+4. The chart gets the digests of these images, so it can never install others.
+5. Images and chart are signed. There is no signing key that could be stolen: GitHub confirms which workflow of which repository made them.
+6. The signatures are checked as a user would do it. Then the release is created.
+
+**Production.** There is none. A company would add an approval step before its own installation: a GitHub environment with reviewers, or the approval of its own tool.
+
+### Test cases
+
+| Case | Expected |
+| --- | --- |
+| An image with a development setting, a shell, or that runs as root | [`images.py`](../../tests/helm/images.py) refuses it |
+| A tag on a commit whose tests did not pass | Nothing is published |
+| `cosign verify` with another identity | Refused |
+| [`demo.py`](../../deploy/kind/demo.py) | Runs from start to end in less than 5 minutes |
 
 ## Known limits
 

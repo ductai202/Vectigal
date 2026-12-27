@@ -53,8 +53,12 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__ControlPlane: Host=postgres;Database=tollgate;Username=tollgate_app;Password=${TOLLGATE_APP_PASSWORD}
       ConnectionStrings__Redis: redis:6379,password=${TOLLGATE_REDIS_PASSWORD:?run tests/e2e/policy.py}
+      Authentication__Schemes__Bearer__ValidAudiences__0: tollgate-admin
+      Authentication__Schemes__Bearer__ValidIssuer: dotnet-user-jwts
       Authentication__Schemes__Bearer__SigningKeys__0__Issuer: dotnet-user-jwts
       Authentication__Schemes__Bearer__SigningKeys__0__Value: ${TOLLGATE_SIGNING_KEY:?run tests/e2e/policy.py}
+      PlatformAdministrators__0__Issuer: dotnet-user-jwts
+      PlatformAdministrators__0__Subject: platform-admin
       Gateway__TokenFile: /run/secrets/gateway-token
     secrets: [gateway-token]
     ports: ["127.0.0.1:18090:8080"]

@@ -2,7 +2,7 @@
 # and controlPlane.signIn.authority. values.schema.json refuses unknown names.
 
 gateway:
-  image: { repository: ghcr.io/ductai202/tollgate-gateway, tag: "", digest: "" } # the tag is the version of the chart if empty
+  image: { repository: ghcr.io/ductai202/tollgate-gateway, tag: "", digest: "" } # a digest wins over a tag. Both empty: the version of the chart
   replicas: 3
   # More gateways when their average CPU is above this value, and never fewer than "replicas". 0 switches it off.
   # Needs metrics-server in the cluster. Many quiet streams use little CPU, so watch the memory too

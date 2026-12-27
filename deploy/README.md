@@ -10,6 +10,7 @@ You need Docker, Python, [kind](https://kind.sigs.k8s.io) 0.33, [Helm](https://h
 python deploy/kind/up.py         # creates a cluster, builds the images, installs everything
 python tests/e2e/cluster.py      # checks it, from the sign-in to the ledger
 python tests/e2e/updates.py      # updates, scales, and kills it while clients send requests. Takes about 20 minutes
+python deploy/kind/demo.py       # shows it, step by step. With --fast it does not wait for you
 python deploy/kind/up.py --down  # deletes the cluster and its data
 ```
 
@@ -37,10 +38,10 @@ The chart `helm/tollgate` needs PostgreSQL 18, Redis 8 with TLS, and an identity
 [`helm/tollgate/values.yaml`](helm/tollgate/values.yaml) explains all other settings, and [`kind/values.yaml`](kind/values.yaml) is a complete example. The gateway itself answers plain HTTP. Put a load balancer or an ingress with TLS in front of it.
 
 ```sh
-helm install tollgate deploy/helm/tollgate --namespace tollgate --values my-values.yaml --wait --timeout 10m
+helm install tollgate oci://ghcr.io/ductai202/charts/tollgate --version 0.1.0 --namespace tollgate --values my-values.yaml --wait --timeout 10m
 ```
 
-- **Images:** they are not published yet. Until then, build them from `gateway/` and `control-plane/`, push them to your registry, and set `gateway.image` and `controlPlane.image`.
+- **Images:** the chart names the two published images by their digests, so it always gets exactly these. For a copy in your own registry, set `gateway.image.repository` and `controlPlane.image.repository`. For an image that you built yourself, also set `tag`, and `digest` to `""`, because a digest wins over a tag.
 - **Redis** must run with `maxmemory-policy noeviction` and with append-only persistence. If it threw away keys, limits would be lost.
 - **PostgreSQL** needs `SSL Mode=VerifyFull` in both connection strings, or nothing starts.
 - **Release name:** at most 45 characters and no dot. The certificate of the control plane needs the name `<release>-control-plane`.
@@ -53,6 +54,27 @@ An update is `helm upgrade` with the same values. To go back, use `helm rollback
 After a change of a Secret, restart both services: `kubectl --namespace tollgate rollout restart deployment/tollgate-gateway deployment/tollgate-control-plane`.
 
 To replace the token of the gateways without a gap: write the old and the new token into `accepted` and restart the control plane, write the new one into `token` and restart the gateways, then remove the old line.
+
+### Check who made it
+
+Each release is signed by the workflow of this repository. With [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), before you install:
+
+```sh
+for part in tollgate-gateway tollgate-control-plane charts/tollgate; do
+  cosign verify "ghcr.io/ductai202/$part:0.1.0" \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-identity https://github.com/ductai202/tollgate-ai/.github/workflows/release.yml@refs/tags/v0.1.0
+done
+```
+
+The list of the parts of an image: `docker buildx imagetools inspect ghcr.io/ductai202/tollgate-gateway:0.1.0 --format '{{ json .SBOM }}'`.
+
+### Publish a release
+
+1. Merge the change, and wait until all workflows of that commit on `main` have passed.
+2. `git tag v0.1.0 <commit> && git push origin v0.1.0`. The [release workflow](../.github/workflows/release.yml) does the rest.
+
+Never move a tag. If a release fails halfway, correct the reason and use the next number.
 
 ## Telemetry
 

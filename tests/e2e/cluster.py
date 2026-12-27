@@ -55,10 +55,10 @@ def everywhere(what, check, timeout=30):
     wait(what + ", on every gateway", lambda: all(check() for _ in range(REQUESTS)), timeout)
 
 
-def route():
-    """Leads the model "chat" to the fake provider. A second run finds that this is already so."""
+def route(routed=None):
+    """Leads the model "chat" to the fake provider, and another one as in policy.publish. A second run finds that this is already so."""
     try:
-        publish(FAKE)
+        publish(FAKE, routed=routed)
     except AssertionError as error:
         if "already the routing in force" not in str(error):
             raise

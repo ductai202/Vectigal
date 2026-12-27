@@ -37,7 +37,7 @@ services:
   migrate:
     <<: *hardened
     build: { context: ../../control-plane }
-    image: tollgate-control-plane
+    image: ${TOLLGATE_CONTROL_PLANE_IMAGE:-tollgate-control-plane}
     command: [migrate]
     tmpfs: [/tmp]
     environment:
@@ -47,7 +47,7 @@ services:
 
   control-plane:
     <<: *hardened
-    image: tollgate-control-plane
+    image: ${TOLLGATE_CONTROL_PLANE_IMAGE:-tollgate-control-plane}
     tmpfs: [/tmp]
     environment:
       ASPNETCORE_ENVIRONMENT: Development
@@ -67,7 +67,7 @@ services:
   gateway:
     <<: *hardened
     build: { context: ../../gateway, target: gateway }
-    image: tollgate-gateway
+    image: ${TOLLGATE_GATEWAY_IMAGE:-tollgate-gateway}
     # The gateway lets running answers end for 25 seconds, and then ends them with an
     # error. Docker would kill it after 10, and the clients would see only a cut.
     stop_grace_period: 40s

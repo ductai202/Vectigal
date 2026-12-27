@@ -16,8 +16,8 @@
 | NFR-04: a revoked key stops within 2 s at p99 | 0.52 s at p99, 0.54 s at most, with 200 keys | Yes |
 | NFR-05: gateways serve for 15 minutes without the control plane | They did, in the [incident](../incidents/2026-12-26-control-plane-away.md) of Phase 7b | Yes |
 | NFR-06: one limit holds over all gateways | 619 requests passed three gateways, in each of three runs. 620 were allowed | Yes |
-| NFR-07: no stream ends silently at a shutdown | None did, in the [fault tests](../evidence/phase-7b.md) of Phase 7b | Yes |
-| NFR-08: no key or prompt in telemetry | The [search for canary strings](../evidence/phase-7a.md) of Phase 7a finds none | Yes |
+| NFR-07: no stream ends silently at a shutdown | None did, in the [fault tests](../evidence/phase-7.md#phase-7b) of Phase 7b | Yes |
+| NFR-08: no key or prompt in telemetry | The [search for canary strings](../evidence/phase-7.md#phase-7a) of Phase 7a finds none | Yes |
 
 One result is not good: in a sudden outage, [91 of 101 clients get an error although a healthy provider is there](#outage-in-the-middle-of-100-requests).
 
@@ -225,6 +225,23 @@ Two proxies that do the same small work: check a token, change the model name, a
 - **For a client, both are the same at 500 requests/s.** A real model needs hundreds of milliseconds, so half a millisecond does not matter.
 - The Go proxy used less CPU at medium load, about a third less at 2,000 requests/s. Near the limit, both are equal, and there k6 is a limit too.
 - Speed alone would not justify Go here. The reason is in [ADR-0001](../adr/0001-control-and-data-plane.md): learning Go is a goal of this project.
+
+## Running totals of the ledger
+
+Measured in Phase 10, apart from the tests above: `python tests/load/totals.py`, with PostgreSQL 18.7 and nothing else of Tollgate. All entries are in one month, for 100 tenants, 1,000 projects, and 10,000 keys. Medians, with the lowest and highest value.
+
+| | 1 million entries | 10 million entries |
+| --- | --- | --- |
+| Sum the whole month, as v0.1.0 does each minute | 492 ms (478 to 539) | **8.9 s** (6.8 to 12.6) |
+| Read the totals | 4.6 ms (4.3 to 6.5) | **7.2 ms** (6.0 to 9.3) |
+| Add a batch of 500 entries, with the trigger | 66 ms (57 to 1,778) | 208 ms (175 to 1,086) |
+| The same without the trigger | 41 ms (36 to 155) | 179 ms (147 to 341) |
+| Size of the ledger, and of the totals | 458 MiB, 7.3 MiB | 4.4 GiB, 6.6 MiB |
+
+- The time for the sum grows with the ledger. The time for the totals only depends on how many keys, projects, and tenants there are.
+- **The trigger costs 25 to 30 ms for each batch of 500.**
+- The machine was not quiet: other tests ran during both measurements, and at the start of the one with 10 million entries. The difference between the two ways is far larger than that, but do not use the single numbers for anything else.
+- Raw data: [1 million](data/totals-1000000.json), [10 million](data/totals-10000000.json).
 
 ## What these numbers cannot say
 

@@ -29,14 +29,19 @@ type attempt struct {
 	call       *provider.Call
 	credential string // of the provider. It is never recorded
 
-	outcome        string
-	providerStatus int
-	unexecuted     bool               // the provider surely did not run the request
-	measured       bool               // the answer was timed
-	clientSlow     bool               // it did not take a part of the answer at once, so the provider had to wait
-	usage          *api.Usage         // what the provider reported at the end
-	reserved       *admission.Request // nil without limits
-	closed         bool               // the reservation has its result
+	// While a stream runs, its receiver writes the next four. Others read them only
+	// after it has handed over an event, or has ended.
+	providerStatus    int
+	providerError     string // the provider's name for its error, safe to log
+	providerRequestID string // of the provider, safe to log
+	unexecuted        bool   // the provider surely did not run the request, or does not charge for it
+
+	outcome    string
+	measured   bool               // the answer was timed
+	clientSlow bool               // it did not take a part of the answer at once, so the provider had to wait
+	usage      *api.Usage         // what the provider reported at the end
+	reserved   *admission.Request // nil without limits
+	closed     bool               // the reservation has its result
 }
 
 // scope says where a failed request may be sent again.
@@ -91,6 +96,14 @@ func (ex *exchange) try(ctx context.Context, at *attempt) *failure {
 	started := time.Now()
 	defer func() {
 		span.SetAttributes(attribute.Int("tollgate.provider_status", at.providerStatus))
+		charged, reason := at.charge()
+		for key, value := range map[string]string{
+			"provider_error": at.providerError, "provider_request_id": at.providerRequestID, "charged": charged, "reason": reason,
+		} {
+			if value != "" {
+				span.SetAttributes(attribute.String("tollgate."+key, value))
+			}
+		}
 		if at.outcome != outcomeCompleted {
 			span.SetStatus(codes.Error, at.outcome)
 		}
@@ -224,8 +237,9 @@ func (ex *exchange) pause(ctx context.Context, wait time.Duration, failed *failu
 	}
 }
 
-// afterStatus says what an error status of a provider allows.
-func afterStatus(status int, apiErr *api.Error, outOfFunds bool) *failure {
+// afterStatus says what an error status of a provider allows. After an error that
+// is neither a refusal nor free, a repeat could be paid twice. See ADR-0004.
+func afterStatus(status int, apiErr *api.Error, outOfFunds, free bool) *failure {
 	failed := &failure{outcome: outcomeProviderError, err: apiErr}
 	switch {
 	case outOfFunds || status == http.StatusUnauthorized || status == http.StatusForbidden || status == http.StatusNotFound:
@@ -235,6 +249,7 @@ func afterStatus(status int, apiErr *api.Error, outOfFunds bool) *failure {
 		if apiErr.NoRetry { // the provider says that a repeat cannot help
 			failed.again = elsewhere
 		}
+		failed.uncertain = !free
 	}
 	return failed
 }
@@ -342,10 +357,10 @@ func (ex *exchange) quiet() <-chan time.Time {
 	return ex.silence.C
 }
 
-// abort explains a call that broke. sent reports whether the provider may have
-// received the request, and output whether the client has a part of the answer.
-func (ex *exchange) abort(ctx context.Context, at *attempt, err error, sent, output bool) *failure {
-	at.unexecuted = !sent
+// abort explains a call that broke. output reports whether the client has a part of
+// the answer.
+func (ex *exchange) abort(ctx context.Context, at *attempt, err error, output bool) *failure {
+	sent := !at.unexecuted
 	switch cause := context.Cause(ctx); {
 	case errors.Is(cause, errDeadline):
 		return &failure{outcome: outcomeDeadline, err: errDeadlineExceeded(), uncertain: sent}
@@ -353,7 +368,7 @@ func (ex *exchange) abort(ctx context.Context, at *attempt, err error, sent, out
 		return &failure{outcome: outcomeShutdown, err: unfinished(ex.committed), uncertain: sent}
 	case ex.r.Context().Err() != nil:
 		return &failure{outcome: outcomeCancelled}
-	case errors.Is(cause, errProviderIdle):
+	case errors.Is(cause, errProviderIdle), errors.Is(cause, errAnswerLate):
 		ex.note(cause.Error())
 	default:
 		if transport := transportError(err); transport != "" {

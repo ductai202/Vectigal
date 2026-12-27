@@ -20,6 +20,8 @@ helm install tollgate oci://ghcr.io/ductai202/charts/tollgate --version <version
   --namespace tollgate --values my-values.yaml --wait --timeout 10m
 ```
 
+An update first migrates the database. With many millions of ledger entries, give it more time, for example `--timeout 40m`.
+
 ## Required settings
 
 | Setting | Meaning |

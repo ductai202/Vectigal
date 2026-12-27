@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  participant R as Redis
+  participant U as Usage recorder
+  participant L as usage_entries
+  participant T as budget_totals
+  participant C as Daily check
+  R-->>U: Up to 500 events
+  rect rgb(240, 240, 240)
+    Note over U,T: One transaction
+    U->>L: Add entries, skip those already there
+    L->>T: Trigger adds the cost of the new entries only
+    U->>T: Read the totals of this month
+    U->>R: Compare the counters, and repair them
+  end
+  U->>R: Delete the events
+  Note over C: Once a day, outside the recorder
+  C->>L: Sum this month and the last one in full
+  C->>T: Compare. Add the difference, and raise an alert

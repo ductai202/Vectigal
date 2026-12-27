@@ -30,7 +30,7 @@ public sealed class TelemetryTests(PostgresServer server, RoutingDatabase databa
     {
         redis = await ConnectionMultiplexer.ConnectAsync(RedisConnection + ",allowAdmin=true");
         await redis.GetDatabase().ExecuteAsync("FLUSHDB");
-        await Sql.RunAsync(database.AdminConnection, "TRUNCATE usage_entries, usage_rejects, outbox");
+        await Sql.RunAsync(database.AdminConnection, "TRUNCATE usage_entries, budget_totals, usage_rejects, outbox");
     }
 
     public ValueTask DisposeAsync() => redis.DisposeAsync();

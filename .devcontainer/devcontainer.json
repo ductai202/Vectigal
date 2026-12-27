@@ -1,0 +1,14 @@
+{
+  // Try Tollgate in the browser, with nothing to install: "Code", "Codespaces" on GitHub.
+  "name": "Tollgate",
+  "image": "mcr.microsoft.com/devcontainers/python:3.14",
+  "features": { "ghcr.io/devcontainers/features/docker-in-docker:4": {} },
+  // The first start builds both services. That needs memory and some minutes.
+  "hostRequirements": { "cpus": 4, "memory": "16gb" },
+  "postCreateCommand": "pip install --user openai",
+  "postStartCommand": "python deploy/compose/up.py",
+  "portsAttributes": {
+    "18080": { "label": "Gateway", "onAutoForward": "silent" },
+    "18090": { "label": "Admin API", "onAutoForward": "silent" }
+  }
+}

@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -263,19 +264,32 @@ func (anthropic) Authorize(header http.Header, credential string) {
 	header.Set("X-Api-Key", credential)
 }
 
-// OutOfFunds recognizes the documented codes. A limit that the account's owner
-// set is a plain 400, which the gateway never marks as worth retrying.
-func (anthropic) OutOfFunds(status int, body []byte) bool {
-	var failure struct {
-		Error struct {
-			Details struct {
-				Code string `json:"error_code"`
-			} `json:"details"`
-		} `json:"error"`
+// usedUp are the beginnings of messages that mean "no money" in a plain 400. No code
+// tells it. In all errors that we saw, text of the client comes later in the message.
+var usedUp = regexp.MustCompile(`^(You have reached your specified .{0,20}API usage limits|Your credit balance is too low)`)
+
+// Failure recognizes the documented codes, and two messages. An error in this API's own format is
+// free: "Failed requests are not charged", support.claude.com/en/articles/8977456.
+func (anthropic) Failure(status int, body []byte) Failure {
+	var answer struct {
+		Type  string        `json:"type"`
+		Error providerError `json:"error"`
 	}
-	return status == http.StatusPaymentRequired ||
-		status == http.StatusTooManyRequests && json.Unmarshal(body, &failure) == nil && failure.Error.Details.Code == "enforced_spend_limit_reached"
+	if json.Unmarshal(body, &answer) != nil {
+		return Failure{OutOfFunds: status == http.StatusPaymentRequired}
+	}
+	var message string
+	_ = json.Unmarshal(answer.Error.Message, &message)
+	return Failure{
+		Kind: answer.Error.kind(),
+		Free: answer.Type == "error" && answer.Error.Type != "",
+		OutOfFunds: status == http.StatusPaymentRequired ||
+			status == http.StatusTooManyRequests && answer.Error.Details.Code == "enforced_spend_limit_reached" ||
+			status == http.StatusBadRequest && answer.Error.Type == "invalid_request_error" && usedUp.MatchString(message),
+	}
 }
+
+func (anthropic) RequestID(header http.Header) string { return safeID(header.Get("Request-Id")) }
 
 // anthropicUsage holds running totals. A field that is absent has not changed.
 type anthropicUsage struct {
@@ -306,8 +320,13 @@ func (u *anthropicUsage) tokens() *api.Usage {
 		}
 		return *p
 	}
-	prompt := value(u.Input) + value(u.CacheWrite) + value(u.CacheRead) // Input excludes cached tokens
-	return &api.Usage{PromptTokens: &prompt, CompletionTokens: new(value(u.Output)), TotalTokens: prompt + value(u.Output)}
+	read, written := value(u.CacheRead), value(u.CacheWrite)
+	prompt := value(u.Input) + written + read // Input excludes cached tokens
+	usage := &api.Usage{PromptTokens: &prompt, CompletionTokens: new(value(u.Output)), TotalTokens: prompt + value(u.Output)}
+	if read != 0 || written != 0 {
+		usage.PromptTokensDetails = jsontext.Value(fmt.Sprintf(`{"cached_tokens":%d,"cache_write_tokens":%d}`, read, written))
+	}
+	return usage
 }
 
 // finishReason fails for reasons that do not end an answer, and for new ones.
@@ -421,7 +440,11 @@ func (s *anthropicStream) Translate(event sse.Event) ([]api.Chunk, bool, error) 
 	}
 	switch kind.Type {
 	case "error":
-		return nil, false, errReported
+		var reported struct {
+			Error providerError `json:"error"`
+		}
+		_ = json.Unmarshal(event.Data, &reported)
+		return nil, false, &ReportedError{reported.Error.kind()}
 	case "message_start":
 		s.usage.update(data.Message.Usage)
 		empty := ""

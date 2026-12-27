@@ -1,0 +1,10 @@
+flowchart LR
+  A[Attempt failed<br/>before any output] --> B{What<br/>happened?}
+  B -- "Never sent,<br/>or 429, 503, 529" --> F[Costs nothing.<br/>May be repeated]
+  B -- "Other 5xx" --> D{Free by the<br/>provider's<br/>own rules?}
+  B -- "Timeout, or<br/>lost connection" --> U[Cost unknown.<br/>The full estimate<br/>stays charged]
+  D -- "Yes: an error<br/>from Anthropic" --> F
+  D -- "No: OpenAI, or a<br/>proxy on the way" --> U
+  U --> R{retry_uncertain<br/>on the alias?}
+  R -- Yes --> G[May be repeated]
+  R -- No --> E[Error to the client,<br/>not to be repeated]

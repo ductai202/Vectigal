@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"slices"
 )
 
@@ -95,4 +96,17 @@ func (u *Usage) Counts() (input, output int64, ok bool) {
 		return 0, 0, false
 	}
 	return *u.PromptTokens, *u.CompletionTokens, true
+}
+
+// Cache returns how many tokens of the input were read from the provider's cache,
+// and written to it. ok is false if the provider sent something else than numbers.
+func (u *Usage) Cache() (read, written int64, ok bool) {
+	var details struct {
+		Read    int64 `json:"cached_tokens"`
+		Written int64 `json:"cache_write_tokens"`
+	}
+	if u.PromptTokensDetails != nil && json.Unmarshal(u.PromptTokensDetails, &details) != nil {
+		return 0, 0, false
+	}
+	return details.Read, details.Written, true
 }

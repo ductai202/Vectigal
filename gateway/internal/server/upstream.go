@@ -30,14 +30,15 @@ func newUpstreamClient(config Config) *http.Client {
 	}
 }
 
-// send posts a request. The second result reports whether the provider may have
-// received it, which decides if a failure is certain or not.
-func (s *Server) send(ctx context.Context, at *attempt) (*http.Response, bool, error) {
+// send posts a request. After an error, unexecuted says whether the provider surely
+// did not receive it, which decides if the failure is certain or not.
+func (s *Server) send(ctx context.Context, at *attempt) (*http.Response, error) {
 	var sent atomic.Bool
 	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{WroteHeaders: func() { sent.Store(true) }})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, at.deployment.BaseURL+at.call.Path, bytes.NewReader(at.call.Body))
 	if err != nil {
-		return nil, false, err
+		at.unexecuted = true
+		return nil, err
 	}
 	maps.Copy(req.Header, at.call.Header)
 	req.Header.Set("Content-Type", "application/json")
@@ -45,7 +46,12 @@ func (s *Server) send(ctx context.Context, at *attempt) (*http.Response, bool, e
 		at.adapter.Authorize(req.Header, at.credential)
 	}
 	resp, err := s.upstream.Do(req)
-	return resp, sent.Load(), err
+	if err != nil {
+		at.unexecuted = !sent.Load()
+		return nil, err
+	}
+	at.providerStatus, at.providerRequestID = resp.StatusCode, at.adapter.RequestID(resp.Header)
+	return resp, nil
 }
 
 // watchdog calls expire when a single wait lasts longer than limit. Time spent

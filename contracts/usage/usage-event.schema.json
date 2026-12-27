@@ -46,7 +46,9 @@
         "basis": { "enum": ["provider_reported", "estimated"] },
         "outcome": { "enum": ["completed", "provider_error", "partial", "deadline", "client_cancelled", "client_stalled", "shutdown", "panic", "gateway_lost"] },
         "input_tokens": { "$ref": "#/$defs/count" },
-        "output_tokens": { "$ref": "#/$defs/count" }
+        "output_tokens": { "$ref": "#/$defs/count" },
+        "cached_input_tokens": { "$ref": "#/$defs/count", "description": "The part of `input_tokens` that was read from the provider's cache. Only if the price has a number for the cache, and if it is not 0." },
+        "cache_write_tokens": { "$ref": "#/$defs/count", "description": "The part of `input_tokens` that was written to the provider's cache. As above." }
       }
     }
   }

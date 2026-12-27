@@ -7,7 +7,7 @@ More than 10 percent of requests failed for 5 minutes in a call of a provider, a
 - `502 provider_error`: the provider answered with an error, or could not be reached.
 - `502 provider_outcome_unknown`: it went silent. Clients waited 60 seconds for that.
 - `503 no_healthy_deployment`: every circuit of the alias is open, the provider limits requests, the account has no funds, or this gateway has no credential for the model.
-- `504 deadline_exceeded`: nothing came for 10 minutes. This happens without streaming, where the gateway cannot see silence.
+- `504 deadline_exceeded`: nothing came for 10 minutes. This happens without streaming, where the gateway cannot see silence. With `answer_timeout_seconds` on the deployment, clients get `provider_outcome_unknown` sooner, and the circuit can open.
 - `stream_interrupted` at the end of a stream: the provider broke off in the middle.
 
 Clients that give up earlier are not counted. **If all of them do, and none uses streaming, this alert stays quiet.** Then only the panels **Active requests** and **Requests by outcome** (`client_cancelled`) show it.
@@ -18,7 +18,7 @@ Clients that give up earlier are not counted. **If all of them do, and none uses
 2. Panel **Provider calls by outcome**. It says which deployment fails, and if another one works.
 3. Panel **Circuit state**. An open circuit means that the gateway already avoids the deployment.
 4. `docker logs --since 10m tollgate-full-gateway-1 2>&1 | grep -E '"error_code":"(provider_error|provider_outcome_unknown|no_healthy_deployment|stream_interrupted|deadline_exceeded)"' | tail -5`
-   `attempts` shows each deployment with the status it gave. `detail` shows silence and broken connections. `route` shows which fallbacks were possible.
+   `attempts` shows each deployment with the status it gave, the name of the error, the request ID for the provider's support, and what was charged. `detail` shows silence and broken connections. `route` shows which fallbacks were possible.
 5. The status page of the provider.
 
 ## Causes and what to do
@@ -27,8 +27,9 @@ Clients that give up earlier are not counted. **If all of them do, and none uses
 | --- | --- | --- |
 | Only one deployment in `route` | The alias has no fallback, or the tenant's region rules exclude it | Publish a fallback that the tenant allows ([how](../../control-plane/README.md#change-the-routing)) |
 | `provider sent nothing for too long`, circuit closed | Too few streams to open the circuit: it needs 10 failures in 30 seconds | Give the fallback a better priority, and publish |
-| Many `deadline_exceeded` or `client_cancelled`, few streams | The provider is silent, and requests without streaming do not notice it | The same. The circuit does not help here |
+| Many `deadline_exceeded` or `client_cancelled`, few streams | The provider is silent, and requests without streaming do not notice it | The same. For the next time, set `answer_timeout_seconds` on the deployment |
 | `"refused":"gateway"` in `route` | This gateway may not call the host, or has no credential for it | Check `TOLLGATE_PROVIDER_HOSTS` and `TOLLGATE_CREDENTIALS_DIR` ([how](../../gateway/README.md)) |
+| `provider_status` 500, 502, or 504, and only one attempt | An OpenAI error may already have been charged, so the gateway does not repeat it | If clients need the repeat more than the money, set `retry_uncertain` on the alias, and publish |
 | `provider_status` 400 or 422 | One client sends requests that the provider refuses | Find `key_id` in the log, and tell its owner. The provider is fine |
 | `provider_status` 401, 402, 403, 404, 429 | Account, access, or limit | [Circuit open](circuit-open.md#causes-and-what-to-do) |
 

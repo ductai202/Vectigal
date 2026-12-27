@@ -101,7 +101,7 @@ public sealed partial class TenantTransaction(
         ? database is not PostgresException || database.IsTransient
         : Find<TimeoutException>(error) is not null;
 
-    private static T? Find<T>(Exception? error) where T : Exception
+    public static T? Find<T>(Exception? error) where T : Exception
     {
         while (error is not null and not T)
         {

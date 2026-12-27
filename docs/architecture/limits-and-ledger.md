@@ -121,8 +121,8 @@ The ledger has no foreign keys to tenants or keys: what was spent must be stored
 
 1. Read how many events were ever deleted from the stream (`entries-added` minus the length). This is the fence.
 2. Record a batch as usual. If the batch was full, more events wait, so go on recording and compare later.
-3. Otherwise everything up to the last event of the batch is now in the ledger. In the same transaction, sum the ledger for the current month, by tenant, project, and key. If the mark is missing, also read the revocations of the last 24 hours.
-4. Run one script. It checks the fence, writes the markers of revoked keys, writes the sums as `spent`, adds the cost of every event that arrived after that last one, and sets `hydrated`. A counter that has such an event but no sum yet starts from zero, because `close.lua` has already counted the event.
+3. Otherwise everything up to the last event of the batch is now in the ledger. In the same transaction, read the totals of the current month, by tenant, project, and key. A trigger keeps them equal to the ledger ([ADR-0021](../adr/0021-budget-totals.md)). If the mark is missing, also read the revocations of the last 24 hours.
+4. Run one script. It checks the fence, writes the markers of revoked keys, writes the totals as `spent`, adds the cost of every event that arrived after that last one, and sets `hydrated`. A counter that has such an event but no total yet starts from zero, because `close.lua` has already counted the event.
 5. Commit. Then delete the batch from the stream, as usual.
 
 The script runs before the commit, because it needs two locks: that of the recorder, so nobody else adds waiting events to the ledger, and that of the relay, so no newer change of a marker is undone. If the commit fails, the counters are still right, because the batch is still in the stream.
@@ -154,7 +154,7 @@ Between 5b and 5c, replace the control plane first too. A 5c gateway admits nobo
 
 ## Known limits
 
-- The comparison reads all entries of the month, every minute. A million took 0.5 to 0.7 seconds. While it runs, new events wait in Redis. After 5 minutes it gives up, and if Redis was emptied, admission then stays closed. No index or partition helps it yet. How large the ledger may become was not measured.
+- Once a day, a check reads all entries of two months, to compare them with the totals. It runs apart from the recorder, so events do not wait for it, but it keeps the disk busy. After 30 minutes it gives up and tries again later. The migration to these totals also reads the whole ledger once, and events wait in Redis meanwhile.
 - Redis answers nobody else while the script of the comparison runs. With 10,000 counters that was about 50 ms, once a minute. More tenants and keys take longer.
 - The comparison repairs only counters that have an entry in the ledger this month, or a waiting event. If the only event of a new key was refused, its counter stays too high until the month ends.
 - After a correction by hand, the log also says that counters did not match. So look for a correction first.
@@ -171,5 +171,6 @@ Between 5b and 5c, replace the control plane first too. A 5c gateway admits nobo
 - `GET /v1/models` checks the key against the snapshot only. So a revoked key can still read the names of its models for some seconds, but it cannot call one.
 - In an outage of Redis, each gateway keeps at most 1,000 finished requests that wait to be closed. The rest are swept like those of a crashed gateway, so they are charged at their full estimate.
 - Estimates can be too low for some text. The bucket then goes below zero, and a budget can be passed by that error. ADR-0012 has the measurement.
-- Cached input tokens are charged at the price of new input, because a price has only two numbers. The entry still says `provider_reported`, since the token counts are real. [Phase 10](../plans/phase-10.md) proposes a correction.
+- Cached input is charged at its own price only if the operator set one. If a provider charges more for writing to its cache and that number is missing, the charge is too low, and nothing notices it ([ADR-0022](../adr/0022-prices-with-four-numbers.md)).
+- Some models cost more for long inputs: Claude Haiku 5.5 five times as much above 100,000 tokens, and OpenAI models up to twice as much above 272,000. The ledger does not know that, so such a request is charged too low, and a budget can be passed.
 - Redis must be one primary. The scripts use keys that Redis Cluster would spread over several servers.

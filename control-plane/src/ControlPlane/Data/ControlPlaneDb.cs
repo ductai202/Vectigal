@@ -208,7 +208,12 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
                 // An adjustment holds a difference, which can be below zero.
                 t.HasCheckConstraint("ck_usage_entries_amounts", $"kind = '{UsageEntry.Adjustment}' OR (estimated_input_tokens >= 0 " +
                     "AND estimated_output_tokens >= 0 AND input_tokens >= 0 AND output_tokens >= 0 AND cost_micro_usd >= 0)");
+                t.HasCheckConstraint("ck_usage_entries_cache", "cached_input_tokens >= 0 AND cache_write_tokens >= 0 " +
+                    $"AND (kind = '{UsageEntry.Adjustment}' OR cached_input_tokens + cache_write_tokens <= input_tokens)");
             });
+            // The defaults are for a control plane of v0.1.0, which does not know the columns.
+            e.Property(x => x.CachedInputTokens).HasDefaultValue(0L);
+            e.Property(x => x.CacheWriteTokens).HasDefaultValue(0L);
             e.Property(x => x.Id).UseIdentityAlwaysColumn();
             e.HasIndex(x => new { x.RequestId, x.AttemptNo, x.Kind, x.Sequence }).IsUnique();
             // One attempt, one charge: also when a settlement and an uncertain hold arrive for it (INV-05).
@@ -216,6 +221,12 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
                 .HasDatabaseName("IX_usage_entries_one_charge").HasFilter($"kind <> '{UsageEntry.Adjustment}'");
             e.HasIndex(x => new { x.TenantId, x.Month });
             e.HasQueryFilter(x => x.TenantId == tenantId);
+        });
+        modelBuilder.Entity<BudgetTotal>(e =>
+        {
+            e.ToTable("budget_totals");
+            e.HasKey(x => new { x.Month, x.Scope });
+            e.Property(x => x.Spent).HasColumnType("numeric");
         });
         modelBuilder.Entity<UsageReject>(e =>
         {

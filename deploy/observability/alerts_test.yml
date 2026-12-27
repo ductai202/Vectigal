@@ -629,6 +629,34 @@ tests:
           - exp_labels: {severity: "ticket"}
             exp_annotations: {summary: "Redis had lost its data. Requests were refused until the counters were back.", runbook: docs/runbooks/budget-counters-repaired.md}
 
+  - name: "a budget total was wrong: fires for an hour, also if it is the first value"
+    interval: 15s
+    input_series:
+      - series: 'tollgate_totals_repaired_total{instance="c1",job="tollgate-control-plane"}'
+        values: '0x59 3x400'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: BudgetTotalsRepaired
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: BudgetTotalsRepaired
+        exp_alerts:
+          - exp_labels: {severity: "ticket"}
+            exp_annotations: {summary: "A budget total in PostgreSQL did not match the ledger. This must not happen.", runbook: docs/runbooks/budget-totals-repaired.md}
+      - eval_time: 80m
+        alertname: BudgetTotalsRepaired
+        exp_alerts: []
+
+  - name: "a control plane comes back after a gap with its old value: quiet"
+    interval: 15s
+    input_series:
+      - series: 'tollgate_totals_repaired_total{instance="c1",job="tollgate-control-plane"}'
+        values: '3x4 _x40 3x100'
+    alert_rule_test:
+      - eval_time: 75m
+        alertname: BudgetTotalsRepaired
+        exp_alerts: []
+
   - name: "the gateway and the control plane report: quiet"
     interval: 15s
     input_series:

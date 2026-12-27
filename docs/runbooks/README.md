@@ -12,6 +12,7 @@ One runbook for each alert in [`alerts.yml`](../../deploy/observability/alerts.y
 | TelemetryMissing | [Telemetry missing](telemetry-missing.md) | page |
 | UsageWaiting | [Usage waiting](usage-waiting.md) | page |
 | BudgetCountersRepaired | [Budget counters repaired or lost](budget-counters-repaired.md) | ticket |
+| BudgetTotalsRepaired | [Budget totals repaired](budget-totals-repaired.md) | ticket |
 | CircuitOpen | [Circuit open](circuit-open.md) | ticket |
 | GatewayOverhead | [Gateway overhead](gateway-overhead.md) | ticket |
 | RedisDataLost | [Budget counters repaired or lost](budget-counters-repaired.md) | ticket |

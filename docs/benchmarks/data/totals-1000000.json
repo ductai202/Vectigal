@@ -1,0 +1,33 @@
+{
+  "entries": 1000000,
+  "usage_entries_mib": 458,
+  "budget_totals_mib": 7.3,
+  "totals": 11100,
+  "postgresql": "18.7",
+  "fill_seconds": 77.0,
+  "full_sum": {
+    "median_ms": 491.92,
+    "min_ms": 478.04,
+    "max_ms": 539.36,
+    "runs": 7
+  },
+  "totals_read": {
+    "median_ms": 4.6,
+    "min_ms": 4.3,
+    "max_ms": 6.5,
+    "runs": 21
+  },
+  "batch_of_500_with_trigger": {
+    "median_ms": 66.29,
+    "min_ms": 57.29,
+    "max_ms": 1777.79,
+    "runs": 21
+  },
+  "batch_of_500_without": {
+    "median_ms": 41.27,
+    "min_ms": 36.25,
+    "max_ms": 155.46,
+    "runs": 21
+  },
+  "commit": "dcef30f"
+}

@@ -4,7 +4,7 @@
 - Code: the commit that adds this file
 - Environment: Windows 11 laptop. Go 1.27.5. Docker 24.0.6 with Linux containers
 
-**This phase is not accepted yet.** The gateway has not been run against the real OpenAI or Anthropic API, so that criterion stays open. CI later passed on the [pull request](https://github.com/ductai202/tollgate-ai/actions/runs/51803669296) and on [`main`](https://github.com/ductai202/tollgate-ai/actions/runs/51803953025).
+**The two open criteria were met later,** with real calls to OpenAI and Anthropic on 2026-12-27. See [Phase 10b](phase-10.md#10b-real-providers). The rest of this page is as it was on 2026-12-25. CI later passed on the [pull request](https://github.com/ductai202/tollgate-ai/actions/runs/51803669296) and on [`main`](https://github.com/ductai202/tollgate-ai/actions/runs/51803953025).
 
 ## Acceptance criteria
 
@@ -14,7 +14,7 @@
 | A disconnect at every event boundary is an explicit error (INV-06) | Pass, `TestConformanceCutAtEveryEventBoundary` |
 | Every OpenAI request field is honored or rejected (INV-11) | Pass, `TestEveryOpenAIFieldIsHonoredOrRejected`, `TestAnthropicHonorsOrRefusesEveryField` |
 | Official OpenAI SDKs complete, stream, call tools, and surface mid-stream errors | Pass, against the fake provider |
-| A spend-capped live test is recorded for each provider | **Not done** |
+| A spend-capped live test is recorded for each provider | Not done then. Done in [Phase 10b](phase-10.md#10b-real-providers) |
 
 ## Results
 

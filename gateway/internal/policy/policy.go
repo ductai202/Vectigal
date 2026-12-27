@@ -116,34 +116,98 @@ type Deployment struct {
 	ContextTokens int64    `json:"context_tokens"`
 	Capabilities  []string `json:"capabilities"`
 	Price         Price    `json:"price"`
+	// AnswerTimeoutSeconds limits one attempt without streaming. Nil for no limit of its own.
+	AnswerTimeoutSeconds *int64 `json:"answer_timeout_seconds"`
 
 	// Blocked says why this gateway must not call the deployment, or is empty.
 	// It comes from the gateway's own settings, never from the snapshot.
 	Blocked string `json:"-"`
 }
 
-// Price is in micro-USD per million tokens.
+// Price is in micro-USD per million tokens. A price for cached input that is not
+// set is the same as the price of other input. See ADR-0022.
 type Price struct {
-	Version               int64 `json:"version"`
-	InputMicroUSDPerMTok  int64 `json:"input_micro_usd_per_mtok"`
-	OutputMicroUSDPerMTok int64 `json:"output_micro_usd_per_mtok"`
+	Version                    int64  `json:"version"`
+	InputMicroUSDPerMTok       int64  `json:"input_micro_usd_per_mtok"`
+	OutputMicroUSDPerMTok      int64  `json:"output_micro_usd_per_mtok"`
+	CachedInputMicroUSDPerMTok *int64 `json:"cached_input_micro_usd_per_mtok"`
+	CacheWriteMicroUSDPerMTok  *int64 `json:"cache_write_micro_usd_per_mtok"`
+}
+
+// Tokens is what one attempt used. Input includes the tokens that were read from
+// the provider's cache and those that were written to it.
+type Tokens struct {
+	Input, Cached, Written, Output int64
+}
+
+// Possible reports whether the parts fit into the input.
+func (t Tokens) Possible() bool {
+	return t.Cached >= 0 && t.Written >= 0 && t.Cached <= t.Input && t.Written <= t.Input-t.Cached
 }
 
 // MostMicroUSD is the largest budget and the largest cost of one attempt: 10^9 USD.
 const MostMicroUSD = 1e15
 
-// Cost returns the price of the tokens in micro-USD, rounded up once.
-func (p Price) Cost(input, output int64) int64 {
-	const million = 1_000_000
-	product := func(tokens, price int64) *big.Int {
-		return new(big.Int).Mul(big.NewInt(max(tokens, 0)), big.NewInt(price))
+// HasCache reports whether cached input has a price of its own.
+func (p Price) HasCache() bool {
+	return p.CachedInputMicroUSDPerMTok != nil || p.CacheWriteMicroUSDPerMTok != nil
+}
+
+// cache returns the prices of input that is read from a cache and written to it.
+func (p Price) cache() (cached, written int64) {
+	cached, written = p.InputMicroUSDPerMTok, p.InputMicroUSDPerMTok
+	if p.CachedInputMicroUSDPerMTok != nil {
+		cached = *p.CachedInputMicroUSDPerMTok
 	}
-	sum := product(input, p.InputMicroUSDPerMTok)
-	sum.Add(sum, product(output, p.OutputMicroUSDPerMTok)).Add(sum, big.NewInt(million-1)).Quo(sum, big.NewInt(million))
+	if p.CacheWriteMicroUSDPerMTok != nil {
+		written = *p.CacheWriteMicroUSDPerMTok
+	}
+	return cached, written
+}
+
+// Most returns the highest cost that a call can have. Before the call, nobody knows
+// which part of the input the provider has in its cache.
+func (p Price) Most(input, output int64) int64 {
+	cached, written := p.cache()
+	return cost(amount{input, max(p.InputMicroUSDPerMTok, cached, written)}, amount{output, p.OutputMicroUSDPerMTok})
+}
+
+// Cost returns the price of the tokens. If the counts for the cache cannot be
+// right, all input has the highest price.
+func (p Price) Cost(t Tokens) int64 {
+	if t.Cached == 0 && t.Written == 0 {
+		return cost(amount{t.Input, p.InputMicroUSDPerMTok}, amount{t.Output, p.OutputMicroUSDPerMTok})
+	}
+	if !t.Possible() {
+		return p.Most(t.Input, t.Output)
+	}
+	cached, written := p.cache()
+	return cost(amount{t.Input - t.Cached - t.Written, p.InputMicroUSDPerMTok}, amount{t.Cached, cached},
+		amount{t.Written, written}, amount{t.Output, p.OutputMicroUSDPerMTok})
+}
+
+type amount struct{ tokens, price int64 }
+
+// cost adds up in micro-USD, and rounds up once.
+func cost(amounts ...amount) int64 {
+	const million = 1_000_000
+	sum := big.NewInt(million - 1)
+	for _, a := range amounts {
+		sum.Add(sum, new(big.Int).Mul(big.NewInt(max(a.tokens, 0)), big.NewInt(a.price)))
+	}
+	sum.Quo(sum, big.NewInt(million))
 	if !sum.IsInt64() {
 		return MostMicroUSD
 	}
 	return min(sum.Int64(), MostMicroUSD)
+}
+
+// AnswerTimeout limits one attempt without streaming. 0 means no limit of its own.
+func (d *Deployment) AnswerTimeout() time.Duration {
+	if d.AnswerTimeoutSeconds == nil {
+		return 0
+	}
+	return time.Duration(*d.AnswerTimeoutSeconds) * time.Second
 }
 
 // Supports reports whether the deployment declares a capability.
@@ -282,8 +346,13 @@ func (d *Deployment) validate(options Options) error {
 			return fmt.Errorf("provider %q does not offer capability %q", d.Provider, c)
 		}
 	}
-	if p := d.Price; p.Version < 1 || p.InputMicroUSDPerMTok < 0 || p.OutputMicroUSDPerMTok < 0 {
+	p := d.Price
+	cached, written := p.cache()
+	if p.Version < 1 || min(p.InputMicroUSDPerMTok, p.OutputMicroUSDPerMTok, cached, written) < 0 {
 		return errors.New("price has a negative number or no version")
+	}
+	if limit := d.AnswerTimeoutSeconds; limit != nil && (*limit < 1 || *limit > 600) {
+		return errors.New("answer_timeout_seconds must be from 1 to 600")
 	}
 	u, err := url.Parse(d.BaseURL)
 	if err != nil || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {

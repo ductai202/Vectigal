@@ -443,7 +443,7 @@ The object is needed because the two formats end differently. For the answer "Hi
 | `message_delta`, `end_turn` | The stop reason and output tokens | Nothing yet |
 | `message_stop` | Nothing | `finish_reason: "stop"`, then `[DONE]` |
 
-If the connection breaks after `message_delta`, the client has not seen a finish reason, so it cannot mistake the cut answer for a complete one. The [Phase 3 review guide](phase-3-review.md) shows every case in a diagram.
+If the connection breaks after `message_delta`, the client has not seen a finish reason, so it cannot mistake the cut answer for a complete one. The [Phase 3 review guide](review/phase-3.md) shows every case in a diagram.
 
 ### Calling a script in Redis
 
@@ -603,9 +603,53 @@ In `receive`, `defer close(out)` is registered first, so it runs **last**, after
 
 `watchdog` starts a timer before each read and stops it afterwards. Time spent waiting for a slow *client* is not counted, so the provider is not blamed for it. `watchedReader` adds this around any `io.Reader`, as a decorator over `Stream` would.
 
+### A time limit for one attempt
+
+A provider can be silent without streaming too. For those calls there is nothing to watch between the start and the end, so a deployment can have `answer_timeout_seconds`. The whole feature is five lines in `relay` in [`chat.go`](../../gateway/internal/server/chat.go), step by step:
+
+```go
+if limit := at.deployment.AnswerTimeout(); limit > 0 {            // 1
+	var release context.CancelFunc                                // 2
+	ctx, release = context.WithTimeoutCause(ctx, limit, errAnswerLate) // 3
+	defer release()                                               // 4
+}
+```
+
+1. `if x := f(); x > 0` declares `limit` for this `if` only. In the snapshot the field is `*int64`, C#'s `long?`. `AnswerTimeout` turns "not set" into 0, and 0 means no limit.
+2. `release` is declared first, because of the next line. With `ctx, release := …`, Go would create a **new** `ctx` inside the braces. The outer one would stay without a limit, and the compiler would say nothing. This is a classic trap, called shadowing. C# forbids it.
+3. The new context ends when the old one ends **or** after `limit`, whichever is first. In C#:
+
+   ```csharp
+   using var limited = CancellationTokenSource.CreateLinkedTokenSource(outer);
+   limited.CancelAfter(limit);
+   ```
+
+   The difference is `errAnswerLate`. A C# token only knows *that* it was cancelled. A Go context can also say *why*.
+4. `defer` runs at the end of the **function**, not of the `if`. That is right here, because the body is read further down. `release` stops the timer, like `Dispose`.
+
+Then nothing else has to change, because the context already reaches every wait:
+
+- `send` gives it to the HTTP request. When it ends, both waiting for the headers and reading the body return with an error.
+- `abort` asks `context.Cause(ctx)`. It finds `errAnswerLate`, writes the reason in the log, and calls it an unknown outcome, like a lost connection. So the estimate stays charged.
+- The order in `abort` matters. The client's own deadline is checked first. If that ended, the client gets `504 deadline_exceeded`, and no other attempt may follow.
+
+**Why a new context for each attempt?** The next attempt must start with a full limit. `ctx` is a parameter, so changing it here changes nothing for the caller, and the next attempt gets the original again.
+
+`TestASilentAnswerEndsAtItsLimit` in [`cost_test.go`](../../gateway/internal/server/cost_test.go) plays it: a provider that answers too late, one charge with the full estimate, and a repeat only if the alias allows it.
+
+### Money without rounding errors
+
+`cost` in [`policy.go`](../../gateway/internal/policy/policy.go) multiplies tokens and prices. `big.Int` is C#'s `BigInteger`, because the product can be too large for 64 bits. It adds everything first and rounds up once. Rounding each part would charge up to four micro-USD too much.
+
+`cost(amounts ...amount)` takes any number of values, like `params Amount[] amounts`.
+
+### Data that an adapter explains
+
+`Failure(status, body)` in [`provider.go`](../../gateway/internal/provider/provider.go) returns a small struct instead of three methods. The body is read once, and each adapter says what it means: the name of the error, if it is free, and if the account has no money. The caller decides what follows. In C# this would be a `record`.
+
 ### Give up on a read without cancelling the request
 
-When a provider answers 429, `refusal` reads the body to learn whether the account is out of money. The provider may stall in the middle of that body. The status is already known, so the gateway should stop reading and still answer:
+When a provider answers with an error, `refusal` reads the body to learn what it means: is the account out of money, and is the error free? The provider may stall in the middle of that body. The status is already known, so the gateway should stop reading and still answer:
 
 ```go
 impatience := time.AfterFunc(patient, func() { _ = resp.Body.Close() })

@@ -61,7 +61,9 @@ public static partial class RoutingRules
             .Check($"{at}.retention", IsRetention(d.Retention), "Use zero or 30d.")
             .Check($"{at}.context_tokens", d.ContextTokens is >= 1 and <= MostTokens, $"Use 1 to {MostTokens}.")
             .OneOf($"{at}.capabilities", d.Capabilities, c => known is null || known.Contains(c), "Use different capabilities that the provider offers.")
-            .Check($"{at}.price", d.Price.InputMicroUsdPerMtok is >= 0 and <= HighestPrice && d.Price.OutputMicroUsdPerMtok is >= 0 and <= HighestPrice,
+            .Check($"{at}.answer_timeout_seconds", d.AnswerTimeoutSeconds is null or (>= 1 and <= 600), "Use 1 to 600, or leave it out.")
+            .Check($"{at}.price", new[] { d.Price.InputMicroUsdPerMtok, d.Price.OutputMicroUsdPerMtok, d.Price.CachedInputMicroUsdPerMtok ?? 0, d.Price.CacheWriteMicroUsdPerMtok ?? 0 }
+                    .All(p => p is >= 0 and <= HighestPrice),
                 $"Use 0 to {HighestPrice} micro-USD per million tokens.")
             .Check($"{at}.price.version", d.Price.Version is null, "The server sets the version.");
     }

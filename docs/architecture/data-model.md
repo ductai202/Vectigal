@@ -47,11 +47,13 @@ Open reservations exist only in Redis.
 
 | Table | Key columns | Constraints |
 | --- | --- | --- |
-| `usage_entries` | `id`, `tenant_id`, `project_id`, `api_key_id`, `request_id`, `attempt_no`, `kind`, `sequence`, `basis`, `outcome`, `alias`, `deployment_id`, `price_version`, `policy_version`, estimated and charged token counts, `cost_micro_usd`, `month`, `occurred_at`, `recorded_at` | `UNIQUE (request_id, attempt_no, kind, sequence)`, and only one row per attempt that is not an `adjustment`. Append-only. No foreign keys, see [the design](limits-and-ledger.md#5b-from-estimate-to-ledger) |
+| `usage_entries` | `id`, `tenant_id`, `project_id`, `api_key_id`, `request_id`, `attempt_no`, `kind`, `sequence`, `basis`, `outcome`, `alias`, `deployment_id`, `price_version`, `policy_version`, estimated and charged token counts, `cached_input_tokens`, `cache_write_tokens`, `cost_micro_usd`, `month`, `occurred_at`, `recorded_at` | `UNIQUE (request_id, attempt_no, kind, sequence)`, and only one row per attempt that is not an `adjustment`. Append-only. No foreign keys, see [the design](limits-and-ledger.md#5b-from-estimate-to-ledger) |
+| `budget_totals` | `month`, `scope`, `spent` | Primary key `(month, scope)`. Only a trigger on `usage_entries` and the daily check write it ([ADR-0021](../adr/0021-budget-totals.md)) |
 | `usage_rejects` | `stream_id`, `fields`, `reason`, `recorded_at` | `PK (stream_id)`. Usage events that could not be understood, and second charges for the same attempt |
 
 - `kind` is `settlement`, `uncertain_hold`, or `adjustment`.
 - `basis` is `estimated`, `provider_reported`, or `reconciled`.
+- `cached_input_tokens` and `cache_write_tokens` are parts of `input_tokens`. They are 0 if the price has no numbers for a cache ([ADR-0022](../adr/0022-prices-with-four-numbers.md)).
 - A correction is a new `adjustment` row holding the difference. The sum of rows is always the current cost.
 
 ### Operations (Phase 4)

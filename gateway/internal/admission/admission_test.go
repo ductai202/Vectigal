@@ -590,7 +590,23 @@ func TestEventsFollowTheContract(t *testing.T) {
 	attempt.Attempt.Alias, attempt.Attempt.DeploymentID, attempt.Attempt.PriceVersion, attempt.Attempt.PolicyVersion = "chat", "d_1", 1, 1
 	attempt.Attempt.TraceParent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
 	r.finish(t, attempt, 1, 60)
-	followsTheContract(t, r.events(t, limited[0].ID)[0])
+	event := r.events(t, limited[0].ID)[0]
+	followsTheContract(t, event)
+	if strings.Contains(fmt.Sprint(event["result"]), "cache") {
+		t.Errorf("a control plane of v0.1.0 refuses %v", event["result"])
+	}
+	cached := attempt
+	cached.Attempt.Number = 2
+	r.must(t, cached)
+	result := &Result{Kind: Settlement, Basis: ProviderReported, Outcome: "completed", InputTokens: 9, OutputTokens: 1, CachedInputTokens: 5, CacheWriteTokens: 4, Cost: 1}
+	if err := r.Close(t.Context(), cached, result); err != nil {
+		t.Fatal(err)
+	}
+	events := r.events(t, limited[0].ID)
+	followsTheContract(t, events[1])
+	if text := fmt.Sprint(events[1]["result"]); !strings.Contains(text, `"cached_input_tokens":5,"cache_write_tokens":4`) {
+		t.Errorf("result = %s", text)
+	}
 }
 
 const contract = "../../../contracts/usage/"

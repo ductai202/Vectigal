@@ -55,10 +55,24 @@ One model, `nvidia/nemotron-3.5-lightning:free` through OpenRouter, on 2026-12-2
 | Digits | 0.37 | 0.91 |
 | Symbols | 0.58 | 1.37 |
 
-Other models split text differently. OpenAI and Anthropic were **not** measured.
+On 2026-12-27 the same texts went to both providers:
+
+| Text | `gpt-6-luna` | `claude-haiku-5-5` |
+| --- | --- | --- |
+| One word | 4.79 | 3.77 |
+| English | 1.97 | 1.33 |
+| Vietnamese | 1.60 | **0.83** |
+| Chinese | 1.44 | 1.07 |
+| Go code | 1.69 | 1.32 |
+| JSON | 1.80 | 1.61 |
+| Digits | 1.51 | 1.52 |
+| Symbols | 1.27 | **0.98** |
+| One small tool | 1.19 | **0.42** |
+
+Anthropic adds instructions of its own when a request has tools, and the gateway does not know them. They are about 200 tokens here, whatever the length of the prompt, so the ratio gets better with longer requests. Other models split text differently.
 
 ## Consequences
 
-- **Overspend bound.** Output cannot pass its estimate if the provider obeys the limit. So a budget can be passed only by the input that was estimated too low, in the requests that run at the same moment. In these measurements that was at most 10% of their input cost. It is no guarantee: random letters, rare scripts, or another model can be worse, and a provider can add tokens of its own, for example for tools.
+- **Overspend bound.** Output cannot pass its estimate if the provider obeys the limit. So a budget can be passed only by the input that was estimated too low, in the requests that run at the same moment. In these measurements that was at most 20% of the input cost for text, and about 200 tokens more for a request with tools at Anthropic. It is no guarantee: random letters, rare scripts, or another model can be worse, and a provider can add tokens of its own, for example for tools.
 - A client that asks for a large output reserves a large amount, even if the answer is short, and pays all of it if the outcome stays unknown. So a request for more output than the model's context window is refused with 400. A smaller `max_completion_tokens` lets more requests run at once.
 - If a better number is needed for one provider, only this function changes.

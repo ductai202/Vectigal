@@ -140,6 +140,20 @@ groups:
           summary: Redis had lost its data. Requests were refused until the counters were back.
           runbook: docs/runbooks/budget-counters-repaired.md
 
+      # A trigger keeps the totals equal to the ledger, so one repair is already a defect.
+      # The check runs once a day, so the alert stays for an hour. Like above, a new
+      # series counts too, but not one that comes back after a gap.
+      - alert: BudgetTotalsRepaired
+        expr: |
+          max_over_time((group(
+               (tollgate_totals_repaired_total > last_over_time(tollgate_totals_repaired_total[1h] offset 30s))
+            or (tollgate_totals_repaired_total > 0 unless last_over_time(tollgate_totals_repaired_total[1h] offset 30s))
+          ))[1h:15s]) > 0
+        labels: { severity: ticket }
+        annotations:
+          summary: A budget total in PostgreSQL did not match the ledger. This must not happen.
+          runbook: docs/runbooks/budget-totals-repaired.md
+
       # This looks at the last 2 minutes. The control plane is known by a metric of
       # .NET, because its own gauges are silent while it cannot ask Redis.
       - alert: TelemetryMissing

@@ -89,7 +89,7 @@ func (s *Snapshot) Decide(key *Key, model string, view View, need Features) (Dec
 	decision := Decision{Alias: alias, Candidates: make([]Candidate, len(alias.Deployments))}
 	for i, target := range alias.Deployments {
 		d := s.deployments[target.ID]
-		decision.Candidates[i] = Candidate{Deployment: d, Cost: d.Price.Cost(need.InputTokens, output), Band: view[d.ID].Band, priority: target.Priority}
+		decision.Candidates[i] = Candidate{Deployment: d, Cost: d.Price.Most(need.InputTokens, output), Band: view[d.ID].Band, priority: target.Priority}
 	}
 	slices.SortFunc(decision.Candidates, func(a, b Candidate) int { return compare(alias.Strategy, a, b) })
 	err := s.exclude(decision.Candidates, s.tenants[key.TenantID], view, need)

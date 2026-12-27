@@ -125,11 +125,28 @@ public sealed class UsageEntry : ITenantOwned
     public required long EstimatedOutputTokens { get; init; }
     public required long InputTokens { get; init; }
     public required long OutputTokens { get; init; }
+    /// <summary>The part of the input that the provider read from its cache. 0 too if its price has no number for that.</summary>
+    public long CachedInputTokens { get; init; }
+    /// <summary>The part of the input that the provider wrote to its cache.</summary>
+    public long CacheWriteTokens { get; init; }
     public required long CostMicroUsd { get; init; }
     /// <summary>The budget month, for example 202612. <see cref="OccurredAt"/> can already be in the next one.</summary>
     public required string Month { get; init; }
     public required DateTimeOffset OccurredAt { get; init; }
     public required DateTimeOffset RecordedAt { get; init; }
+}
+
+/// <summary>
+/// What the ledger adds up to for one tenant, project, or key in one month. A trigger on the ledger writes it (ADR-0021),
+/// so that nobody can add an entry without it.
+/// </summary>
+public sealed class BudgetTotal
+{
+    public required string Month { get; init; }
+    /// <summary>As in the names of the counters in Redis, for example <c>project:prj_1</c>.</summary>
+    public required string Scope { get; init; }
+    /// <summary>Not a 64-bit number, because a total that is too large would keep every new entry out of the ledger.</summary>
+    public required decimal Spent { get; init; }
 }
 
 /// <summary>A usage event that could not be stored in the ledger. Someone has to look at it.</summary>

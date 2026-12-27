@@ -312,7 +312,7 @@ func TestConformanceRefusedCalls(t *testing.T) {
 		"overloaded":      {529, nil, private, 503, "no_healthy_deployment", "", ""},
 		"told to stop":    {503, map[string]string{"X-Should-Retry": "false"}, private, 503, "no_healthy_deployment", "", "false"},
 		"failed for good": {500, map[string]string{"X-Should-Retry": "false"}, private, 502, "provider_error", "", "false"},
-		"internal error":  {500, nil, private, 502, "provider_error", "", ""},
+		"internal error":  {500, nil, private, 502, "provider_error", "", "false"},
 		"bad credential":  {401, nil, private, 502, "provider_error", "", "false"},
 		"bad request":     {400, nil, private, 502, "provider_error", "", "false"},
 		"redirect":        {307, map[string]string{"Location": "https://evil.test/"}, private, 502, "provider_error", "", "false"},

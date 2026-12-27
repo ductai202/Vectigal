@@ -65,7 +65,7 @@ def edit(path, body):
     admin("PATCH", path, body, etag)
 
 
-def publish(*models, routed=None):
+def publish(*models, routed=None, retry_uncertain=False):
     deployments = [{
         "id": f"d_{name}", "provider": provider, "region": "eu", "base_url": address, "upstream_model": "fake-1", "credential_ref": "none",
         "retention": "zero", "context_tokens": 128000, "capabilities": [], "price": {"input_micro_usd_per_mtok": 1_000_000, "output_micro_usd_per_mtok": 1_000_000},
@@ -75,7 +75,7 @@ def publish(*models, routed=None):
     if routed:  # one alias with several deployments, which are copies of the first one
         name, strategy, copies = routed
         deployments += [deployments[0] | {"id": f"d_{name}_{i}"} | changes for i, changes in enumerate(copies)]
-        aliases.append(aliases[0] | {"name": name, "strategy": strategy, "deployments": [{"id": f"d_{name}_{i}", "priority": i + 1} for i in range(len(copies))]})
+        aliases.append(aliases[0] | {"name": name, "strategy": strategy, "retry_uncertain": retry_uncertain, "deployments": [{"id": f"d_{name}_{i}", "priority": i + 1} for i in range(len(copies))]})
     _, etag = admin("GET", "/routing/draft")
     admin("PUT", "/routing/draft", {"deployments": deployments, "aliases": aliases}, etag)
     changes, etag = admin("GET", "/routing/draft/changes")
@@ -223,13 +223,19 @@ def routing(compose, fake, tenant, project, issued, key):
     assert chosen[0]["route"][-1] == {"deployment": "d_routed_2", "refused": "region"}, chosen[0]
     print("ok   the cheapest deployment that the tenant allows was used")
 
-    version = publish(fake, routed=("routed", "cost", [cost(2_000_000), cost(1_000_000) | {"upstream_model": 'fake:{"status":500}'}]))
+    failing = ("routed", "cost", [cost(2_000_000), cost(1_000_000) | {"upstream_model": 'fake:{"status":500}'}])
+    version = publish(fake, routed=failing)
     wait("the gateway has the new routing", lambda: policy().get("version", 0) >= version)
+    assert code(chat(key, "routed")) == (502, "provider_error")
+    print("ok   an error 500 is not repeated, because it may have been billed")
+
+    version = publish(fake, routed=failing, retry_uncertain=True)
+    wait("the gateway may repeat it", lambda: policy().get("version", 0) >= version)
     status, _, body = chat(key, "routed")
     assert status == 200, body
     tried = [(a["deployment"], a["provider_status"]) for a in completed()[-1]["attempts"]]
     assert tried == [("d_routed_1", 500), ("d_routed_0", 200)], tried
-    wait("the failed call is charged too, because a 5xx may have been billed", lambda: [e["cost_micro_usd"] > 0 for e in uncertain(tenant, "provider_error")] == [True])
+    wait("both failed calls are charged", lambda: [e["cost_micro_usd"] > 0 for e in uncertain(tenant, "provider_error")] == [True, True])
     print("ok   when a deployment failed, the next one answered")
 
 

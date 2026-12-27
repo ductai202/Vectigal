@@ -167,7 +167,7 @@ Platform administrators edit one shared draft of the routing, look at the differ
 | New snapshot during a request | The request and its log keep the old version | The swap happens inside the provider call |
 | Wrong, short, or missing service token | 401 without any policy | Test |
 
-[ADR-0011](../adr/0011-policy-distribution.md) gives the reasons. The [review guide](../guides/phase-4c-review.md) has the workflow.
+[ADR-0011](../adr/0011-policy-distribution.md) gives the reasons. The [review guide](../guides/review/phase-4c.md) has the workflow.
 
 ## Changes to the approved design
 

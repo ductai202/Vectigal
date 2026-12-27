@@ -17,7 +17,7 @@ Each gateway has its own circuits.
 3. Panel **Provider calls by outcome**. Shows if calls still fail, and if other deployments work.
 4. `docker logs --since 30m tollgate-full-gateway-1 2>&1 | grep '{"deployment":"<deployment>","outcome"' | tail -5`
    These requests really called the deployment. The others only list it in `route` as `"refused":"circuit"`.
-   `provider_status` shows what the provider answered. `detail` shows other errors.
+   `provider_status` and `provider_error` show what the provider answered, and `provider_request_id` is what its support asks for. `detail` shows other errors.
 5. Panel **First calls, retries, fallbacks**. A rise of fallbacks confirms that traffic moved.
 
 ## Causes and what to do
@@ -42,4 +42,4 @@ After a repair the gateway finds out by itself, within 2 to 3 minutes. The log s
 ## Afterwards
 
 - `max by (deployment) (tollgate_circuit_state)` is 0 for the deployment. A circuit that nobody uses can stay at 1.
-- Failed calls with status 5xx, a timeout, or a lost connection are charged with their estimate. Check `GET /admin/v1/tenants/{tenant}/usage/uncertain`, compare with the provider's invoice, and correct ([how](../../control-plane/README.md#correct-a-cost)).
+- The log line of each request says in `attempts` what every call was charged, and why. Failed calls with `"charged":"estimated"` keep their estimate. Check `GET /admin/v1/tenants/{tenant}/usage/uncertain`, compare with the provider's invoice, and correct ([how](../../control-plane/README.md#correct-a-cost)).

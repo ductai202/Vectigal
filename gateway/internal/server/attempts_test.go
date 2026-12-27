@@ -167,7 +167,7 @@ func TestEachFailureIsRepeatedOnlyWhereItMay(t *testing.T) {
 	}
 	failures := map[string]failure{
 		"429": {status(429), anywhere, false}, "503": {status(503), anywhere, false}, "529": {status(529), anywhere, false},
-		"500": {status(500), anywhere, true}, "502": {status(502), anywhere, true}, "504": {status(504), anywhere, true},
+		"500": {status(500), ifAllowed, true}, "502": {status(502), ifAllowed, true}, "504": {status(504), ifAllowed, true},
 		"401": {status(401), elsewhere, false}, "403": {status(403), elsewhere, false}, "404": {status(404), elsewhere, false},
 		"no funds": {noFunds, elsewhere, false}, "no use": {noUse, elsewhere, false},
 		"400": {status(400), never, false}, "422": {status(422), never, false}, "408": {status(408), never, true},
@@ -267,7 +267,7 @@ func TestAtMostThreeAttempts(t *testing.T) {
 	always := []string{status(500), status(500), status(500), status(500)}
 	scripts := map[string][]string{"a": always, "b": always, "c": always, "d": always}
 	for want, deployments := range map[string][]string{"a b c": {"a", "b", "c", "d"}, "a b b": {"a", "b"}, "a a a": {"a"}} {
-		h, p := perform(t, stage{deployments: deployments, scripts: scripts})
+		h, p := perform(t, stage{deployments: deployments, scripts: scripts, uncertain: true})
 		resp := h.post(chatBody(false, "hi", ""))
 		if e := readError(t, resp.Body); resp.StatusCode != http.StatusBadGateway || e.Code != "provider_error" {
 			t.Errorf("status %d, %+v", resp.StatusCode, e)
@@ -390,7 +390,7 @@ func (g *notedGate) Close(_ context.Context, request admission.Request, result *
 // Covers INV-12. The old attempt is closed first, or it would hold the only lease.
 func TestEveryAttemptHasItsOwnReservation(t *testing.T) {
 	gate := &notedGate{}
-	h, p := perform(t, stage{gate: gate, scripts: map[string][]string{"a": {status(500)}, "b": {status(503)}}})
+	h, p := perform(t, stage{gate: gate, uncertain: true, scripts: map[string][]string{"a": {status(500)}, "b": {status(503)}}})
 	gate.play = p
 	answer(t, h.post(chatBody(true, "hi", "")), true)
 	const want = "admit 1 d_a, call d_a, close 1 provider_error, admit 2 d_b, call d_b, close 2 free, admit 3 d_b, call d_b, close 3 completed"
@@ -411,7 +411,7 @@ func TestAttemptsShareOneSmallLimit(t *testing.T) {
 	}
 	defer func() { _ = gate.Disconnect() }()
 	tenant := redistest.ID("t")
-	h, p := perform(t, stage{gate: gate, scripts: map[string][]string{"a": {status(503)}, "b": {status(500)}}, snapshot: func(s string) string {
+	h, p := perform(t, stage{gate: gate, uncertain: true, scripts: map[string][]string{"a": {status(503)}, "b": {status(500)}}, snapshot: func(s string) string {
 		s = strings.ReplaceAll(s, "t_dev", tenant)
 		return strings.Replace(s, `"limits":[]`, `"limits":[{"scope":"tenant","id":"`+tenant+`","concurrency":1,"rpm":1,"burst":1,"monthly_budget_micro_usd":1000000}]`, 1)
 	}})
@@ -436,7 +436,7 @@ func TestARetryThatIsNotAdmittedReturnsTheProvidersError(t *testing.T) {
 			}
 			return admission.Decision{}, nil
 		}}
-		h, p := perform(t, stage{gate: gate, scripts: map[string][]string{"a": {status(500)}}})
+		h, p := perform(t, stage{gate: gate, uncertain: true, scripts: map[string][]string{"a": {status(500)}}})
 		resp := h.post(chatBody(false, "hi", ""))
 		if e := readError(t, resp.Body); e.Code != "provider_error" || p.calls() != "a" {
 			t.Errorf("%s: %+v, calls %s", name, e, p.calls())
@@ -455,7 +455,7 @@ func TestARetryThatIsNotAdmittedReturnsTheProvidersError(t *testing.T) {
 // The last error may be harmless to repeat, although an earlier attempt was not.
 func TestOneUncertainAttemptMakesTheWholeAnswerUncertain(t *testing.T) {
 	for _, stream := range []bool{false, true} {
-		for script, want := range map[string]string{`{"disconnect_after":0}`: "false", status(503): ""} {
+		for script, want := range map[string]string{`{"disconnect_after":0}`: "false", status(500): "false", status(503): ""} {
 			overloaded := []string{status(503), status(503)}
 			h, _ := perform(t, stage{uncertain: true, scripts: map[string][]string{"a": {script}, "b": overloaded}})
 			resp := h.post(chatBody(stream, "hi", ""))
@@ -530,7 +530,7 @@ func TestHeldBackOutputIsBounded(t *testing.T) {
 }
 
 func TestEveryAttemptIsInLogAndTrace(t *testing.T) {
-	h, _ := perform(t, stage{scripts: map[string][]string{"a": {status(500)}}})
+	h, _ := perform(t, stage{uncertain: true, scripts: map[string][]string{"a": {status(500)}}})
 	answer(t, h.post(chatBody(false, "hi", "")), false)
 	eventually(t, "the attempts", func() bool {
 		logs := h.logs.String()
@@ -556,7 +556,7 @@ func TestEveryAttemptIsInLogAndTrace(t *testing.T) {
 // Covers INV-12: the reservation, and the charge, are those of the deployment that is called.
 func TestEveryAttemptHasItsOwnPrice(t *testing.T) {
 	gate := &scriptedGate{}
-	h, _ := perform(t, stage{gate: gate, scripts: map[string][]string{"a": {status(500)}, "b": {status(500), status(500)}}, snapshot: models("priority",
+	h, _ := perform(t, stage{gate: gate, uncertain: true, scripts: map[string][]string{"a": {status(500)}, "b": {status(500), status(500)}}, snapshot: models("priority",
 		object{"id": "d_a", "price": price(1_000_000)}, object{"id": "d_b", "price": price(5_000_000)})})
 	_ = h.post(chatBody(false, "hi", ""))
 	eventually(t, "settlements", func() bool { return len(gate.settled()) == 3 })
@@ -625,7 +625,7 @@ func TestEveryFormOfRetryAfterIsHonored(t *testing.T) {
 		"a date":           fmt.Sprintf(`{"status":429,"retry_after":%q}`, in(3*time.Second)), // the format has whole seconds
 		"after a real 5xx": `{"status":500,"retry_after":"1"}`,
 	} {
-		h, p := perform(t, stage{deployments: []string{"a"}, scripts: map[string][]string{"a": {script}}})
+		h, p := perform(t, stage{deployments: []string{"a"}, uncertain: true, scripts: map[string][]string{"a": {script}}})
 		answer(t, h.post(chatBody(false, "hi", "")), false)
 		if p.gaps[0] < time.Second {
 			t.Errorf("%s: waited only %v", name, p.gaps[0])
@@ -666,7 +666,7 @@ func TestAClientThatLeavesDuringAdmissionIsRecordedAsSuch(t *testing.T) {
 		<-ctx.Done()
 		return admission.Decision{}, ctx.Err()
 	}}
-	h, p := perform(t, stage{gate: gate, scripts: map[string][]string{"a": {status(500)}}})
+	h, p := perform(t, stage{gate: gate, uncertain: true, scripts: map[string][]string{"a": {status(500)}}})
 	if resp, err := h.client.Do(h.request(ctx, chatBody(false, "hi", ""))); err == nil {
 		_ = resp.Body.Close()
 	}

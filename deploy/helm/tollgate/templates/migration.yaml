@@ -10,7 +10,7 @@ metadata:
     helm.sh/hook-delete-policy: before-hook-creation
 spec:
   backoffLimit: 2
-  activeDeadlineSeconds: 300
+  activeDeadlineSeconds: 2100 # a large ledger can need minutes, and the program itself stops after 30
   template:
     metadata:
       labels:

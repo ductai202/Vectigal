@@ -7,24 +7,24 @@ A phase is done when its acceptance tests pass in CI, its documentation is curre
 
 ## Progress
 
-As of 2026-12-27. The next one is Phase 8, which starts when the developer has approved its detailed design.
+As of 2026-12-27. The next one is Phase 8, which starts when the developer has chosen its size.
 
 | Phase | State | Evidence | Still open |
 | --- | --- | --- | --- |
 | 2 | Merged | [2](evidence/phase-2.md) | |
-| 3 | Merged, not accepted | [3](evidence/phase-3.md) | A live test for each provider, and recorded instead of hand-written answers |
-| 4 | Merged | [4a](evidence/phase-4a.md), [4b](evidence/phase-4b.md), [4c](evidence/phase-4c.md) | |
-| 5 | Merged | [5a](evidence/phase-5a.md), [5b](evidence/phase-5b.md), [5c](evidence/phase-5c.md) | The error of the estimate was measured with one free model, not with OpenAI or Anthropic |
-| 6 | Merged | [6a](evidence/phase-6a.md), [6b](evidence/phase-6b.md), [6c](evidence/phase-6c.md) | |
-| 7 | Merged, waits for the developer's review | [7a](evidence/phase-7a.md), [7b](evidence/phase-7b.md), [7c](evidence/phase-7c.md), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
-| 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9a.md), [9b](evidence/phase-9b.md), [9c](evidence/phase-9c.md) | The autoscaler under real load |
+| 3 | Merged. The live tests passed in Phase 10b, so it can be accepted | [3](evidence/phase-3.md) | |
+| 4 | Merged | [4a](evidence/phase-4.md#phase-4a), [4b](evidence/phase-4.md#phase-4b), [4c](evidence/phase-4.md#phase-4c) | |
+| 5 | Merged | [5a](evidence/phase-5.md#phase-5a), [5b](evidence/phase-5.md#phase-5b), [5c](evidence/phase-5.md#phase-5c) | The estimate is too low for tools and Vietnamese at Anthropic ([numbers](adr/0012-token-estimation.md#measured)) |
+| 6 | Merged | [6a](evidence/phase-6.md#phase-6a), [6b](evidence/phase-6.md#phase-6b), [6c](evidence/phase-6.md#phase-6c) | |
+| 7 | Merged, waits for the developer's review | [7a](evidence/phase-7.md#phase-7a), [7b](evidence/phase-7.md#phase-7b), [7c](evidence/phase-7.md#phase-7c), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
+| 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9.md#phase-9a), [9b](evidence/phase-9.md#phase-9b), [9c](evidence/phase-9.md#phase-9c) | The autoscaler under real load |
 | 8 | Not started | | [Plan](plans/phase-8.md) |
-| 10 | Proposed | | [Plan](plans/phase-10.md) |
+| 10 | Built, waits for the developer's review | [10](evidence/phase-10.md) | The Codespace was not tried, and the ledger was not compared with the usage pages of the providers |
 
 ### Decisions for the developer
 
 1. How long to wait for a silent stream. Today it is 60 seconds ([incident](incidents/2026-12-26-provider-silent.md#still-open)).
-2. What to do about requests without streaming, which notice a silent provider only after 10 minutes.
+2. ~~Requests without streaming, which notice a silent provider only after 10 minutes.~~ Solved in Phase 10a with a time limit for each model.
 3. The numbers of the circuit, the retry budget, and the alerts. They are first values, and the [benchmark report](benchmarks/README.md) proposes one change.
 4. ADRs [0006](adr/0006-gateway-foundations.md), [0007](adr/0007-provider-adapters.md), and [0012](adr/0012-token-estimation.md) are built and merged, but still have the status "Proposed". Some details in ADRs [0010](adr/0010-policy-versions.md) and [0011](adr/0011-policy-distribution.md), in [limits and ledger](architecture/limits-and-ledger.md), and in [Kubernetes](architecture/kubernetes.md) also wait for a review.
 
@@ -106,9 +106,12 @@ The first vertical slice. See [below](#first-vertical-slice).
 - **Deliver:** administrative workflows, prompt registry, evaluation runs with stated limitations.
 - **Accept:** a tenant administrator can create a project, issue and revoke a key, set a budget, and see usage without using the API. A prompt version can be rolled out by percentage and rolled back.
 
-### Phase 10: Optional
+### Phase 10: Correct costs, real providers, presentation
 
-MCP proxy, semantic cache, PII detection, SAML. Each needs its own requirements and threat review first. The [plan](plans/phase-10.md) proposes another content for this phase.
+The [plan](plans/phase-10.md) replaced the first idea, which was an MCP proxy, semantic cache, PII detection, and SAML. It says why.
+
+- **Deliver:** prices for cached input, running totals, a time limit for silent answers, clear costs of server errors, tests with real providers, a demo, and an article.
+- **Accept:** the tests named in the plan pass, both providers were called for real, and somebody new can try the project without installing anything.
 
 ## First vertical slice
 

@@ -122,12 +122,17 @@ type tried struct {
 	Deployment string `json:"deployment"`
 	Outcome    string `json:"outcome"`
 	Status     int    `json:"provider_status,omitzero"`
+	Error      string `json:"provider_error,omitzero"`
+	RequestID  string `json:"provider_request_id,omitzero"`
+	Charged    string `json:"charged,omitzero"`
+	Reason     string `json:"reason,omitzero"`
 }
 
 func tries(attempts []*attempt) []tried {
 	list := make([]tried, len(attempts))
 	for i, at := range attempts {
-		list[i] = tried{at.deployment.ID, at.outcome, at.providerStatus}
+		charged, reason := at.charge()
+		list[i] = tried{at.deployment.ID, at.outcome, at.providerStatus, at.providerError, at.providerRequestID, charged, reason}
 	}
 	return list
 }

@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -187,6 +188,28 @@ public sealed class RoutingTests(RoutingDatabase database) : IClassFixture<Routi
         Assert.Equal(first["d_2"], last["d_2"]);
         Assert.Equal(HttpStatusCode.BadRequest, (await Platform.SendAsync("PUT", "/routing/draft",
             JsonSerializer.Serialize(new { deployments = (await Compile()).Deployments, aliases = Array.Empty<object>() }, RoutingDocument.Json), "\"1\"")).Status);
+    }
+
+    /// <summary>A gateway of v0.1.0 refuses a snapshot with a field that it does not know, so they are absent until somebody sets them.</summary>
+    [Fact]
+    public async Task New_settings_of_a_deployment_reach_the_snapshot_only_if_they_are_set()
+    {
+        string Deployed(Snapshot snapshot) => JsonNode.Parse(snapshot.ToJson())!["deployments"]![0]!.ToJsonString();
+        object With(object deployment, string alias) => new { deployments = new[] { deployment }, aliases = new[] { Alias(alias) } };
+        await Publish(With(Deployment("d_1"), World.Unique("a")));
+        var before = await Compile();
+        Assert.DoesNotContain("cache", Deployed(before), StringComparison.Ordinal);
+        Assert.DoesNotContain("answer_timeout", Deployed(before), StringComparison.Ordinal);
+
+        var json = JsonSerializer.SerializeToNode(Deployment("d_1"))!;
+        (json["price"]!["cached_input_micro_usd_per_mtok"], json["price"]!["cache_write_micro_usd_per_mtok"], json["answer_timeout_seconds"]) = (0, 1_250_000, 30);
+        var changed = await Publish(With(json, World.Unique("b")));
+        var d = Assert.Single((await Compile()).Deployments);
+        Assert.Equal((0L, 1_250_000L, 30L, changed), (d.Price.CachedInputMicroUsdPerMtok, d.Price.CacheWriteMicroUsdPerMtok, d.AnswerTimeoutSeconds, d.Price.Version));
+
+        // The way back: without the fields, the snapshot is as it was before, but the price is new.
+        await Publish(With(Deployment("d_1"), World.Unique("c")));
+        Assert.Equal(Regex.Replace(Deployed(before), "\"version\":[0-9]+", ""), Regex.Replace(Deployed(await Compile()), "\"version\":[0-9]+", ""));
     }
 
     [Fact]
@@ -534,8 +557,10 @@ public sealed class RoutingTests(RoutingDatabase database) : IClassFixture<Routi
         Deployment Model(string name, string provider, string url, string credential) => new(name, provider, "eu", url, "model-1", credential, "zero", 128_000,
             RoutingRules.Capabilities[provider], new Price(1_000_000, 4_000_000) { Version = 7 });
         ModelAlias Alias(string name, string target) => new(name, "static", 1024, false, [new AliasTarget(target, 1)]);
+        var openAI = Model("d_openai", "openai", "https://api.openai.com", "openai-eu");
+        openAI = openAI with { AnswerTimeoutSeconds = 120, Price = openAI.Price with { CachedInputMicroUsdPerMtok = 100_000, CacheWriteMicroUsdPerMtok = 1_250_000 } };
         var routing = new RoutingDocument(
-            [Model("d_openai", "openai", "https://api.openai.com", "openai-eu"), Model("d_anthropic", "anthropic", "https://api.anthropic.com", "anthropic-eu"),
+            [openAI, Model("d_anthropic", "anthropic", "https://api.anthropic.com", "anthropic-eu"),
                 Model("d_fake", "fake", "http://127.0.0.1:9090", "none")],
             [Alias("chat-default", "d_openai"), Alias("chat-large", "d_anthropic"),
                 new("chat-fallback", "priority", 1024, false, [new AliasTarget("d_openai", 1), new AliasTarget("d_anthropic", 2)]),

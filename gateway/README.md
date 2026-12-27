@@ -63,9 +63,35 @@ All options are listed in [`internal/fakeprovider/provider.go`](internal/fakepro
 
 If nobody receives the telemetry, requests go on, and the log says so at most once a minute.
 
+## What did each attempt cost, and why?
+
+The same log line has `attempts`, with one entry for each call to a provider:
+
+```json
+{
+  "deployment": "d_a",
+  "provider_status": 500,
+  "provider_error": "server_error",
+  "provider_request_id": "req_123",
+  "charged": "estimated",
+  "reason": "outcome_unknown"
+}
+```
+
+| `charged` | `reason` | Meaning |
+| --- | --- | --- |
+| `nothing` | `not_sent` | The provider could not be reached |
+| `nothing` | `refused` | A status that comes before any work, such as 429 |
+| `nothing` | `free_error` | The provider says that it does not charge for this error |
+| `provider_reported` | `counts` | The provider's own token counts |
+| `estimated` | `no_counts` | The answer was complete, but had no counts |
+| `estimated` | `outcome_unknown` | Nobody knows. An administrator can [correct it](../control-plane/README.md#correct-a-cost) |
+
+Without limits in Redis there is no ledger, and both fields are missing. The provider's message is never logged, because it can repeat the prompt.
+
 ## Which policy is in force?
 
-`GET /policy` on the internal port shows the version, its age, why the last update failed, and each model that this gateway cannot call. The client of such a model only sees `503 no_healthy_deployment`. See the [review guide](../docs/guides/phase-4c-review.md) for the rules.
+`GET /policy` on the internal port shows the version, its age, why the last update failed, and each model that this gateway cannot call. The client of such a model only sees `503 no_healthy_deployment`. See the [review guide](../docs/guides/review/phase-4c.md) for the rules.
 
 ## Which deployment was used, and why?
 

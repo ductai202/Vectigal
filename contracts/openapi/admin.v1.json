@@ -3386,6 +3386,13 @@
           },
           "price": {
             "$ref": "#/components/schemas/Price"
+          },
+          "answer_timeout_seconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           }
         },
         "additionalProperties": false
@@ -3920,6 +3927,20 @@
           },
           "output_micro_usd_per_mtok": {
             "type": "integer",
+            "format": "int64"
+          },
+          "cached_input_micro_usd_per_mtok": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "cache_write_micro_usd_per_mtok": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int64"
           },
           "version": {

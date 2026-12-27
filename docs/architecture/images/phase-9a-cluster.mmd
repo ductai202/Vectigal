@@ -1,0 +1,26 @@
+flowchart LR
+  C["Client"] -->|"HTTP or HTTPS"| GS
+  A["Administrator"] -->|"HTTPS"| CS
+  A -.->|"1. signs in"| D
+  subgraph K["Kubernetes, one namespace"]
+    subgraph T["Chart tollgate"]
+      M["<b>Migration</b><br/>job, runs first<br/>owner of the tables"]
+      GS(["Service gateway"]) --> G["<b>Gateway</b><br/>3 pods"]
+      CS(["Service control plane"]) --> CP["<b>Control plane</b><br/>2 pods"]
+    end
+    subgraph E["Chart development, or services of the company"]
+      P[("PostgreSQL")]
+      R[("Redis")]
+      D["Dex<br/>sign-in"]
+      F["Fake provider"]
+      S["Secrets and<br/>certificates"]
+    end
+  end
+  G -->|"TLS: policy"| CS
+  G -->|"TLS: limits, usage"| R
+  G --> F
+  CP -->|"TLS"| P
+  CP -->|"TLS: revoked keys, usage"| R
+  CP -->|"TLS: public keys"| D
+  M -->|"TLS"| P
+  S -.->|"only by name"| T

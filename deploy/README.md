@@ -1,6 +1,41 @@
 # Deployment
 
-`compose/` holds the local environments: `compose.yaml` for the gateway, `control-plane.yaml` for the PostgreSQL of the control plane, and `full.yaml` for the whole system, which `tests/e2e/policy.py` starts. `postgres/` creates its database roles. `helm/` is for the Kubernetes charts of Phase 9.
+`compose/` holds the local environments: `compose.yaml` for the gateway, `control-plane.yaml` for the PostgreSQL of the control plane, and `full.yaml` for the whole system, which `tests/e2e/policy.py` starts. `postgres/` creates its database roles. `helm/tollgate` is the Kubernetes chart, `helm/development` has everything around it for a test, and `kind/` starts both on one machine.
+
+## Kubernetes on your machine
+
+You need Docker, Python, [kind](https://kind.sigs.k8s.io) 0.33, [Helm](https://helm.sh) 4, and kubectl 1.37. On Linux, `sh deploy/kind/tools.sh <folder>` downloads the last three and checks them.
+
+```sh
+python deploy/kind/up.py         # creates a cluster, builds the images, installs everything
+python tests/e2e/cluster.py      # checks it, from the sign-in to the ledger
+python deploy/kind/up.py --down  # deletes the cluster and its data
+```
+
+Your other clusters are not touched. To look around with kubectl, set `KUBECONFIG` to `deploy/kind/.kubeconfig`.
+
+| Address | What it is |
+| --- | --- |
+| `http://127.0.0.1:30080/v1` | Gateway |
+| `https://localhost:30443/admin/v1` | Control plane |
+| `https://localhost:30556` | Sign-in with Dex, as `admin@tollgate.example`. The password is in the Secret `sign-in` |
+
+## Kubernetes in a company
+
+The chart `helm/tollgate` needs PostgreSQL 18, Redis 8 with TLS, and an identity provider with OpenID Connect. First create the roles and the database, as in [`postgres/10-roles.sh`](postgres/10-roles.sh). Then create these objects in the namespace. The chart only gets their names.
+
+| Setting | Object | Keys |
+| --- | --- | --- |
+| `secrets.database` | Secret | `app` and `owner`: connection strings of [Npgsql](https://www.npgsql.org/doc/connection-string-parameters.html), with `SSL Mode=VerifyFull` |
+| `secrets.redis` | Secret | `connection`: `host:port,ssl=true,password=...` for the control plane. `password`: the same password for the gateways |
+| `secrets.gatewayToken` | Secret | `token`: at least 32 random characters |
+| `secrets.tls` | Secret | `tls.crt` and `tls.key`, for the name `<release>-control-plane` |
+| `secrets.providers` | Secret, optional | One key for each `credential_ref`, with the API key of the provider |
+| `trustedAuthority` | ConfigMap, optional | `ca.crt`, if your own authority signed the certificates |
+
+[`helm/tollgate/values.yaml`](helm/tollgate/values.yaml) explains all other settings, and [`kind/values.yaml`](kind/values.yaml) is a complete example. The gateway itself answers plain HTTP. Put a load balancer or an ingress with TLS in front of it.
+
+After a change of a Secret, restart the pods: `kubectl rollout restart deployment`.
 
 ## Telemetry
 

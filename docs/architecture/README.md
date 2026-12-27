@@ -259,4 +259,4 @@ Checked on 2026-12-23 against official release feeds and endoflife.date.
 | PostgreSQL | 18 | 19 exists only as 19.0. Move after it matures |
 | Redis | 8 | Confirm the license suits the intended use. Valkey 9 is the fallback, so scripts avoid Redis-only commands |
 | Angular | 22 | Phase 8. Recheck then |
-| Kubernetes | 1.37 | Phase 9. Recheck then |
+| Kubernetes | 1.37 | Checked again on 2026-12-27, see [Kubernetes](kubernetes.md) |

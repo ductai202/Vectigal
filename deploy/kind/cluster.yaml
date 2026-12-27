@@ -1,0 +1,14 @@
+# A cluster on one machine, in one Docker container. For development and CI only.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings: # only this machine can reach them
+      - { listenAddress: 127.0.0.1, hostPort: 30080, containerPort: 30080 } # gateway
+      - { listenAddress: 127.0.0.1, hostPort: 30443, containerPort: 30443 } # control plane
+      - { listenAddress: 127.0.0.1, hostPort: 30556, containerPort: 30556 } # sign-in
+    kubeadmConfigPatches: # Docker Desktop 4.24 still has version 1 of cgroups, which Kubernetes 1.37 refuses by default
+      - |
+        kind: KubeletConfiguration
+        failCgroupV1: false

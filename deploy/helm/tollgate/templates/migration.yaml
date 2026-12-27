@@ -1,0 +1,44 @@
+# Runs before the installation and before each update. If it fails, Helm stops, and the
+# old version goes on. The last job stays, so that its log can be read.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        {{- include "tollgate.selector" (list . "migrate") | nindent 8 }}
+        {{- include "tollgate.labels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      {{- include "tollgate.podSecurity" 1654 | nindent 6 }}
+      containers:
+        - name: migrate
+          image: {{ include "tollgate.image" (list . .Values.controlPlane.image) }}
+          args: [migrate]
+          {{- include "tollgate.containerSecurity" . | nindent 10 }}
+          env:
+            - { name: ConnectionStrings__Owner, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.database }}, key: owner } } }
+            {{- if .Values.trustedAuthority }}
+            - { name: SSL_CERT_FILE, value: /trusted/ca.crt }
+            {{- end }}
+          resources: {{- toYaml .Values.controlPlane.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            {{- if .Values.trustedAuthority }}
+            - { name: trusted, mountPath: /trusted, readOnly: true }
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+        {{- if .Values.trustedAuthority }}
+        - name: trusted
+          configMap: { name: {{ .Values.trustedAuthority }} }
+        {{- end }}

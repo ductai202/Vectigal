@@ -1,0 +1,8 @@
+apiVersion: v2
+name: tollgate
+description: Gateway for language models, with tenants, limits, budgets, and failover
+type: application
+version: 0.1.0
+appVersion: 0.1.0
+kubeVersion: ">=1.34.0-0"
+home: https://github.com/ductai202/tollgate-ai

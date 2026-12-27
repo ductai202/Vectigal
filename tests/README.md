@@ -8,6 +8,8 @@ Unit and integration tests live next to the code they cover, as is usual in Go a
 | Unit and integration, control plane | `control-plane/tests/ControlPlane.Tests` | C# (xUnit) | `dotnet test` in `control-plane/` |
 | Contract between both services | The tests above, which read the same files in `contracts/` | Go, C# | As above |
 | Whole system (end to end) | `tests/e2e` | Python, shell | `python tests/e2e/policy.py`, `python tests/e2e/telemetry.py`, `sh tests/e2e/smoke.sh` |
+| Helm chart, without a cluster | `tests/helm` | Python | `python tests/helm/chart.py` |
+| Whole system in Kubernetes | `tests/e2e/cluster.py` | Python | See [`deploy/README.md`](../deploy/README.md#kubernetes-on-your-machine) |
 | Official client libraries | `tests/sdk` | Python, JavaScript | See `.github/workflows/gateway.yml` |
 | Tests of the tests | `tests/mutation` | Python | `python tests/mutation/run.py` |
 | Alert rules | `deploy/observability/alerts_test.yml` | Prometheus rules | See `deploy/README.md` |

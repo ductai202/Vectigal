@@ -1,0 +1,32 @@
+name: kubernetes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A new cluster, installed with the same command as in the guide.
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with: { python-version: "3.14" }
+      - run: sh deploy/kind/tools.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: python tests/helm/chart.py
+      - run: python deploy/kind/up.py
+      - run: python tests/e2e/cluster.py
+      - if: failure()
+        run: |
+          export KUBECONFIG=deploy/kind/.kubeconfig
+          kubectl --namespace tollgate get pods,events
+          kubectl --namespace tollgate logs --all-containers --prefix --tail 40 --selector 'app.kubernetes.io/part-of=tollgate'

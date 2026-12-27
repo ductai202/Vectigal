@@ -154,5 +154,5 @@ Checked on the development machine on 2026-12-23.
 | `golangci-lint` | Missing | Installed | Phase 2 |
 | .NET SDK | 8.0.203 and a 10.0.400 preview | 10.0 stable | Phase 4 |
 | k6 | 0.46.0 | Current version. 2.4.0 runs in Docker | Phase 7 |
-| kubectl | 1.27.2 | Within one minor version of the cluster | Phase 9 |
-| Helm, kind | Missing | Installed | Phase 9 |
+| kubectl | 1.27.2 | Within one minor version of the cluster. 1.37.4 is installed | Phase 9 |
+| Helm, kind | Missing | Helm 4.3.3 and kind 0.33.0 are installed | Phase 9 |

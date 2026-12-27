@@ -41,3 +41,4 @@ Thumbs.db
 
 # Private project brief
 /docs/MASTER_INSTRUCTION.md
+deploy/kind/.kubeconfig

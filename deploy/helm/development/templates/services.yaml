@@ -1,0 +1,135 @@
+{{- $security := "{ allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }" }}
+{{- $ports := dict "postgres" 5432 "redis" 6379 "dex" 5556 "fake-provider" 9090 }}
+{{- range $name, $port := $ports }}
+apiVersion: v1
+kind: Service
+metadata: { name: {{ $name }} }
+spec:
+  selector: { app.kubernetes.io/name: {{ $name }} }
+  ports: [{ port: {{ $port }} }]
+---
+{{- end }}
+# Ways in from this machine. A cloud would use its load balancer.
+{{- range $name, $way := dict "gateway" (list 8080 30080) "control-plane" (list 8443 30443) "dex" (list 5556 30556) }}
+apiVersion: v1
+kind: Service
+metadata: { name: {{ $name }}-from-outside }
+spec:
+  type: NodePort
+  selector: { app.kubernetes.io/name: {{ $name }} }
+  ports: [{ port: {{ index $way 0 }}, nodePort: {{ index $way 1 }} }]
+---
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: postgres-roles }
+data:
+  10-roles.sh: |
+    {{- required "roles is missing: use --set-file roles=deploy/postgres/10-roles.sh" .Values.roles | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: postgres }
+spec:
+  serviceName: postgres
+  selector: { matchLabels: { app.kubernetes.io/name: postgres } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: postgres } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 70, runAsGroup: 70, fsGroup: 70, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: postgres
+          image: {{ .Values.images.postgres }}
+          args: [-c, ssl=on, -c, ssl_cert_file=/tls/tls.crt, -c, ssl_key_file=/tls/tls.key]
+          securityContext: {{ $security }}
+          env:
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: development, key: superuser } } }
+            - { name: TOLLGATE_OWNER_PASSWORD, valueFrom: { secretKeyRef: { name: development, key: owner } } }
+            - { name: TOLLGATE_APP_PASSWORD, valueFrom: { secretKeyRef: { name: development, key: app } } }
+          readinessProbe: { exec: { command: [pg_isready, -h, localhost, -U, tollgate_app, -d, tollgate] }, periodSeconds: 2 }
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 512Mi } }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: run, mountPath: /tmp }
+            - { name: roles, mountPath: /docker-entrypoint-initdb.d }
+            - { name: tls, mountPath: /tls }
+      volumes:
+        - { name: run, emptyDir: {} }
+        - { name: roles, configMap: { name: postgres-roles } }
+        - { name: tls, secret: { secretName: tls, defaultMode: 0440 } }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: redis }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app.kubernetes.io/name: redis } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: redis } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 999, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: redis
+          image: {{ .Values.images.redis }}
+          command: [sh, -c, 'exec redis-server --save "" --dir /tmp --port 0 --tls-port 6379 --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-auth-clients no --requirepass "$(cat /secrets/password)"']
+          securityContext: {{ $security }}
+          readinessProbe: { exec: { command: [sh, -c, 'REDISCLI_AUTH="$(cat /secrets/password)" redis-cli --tls --cacert /trusted/ca.crt ping | grep -q PONG'] }, periodSeconds: 2, timeoutSeconds: 3 }
+          resources: { requests: { cpu: 50m, memory: 32Mi }, limits: { memory: 128Mi } }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: tls, mountPath: /tls }
+            - { name: password, mountPath: /secrets }
+            - { name: trusted, mountPath: /trusted }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - { name: tls, secret: { secretName: tls, defaultMode: 0440 } }
+        - { name: password, secret: { secretName: redis, items: [{ key: password, path: password }], defaultMode: 0440 } }
+        - { name: trusted, configMap: { name: trusted-authority } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: dex }
+spec:
+  selector: { matchLabels: { app.kubernetes.io/name: dex } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: dex } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 1001, runAsGroup: 1001, fsGroup: 1001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: dex
+          image: {{ .Values.images.dex }}
+          command: [dex, serve, /config/config.yaml]
+          securityContext: {{ $security }}
+          readinessProbe: { httpGet: { path: /healthz, port: 5556, scheme: HTTPS }, periodSeconds: 2 }
+          resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 128Mi } }
+          volumeMounts:
+            - { name: config, mountPath: /config }
+            - { name: tls, mountPath: /tls }
+      volumes:
+        - { name: config, secret: { secretName: dex, defaultMode: 0440 } }
+        - { name: tls, secret: { secretName: tls, defaultMode: 0440 } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: fake-provider }
+spec:
+  selector: { matchLabels: { app.kubernetes.io/name: fake-provider } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: fake-provider } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: fake-provider
+          image: {{ .Values.images.fakeProvider }}
+          securityContext: {{ $security }}
+          env: [{ name: FAKE_PROVIDER_LISTEN, value: ":9090" }]
+          readinessProbe: { tcpSocket: { port: 9090 }, periodSeconds: 2 }
+          resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 128Mi } }

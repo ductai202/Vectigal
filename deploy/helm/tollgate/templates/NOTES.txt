@@ -1,0 +1,4 @@
+Tollgate {{ .Chart.AppVersion }} is installed in {{ .Release.Namespace }}.
+
+Gateways become ready when they have the first policy:
+  kubectl --namespace {{ .Release.Namespace }} rollout status deployment/{{ .Release.Name }}-gateway

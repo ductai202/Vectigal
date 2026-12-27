@@ -1,0 +1,40 @@
+# Settings that have no default here are required: secrets.*, gateway.redis.url, gateway.providerHosts,
+# and controlPlane.signIn.authority. values.schema.json refuses unknown names.
+
+gateway:
+  image: { repository: ghcr.io/ductai202/tollgate-gateway, tag: "", digest: "" } # the tag is the version of the chart if empty
+  replicas: 3
+  # The hosts of the model providers that may be called, for example api.openai.com
+  providerHosts: []
+  # Allows plain HTTP to the fake provider. Only for tests
+  allowFakeProvider: false
+  redis: {} # url: rediss://host:port
+  resources: # 1,000 streams at the same time needed 250 MiB, see docs/benchmarks
+    requests: { cpu: 250m, memory: 128Mi }
+    limits: { memory: 512Mi }
+  service: { type: ClusterIP, port: 80 }
+
+controlPlane:
+  image: { repository: ghcr.io/ductai202/tollgate-control-plane, tag: "", digest: "" }
+  replicas: 2
+  signIn: { audience: tollgate-admin } # authority: https://...
+  # Who may do everything: [{ issuer: https://..., subject: "..." }]
+  platformAdministrators: []
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { memory: 512Mi }
+
+# Names of objects that must exist before the installation. The chart never takes a secret itself.
+secrets:
+  # database: keys "app" and "owner", each a connection string of Npgsql. Only the migration gets "owner"
+  # redis: keys "connection" for the control plane, and "password" for the gateways
+  # gatewayToken: key "token", at least 32 characters
+  # tls: keys "tls.crt" and "tls.key", for the name <release>-control-plane
+  providers: "" # optional: one key for each credential_ref
+
+# Optional: ConfigMap with the key "ca.crt", if a private authority signed the certificates
+trustedAuthority: ""
+
+telemetry:
+  metricsEndpoint: "" # full address for OTLP over HTTP
+  tracesEndpoint: ""

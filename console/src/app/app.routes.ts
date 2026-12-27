@@ -1,10 +1,16 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
+import { AuditPage } from './pages/audit';
+import { LimitsPage } from './pages/limits';
+import { MembersPage } from './pages/members';
 import { ProjectPage } from './pages/project';
 import { ProjectsPage } from './pages/projects';
+import { RequestPage } from './pages/request';
+import { DraftPage, VersionsPage } from './pages/routing';
 import { TenantsPage } from './pages/tenants';
+import { UsagePage } from './pages/usage';
 
-// The server gives the page only for addresses it knows: "/", "/tenants/...", and "/routing/...".
+// The server gives the page only for addresses it knows: "/", "/tenants/...", "/routing/...", and "/audit".
 export const routes: Routes = [
   { path: 'tenants', component: TenantsPage },
   { path: 'tenants/:tenant/projects', component: ProjectsPage },
@@ -13,6 +19,16 @@ export const routes: Routes = [
     component: ProjectPage,
     canDeactivate: [(page: ProjectPage) => page.mayLeave()],
   },
+  { path: 'tenants/:tenant/projects/:project/limits', component: LimitsPage },
+  { path: 'tenants/:tenant/projects/:project/keys/:key/limits', component: LimitsPage },
+  { path: 'tenants/:tenant/limits', component: LimitsPage },
+  { path: 'tenants/:tenant/usage', component: UsagePage },
+  { path: 'tenants/:tenant/members', component: MembersPage },
+  { path: 'tenants/:tenant/requests', component: RequestPage },
+  { path: 'tenants/:tenant/audit', component: AuditPage },
+  { path: 'routing/draft', component: DraftPage, canDeactivate: [(page: DraftPage) => page.mayLeave()] },
+  { path: 'routing/versions', component: VersionsPage },
+  { path: 'audit', component: AuditPage },
   { path: 'tenants/:tenant', redirectTo: 'tenants/:tenant/projects' },
   { path: '', pathMatch: 'full', children: [] }, // App opens the right screen when it knows the person
   { path: '**', redirectTo: () => inject(Router).createUrlTree(['/']) },

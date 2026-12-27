@@ -52,6 +52,13 @@ describe('Language', () => {
       }
     };
     compare(en, vi, '');
-    expect(same).toEqual(['language.en', 'language.vi']);
+    // Names of things in the API, which people also see in logs and in the documents.
+    const names = [
+      'limits.units.monthly_budget_micro_usd',
+      'usage.groups.deployment',
+      'routing.kinds.deployment',
+      'audit.trace',
+    ];
+    expect(same).toEqual(['language.en', 'language.vi', ...names]);
   });
 });

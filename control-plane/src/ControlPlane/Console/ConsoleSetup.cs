@@ -20,7 +20,7 @@ public static partial class ConsoleSetup
     private const string SignIn = "signin", Callback = "/signin/callback";
 
     /// <summary>The first part of every address that is a screen. The API is not among them, so a typo there gives no page.</summary>
-    private static readonly string[] Screens = ["/", "/tenants/{**rest}", "/routing/{**rest}"];
+    private static readonly string[] Screens = ["/", "/tenants/{**rest}", "/routing/{**rest}", "/audit"];
 
     public static void AddConsole(this WebApplicationBuilder builder, AuthenticationBuilder authentication, ConsoleSettings settings)
     {

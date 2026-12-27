@@ -1,5 +1,22 @@
 import { signal, untracked } from '@angular/core';
 
+interface Page<T> {
+  items: T[];
+  next_cursor: string | null;
+}
+
+/** Reads page after page until it finds one. For things that have no address of their own. */
+export async function findItem<T>(read: (cursor: string | null) => Promise<Page<T>>, wanted: (item: T) => boolean) {
+  for (let cursor: string | null = null; ;) {
+    const page: Page<T> = await read(cursor);
+    const found = page.items.find(wanted);
+    if (found || page.next_cursor === null) {
+      return found;
+    }
+    cursor = page.next_cursor;
+  }
+}
+
 /** A list that grows when the person asks for more. */
 export class PagedList<T> {
   readonly items = signal<readonly T[]>([]);
@@ -8,7 +25,7 @@ export class PagedList<T> {
   readonly error = signal<unknown>(null);
   private run = 0;
 
-  constructor(private readonly read: (cursor: string | null) => Promise<{ items: T[]; next_cursor: string | null }>) {}
+  constructor(private readonly read: (cursor: string | null) => Promise<Page<T>>) {}
 
   reload = () => this.load(null);
   /** For another tenant or project. Its page must not show rows of the one before. */

@@ -56,6 +56,19 @@ export class Api {
     return (await this.send(path, 'post', body, options)).body;
   }
 
+  async patch<P extends With<'patch'>>(path: P, body: Body<P, 'patch'>, options: Options<P>) {
+    return (await this.send(path, 'patch', body, options)).body;
+  }
+
+  /** Gives the new version too, so the same form can be saved again. */
+  put<P extends With<'put'>>(path: P, body: Body<P, 'put'>, options: Options<P>): Promise<Versioned<Answer<P, 'put'>>> {
+    return this.send(path, 'put', body, options);
+  }
+
+  async delete<P extends With<'delete'>>(path: P, options: Options<P>): Promise<void> {
+    await this.send(path, 'delete', undefined, options);
+  }
+
   async signOut() {
     await firstValueFrom(this.http.post('/signout', null, { headers: HEADER }));
   }

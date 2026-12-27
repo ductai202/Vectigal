@@ -42,9 +42,18 @@ main:focus {
 app-dialog,
 app-preferences,
 app-budget-lane,
+app-changed,
+app-change-list,
 app-tenants,
 app-projects,
-app-project {
+app-project,
+app-limits,
+app-usage,
+app-members,
+app-request,
+app-audit,
+app-draft,
+app-versions {
   display: block;
 }
 
@@ -534,7 +543,9 @@ fieldset {
   border: 0;
   min-width: 0;
 }
-input:not([type='checkbox']) {
+input:not([type='checkbox'], [type='radio'], [type='range']),
+select,
+textarea {
   display: block;
   width: 100%;
   min-height: var(--control);
@@ -629,7 +640,321 @@ input[aria-invalid='true'] {
   color: #fff;
 }
 
+select {
+  width: auto;
+  min-width: 180px;
+}
+.road select {
+  border: 2px solid #fff;
+  background: var(--road);
+  color: #fff;
+}
+.road label {
+  color: var(--on-road-quiet);
+}
+.code {
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: var(--text-s);
+  line-height: 22px;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow-x: auto;
+}
+textarea[aria-invalid='true'] {
+  border: 2px solid var(--stop-text);
+}
+textarea[readonly],
+input[readonly] {
+  background: var(--page);
+}
+.block {
+  display: block;
+}
+.row.end {
+  align-items: flex-end;
+}
+.body.wide,
+.wide {
+  width: 100%;
+  justify-items: stretch;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 32px 48px;
+  align-items: start;
+}
+.columns.side {
+  grid-template-columns: minmax(180px, 270px) minmax(0, 1fr);
+}
+.columns .stack {
+  gap: 18px;
+}
+.with-unit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.with-unit input {
+  flex: 0 1 190px;
+  min-width: 0;
+}
+.pick {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line-quiet);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.pick:hover {
+  background: var(--line-quiet);
+}
+
+/* The gate that moves on the road of the limits */
+.budget-road {
+  position: relative;
+  padding-top: 48px;
+}
+.budget-road .lane {
+  height: 72px;
+}
+.lane-text {
+  position: absolute;
+  left: 16px;
+  top: 24px;
+  padding: 2px 8px 0;
+  border-radius: 4px;
+  background: var(--road);
+  color: #fff;
+  font-weight: 700;
+}
+.budget-gate {
+  position: absolute;
+  top: 42px;
+  width: 8px;
+  height: 84px;
+  margin-left: -4px;
+  background: repeating-linear-gradient(0deg, #fff 0 8px, var(--stop) 8px 16px);
+}
+.budget-gate span {
+  position: absolute;
+  left: 4px;
+  bottom: 88px;
+  padding: 5px 10px 2px;
+  border-radius: 5px;
+  background: #fff;
+  color: #17211c;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50%;
+}
+input[type='range'] {
+  width: 100%;
+  height: 44px;
+  margin: 12px 0 0;
+  accent-color: #fff;
+}
+.road p.consequence {
+  color: #fff;
+  font: 700 22px/32px var(--font);
+  max-width: 34em;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+.choices legend {
+  padding-bottom: 14px;
+  font: 700 var(--text-l) / 28px var(--font);
+}
+.choice {
+  display: flex;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius-sign);
+  background: var(--card);
+  font-weight: 400;
+}
+.choice:has(input:checked) {
+  outline: 3px solid var(--brand-text);
+  outline-offset: -1px;
+}
+.choice b {
+  display: block;
+  font-size: 22px;
+  line-height: 30px;
+}
+input[type='radio'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--brand);
+}
+.differs td {
+  font-weight: 700;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+}
+
+/* Cost per day */
+.bars {
+  display: flex;
+  gap: clamp(1px, 0.6vw, 8px);
+  padding-top: 24px;
+}
+.bar {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.bar-space {
+  display: flex;
+  align-items: flex-end;
+  height: 220px;
+  border-bottom: 1px solid var(--on-road-quiet);
+}
+.bar-fill {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--go);
+}
+.bar:hover .bar-fill {
+  background: #fff;
+}
+.today .bar-fill {
+  background: repeating-linear-gradient(135deg, var(--go) 0 5px, var(--road) 5px 9px);
+}
+.bar-value {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  translate: -50%;
+  color: #fff;
+  font-weight: 700;
+}
+.bar:nth-child(-n + 5) .bar-value {
+  left: 0;
+  translate: none;
+}
+.bar:nth-last-child(-n + 5) .bar-value {
+  left: auto;
+  right: 0;
+  translate: none;
+}
+.bar-day {
+  display: block;
+  height: 24px;
+  font-size: var(--text-s);
+  color: var(--on-road-quiet);
+}
+.figures th:not(:first-child),
+.figures td {
+  text-align: right;
+  white-space: nowrap;
+}
+.figures .sum > * {
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+summary {
+  min-height: 34px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Lists of what happened */
+.event {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line-quiet);
+}
+.event:last-child {
+  border-bottom: 0;
+}
+.event time {
+  flex: 0 0 48px;
+  font-weight: 700;
+}
+.changes {
+  list-style: none;
+  font-size: 15px;
+}
+.changes li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  overflow-wrap: anywhere;
+}
+.changes li > span {
+  min-width: 0;
+}
+.small-title {
+  font-size: var(--text-m);
+}
+.card.scroll {
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 18px 32px;
+}
+.details dt {
+  color: var(--ink-quiet);
+  font-size: var(--text-s);
+}
+.attempts {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attempt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+  padding: 18px 20px;
+  border-left: 8px solid var(--go);
+  background: var(--card);
+}
+.attempt.missing {
+  border-left-color: var(--field);
+  background: none;
+}
+.amount {
+  font: 800 var(--text-xl) / 34px var(--font);
+}
+.body a {
+  color: var(--brand-text);
+}
+.body a.btn,
+.card a.btn {
+  color: var(--ink);
+}
+.note a {
+  color: inherit;
+}
+
 @media (max-width: 760px) {
+  .columns.side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bar-space {
+    height: 150px;
+  }
   .app {
     flex-direction: column;
   }

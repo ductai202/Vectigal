@@ -8,6 +8,7 @@ import { BudgetLane } from '../ui/budget-lane';
 import { Dialog } from '../ui/dialog';
 import { Problem } from '../ui/problem';
 import { keyState } from './key-state';
+import { EditKey, EditProject } from './edit';
 import { IssueKey, keyProblem, KeyReady } from './keys';
 
 const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
@@ -15,7 +16,7 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
 @Component({
   selector: 'app-project',
   host: { '(window:beforeunload)': 'leaving($event)' },
-  imports: [BudgetLane, Dialog, IssueKey, KeyReady, Problem, RouterLink],
+  imports: [BudgetLane, Dialog, EditKey, EditProject, IssueKey, KeyReady, Problem, RouterLink],
   template: `
     @if (overview.error(); as error) {
       <div class="road"><app-problem [error]="error" (again)="overview.reload()" /></div>
@@ -31,9 +32,18 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
             <a class="back" [routerLink]="['/tenants', tenant(), 'projects']">{{ t().projects.title }}</a>
             <h1>{{ data.project.name }}</h1>
           </div>
-          @if (account.mayEdit()) {
-            <button type="button" class="btn main" (click)="startIssuing()">{{ t().keys.issue }}</button>
-          }
+          <div class="row tight">
+            @if (data.project.status === 'disabled') {
+              <span class="tag">{{ t().projects.paused }}</span>
+            }
+            <a class="btn" [routerLink]="['/tenants', tenant(), 'projects', project(), 'limits']">{{
+              t().limits.link
+            }}</a>
+            @if (account.mayEdit()) {
+              <button type="button" class="btn" (click)="editing.set(true)">{{ t().edit.project }}</button>
+              <button type="button" class="btn main" (click)="startIssuing()">{{ t().keys.issue }}</button>
+            }
+          </div>
         </div>
         <p class="headline">
           <strong>{{ language.money(data.cost) }}</strong>
@@ -81,9 +91,7 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
                   <th scope="col">{{ t().keys.models }}</th>
                   <th scope="col">{{ t().keys.expires }}</th>
                   <th scope="col">{{ t().common.status }}</th>
-                  @if (account.mayEdit()) {
-                    <th scope="col">{{ t().common.action }}</th>
-                  }
+                  <th scope="col">{{ t().common.action }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -104,9 +112,25 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
                     <td>
                       <span class="tag" [class]="color(key.state)">{{ t().keys[key.state] }}</span>
                     </td>
-                    @if (account.mayEdit()) {
-                      <td>
-                        <div class="row tight">
+                    <td>
+                      <div class="row tight">
+                        <a
+                          class="btn"
+                          [attr.aria-label]="t().limits.linkOf(key.name)"
+                          [routerLink]="['/tenants', tenant(), 'projects', project(), 'keys', key.id, 'limits']"
+                          >{{ t().limits.link }}</a
+                        >
+                        @if (account.mayEdit()) {
+                          @if (key.state === 'active' || key.state === 'replaced') {
+                            <button
+                              type="button"
+                              class="btn"
+                              [attr.aria-label]="t().edit.modelsOf(key.name)"
+                              (click)="changing.set(key)"
+                            >
+                              {{ t().edit.models }}
+                            </button>
+                          }
                           @if (key.state === 'active') {
                             <button
                               type="button"
@@ -127,9 +151,9 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
                               {{ t().keys.revoke }}
                             </button>
                           }
-                        </div>
-                      </td>
-                    }
+                        }
+                      </div>
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -151,6 +175,18 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
           (again)="account.tenant.reload()"
           (issued)="show($event)"
           (closed)="stopIssuing()"
+        />
+      }
+      @if (editing()) {
+        <app-edit-project [tenant]="tenant()" [project]="project()" (closed)="stopEditing()" />
+      }
+      @if (changing(); as key) {
+        <app-edit-key
+          [tenant]="tenant()"
+          [project]="project()"
+          [key]="key"
+          [aliases]="account.tenant.hasValue() ? account.tenant.value().allowed_aliases : []"
+          (closed)="stopChanging()"
         />
       }
       @if (issued(); as key) {
@@ -219,6 +255,8 @@ export class ProjectPage {
     return this.keys.items().map((key) => ({ ...key, state: keyState(key, now) }));
   });
 
+  protected readonly editing = signal(false);
+  protected readonly changing = signal<Schema['KeyView'] | null>(null);
   protected readonly issuing = signal(false);
   private readonly form = viewChild(IssueKey);
   protected readonly issued = signal<Schema['IssuedKey'] | null>(null);
@@ -230,6 +268,8 @@ export class ProjectPage {
     effect(() => {
       this.account.tenantId.set(this.tenant());
       this.project();
+      this.editing.set(false);
+      this.changing.set(null);
       this.issuing.set(false);
       this.issued.set(null);
       this.question.set(null);
@@ -252,6 +292,16 @@ export class ProjectPage {
   protected startIssuing() {
     this.account.tenant.reload(); // the allowed models may have changed
     this.issuing.set(true);
+  }
+
+  protected stopEditing() {
+    this.editing.set(false);
+    this.overview.reload();
+  }
+
+  protected stopChanging() {
+    this.changing.set(null);
+    void this.keys.reload();
   }
 
   protected stopAsking() {

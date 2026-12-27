@@ -2238,6 +2238,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/v1/tenants/{tenant}/requests/{request}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show what one request was charged. An attempt that cost nothing is not in the ledger, so its number is missing here */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tenant: string;
+                    request: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequestView"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/v1/tenants/{tenant}/usage/uncertain": {
         parameters: {
             query?: never;
@@ -3071,6 +3142,29 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
         };
+        ChargedAttempt: {
+            /** Format: int32 */
+            attempt_no: number;
+            deployment_id: string;
+            outcome: string;
+            basis: string;
+            uncertain: boolean;
+            corrected: boolean;
+            /** Format: int64 */
+            input_tokens: number;
+            /** Format: int64 */
+            output_tokens: number;
+            /** Format: int64 */
+            estimated_input_tokens: number;
+            /** Format: int64 */
+            estimated_output_tokens: number;
+            /** Format: int64 */
+            cost_micro_usd: number;
+            /** Format: int64 */
+            price_version: number;
+            /** Format: date-time */
+            occurred_at: string;
+        };
         CreateKey: {
             name: string;
             /** Format: date-time */
@@ -3285,6 +3379,18 @@ export interface components {
         Publish: {
             /** Format: int64 */
             current_version: null | number;
+        };
+        RequestView: {
+            request_id: string;
+            project_id: string;
+            api_key_id: string;
+            alias: string;
+            /** Format: int64 */
+            policy_version: number;
+            trace_id: null | string;
+            /** Format: int64 */
+            cost_micro_usd: number;
+            attempts: components["schemas"]["ChargedAttempt"][];
         };
         RotateKey: {
             /** Format: int32 */

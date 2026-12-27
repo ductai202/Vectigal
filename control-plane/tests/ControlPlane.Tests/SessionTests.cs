@@ -348,7 +348,7 @@ public sealed class SessionTests(PostgresServer server)
         await File.WriteAllTextAsync(Path.Combine(files, "main-ABCDEF12.js"), "1");
         await using var api = new ConsoleApi(server.Api, files: files);
         var browser = api.Open();
-        foreach (var path in new[] { "/", "/tenants/ten_1/projects", "/routing" })
+        foreach (var path in new[] { "/", "/tenants/ten_1/projects", "/routing", "/audit" })
         {
             var page = await browser.SendAsync("GET", path, header: false);
             Assert.Equal((HttpStatusCode.OK, "<title>Console</title>"), (page.StatusCode, await page.Content.ReadAsStringAsync()));

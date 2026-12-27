@@ -28,6 +28,10 @@ export class Account {
   /** Only hides what the server would refuse. The server decides. */
   readonly mayEdit = computed(() => this.role() === 'platform' || this.role() === 'tenant_admin');
 
+  isMe(issuer: string, subject: string): boolean {
+    return issuer === this.me()?.issuer && subject === this.me()?.subject;
+  }
+
   async load() {
     this.state.set('loading');
     try {

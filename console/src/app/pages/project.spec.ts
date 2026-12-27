@@ -176,4 +176,41 @@ describe('ProjectPage', () => {
     expect(leaving.defaultPrevented).toBe(true);
     ask.mockRestore();
   });
+
+  it('pauses a project with the version that was read', async () => {
+    const screen = await open('tenant_admin');
+    await screen.press('Edit project');
+    const now = { id: 'prj_1', name: 'Support assistant', status: 'active', created_at: '2026-12-01T00:00:00Z' };
+    await screen.answer(PROJECT, now, 200, { ETag: '"4"' });
+    screen.field('Paused').click();
+    submit().click();
+    const request = await screen.answer(PROJECT, {}, 412);
+    expect([request.method, request.headers.get('If-Match'), request.body]).toEqual([
+      'PATCH',
+      '"4"',
+      { status: 'disabled' },
+    ]);
+    await screen.answer(PROJECT, { ...now, name: 'Help desk' }, 200, { ETag: '"5"' });
+    expect(screen.text).toContain('It is now: Help desk, Active');
+    expect(screen.field('Paused').checked).toBe(true);
+    screen.server.expectNone(() => true);
+    await screen.press('Save mine anyway');
+    const second = await screen.answer(PROJECT, { ...now, name: 'Help desk', status: 'disabled' }, 200);
+    // The name was not touched here, so the new one stays.
+    expect([second.headers.get('If-Match'), second.body]).toEqual(['"5"', { status: 'disabled' }]);
+  });
+
+  it('changes the models of a key', async () => {
+    const screen = await open('tenant_admin');
+    document.querySelector<HTMLButtonElement>('[aria-label="Change the models of Production"]')!.click();
+    await screen.settle();
+    screen.field('chat-fast').click();
+    await screen.press('Save models');
+    const request = await screen.answer(PROJECT + '/keys/key_1', { ...KEY, aliases: ['chat-default', 'chat-fast'] });
+    expect([request.method, request.headers.get('If-Match'), request.body]).toEqual([
+      'PATCH',
+      '"1"',
+      { aliases: ['chat-default', 'chat-fast'] },
+    ]);
+  });
 });

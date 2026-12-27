@@ -50,9 +50,11 @@ import { Problem } from './ui/problem';
                 }
                 <nav [attr.aria-label]="t().menu.label">
                   @if (account.tenantId(); as tenant) {
-                    <a [routerLink]="['/tenants', tenant, 'projects']" routerLinkActive ariaCurrentWhenActive="page">{{
-                      t().menu.projects
-                    }}</a>
+                    @for (page of pages(); track page) {
+                      <a [routerLink]="['/tenants', tenant, page]" routerLinkActive ariaCurrentWhenActive="page">{{
+                        t().menu[page]
+                      }}</a>
+                    }
                   }
                   @if (many()) {
                     <a
@@ -62,6 +64,15 @@ import { Problem } from './ui/problem';
                       ariaCurrentWhenActive="page"
                       >{{ t().menu.tenants }}</a
                     >
+                  }
+                  @if (account.tenantId() === null && account.role() === 'platform') {
+                    <a routerLink="/routing/draft" routerLinkActive ariaCurrentWhenActive="page">{{
+                      t().menu.routing
+                    }}</a>
+                    <a routerLink="/routing/versions" routerLinkActive ariaCurrentWhenActive="page">{{
+                      t().menu.versions
+                    }}</a>
+                    <a routerLink="/audit" routerLinkActive ariaCurrentWhenActive="page">{{ t().menu.audit }}</a>
                   }
                 </nav>
                 <div class="foot">
@@ -114,6 +125,12 @@ export class App {
     const me = this.account.me();
     return !!me && (me.platform_administrator || me.tenants.length > 1);
   });
+  /** Only what the server lets this person read. */
+  protected readonly pages = computed(() =>
+    this.account.mayEdit()
+      ? (['projects', 'usage', 'limits', 'members', 'requests', 'audit'] as const)
+      : (['projects', 'usage', 'limits', 'requests'] as const),
+  );
   protected readonly view = computed(() => {
     const me = this.account.me();
     // An open screen stays when its session ends, so "ready" does not look at the session.

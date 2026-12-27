@@ -1,0 +1,56 @@
+import { TestBed } from '@angular/core/testing';
+import { Language } from './language';
+import { en, vi } from './texts';
+
+describe('Language', () => {
+  beforeEach(() => localStorage.clear());
+
+  function inLanguage(language: 'en' | 'vi') {
+    const service = TestBed.inject(Language);
+    service.use(language);
+    return service;
+  }
+
+  it('writes money without losing small costs', () => {
+    const language = inLanguage('en');
+    expect(language.money(2_098_720_000)).toBe('$2,098.72');
+    expect(language.money(5_200)).toBe('$0.0052');
+    expect(language.money(1)).toBe('$0.000001');
+    expect(language.money(0)).toBe('$0.00');
+    expect(language.money(-1_500_000)).toBe('-$1.50');
+  });
+
+  it('writes money and dates in Vietnamese', () => {
+    const language = inLanguage('vi');
+    expect(language.money(2_098_720_000).replace(/\s/g, ' ')).toBe('2.098,72 US$');
+    expect(language.date('2027-03-18T00:00:00Z')).toContain('2027');
+  });
+
+  it('shows dates in UTC, not in the time of the device', () => {
+    expect(inLanguage('en').date('2027-03-18T00:00:00Z')).toBe('18 Mar 2027');
+    expect(inLanguage('en').date('2027-03-18T23:59:00Z')).toBe('18 Mar 2027');
+  });
+
+  it('keeps the choice, and tells the browser', () => {
+    inLanguage('vi');
+    TestBed.tick();
+    expect(document.documentElement.lang).toBe('vi');
+    expect(localStorage.getItem('tollgate.language')).toBe('vi');
+  });
+
+  it('has a different text in each language, except for names', () => {
+    const same: string[] = [];
+    const compare = (a: object, b: object, path: string) => {
+      for (const [key, value] of Object.entries(a)) {
+        const other = (b as Record<string, unknown>)[key];
+        if (typeof value === 'object') {
+          compare(value, other as object, `${path}${key}.`);
+        } else if (value === other) {
+          same.push(path + key);
+        }
+      }
+    };
+    compare(en, vi, '');
+    expect(same).toEqual(['language.en', 'language.vi']);
+  });
+});

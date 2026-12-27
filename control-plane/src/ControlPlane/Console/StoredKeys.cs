@@ -11,17 +11,20 @@ namespace Tollgate.ControlPlane.Console;
 /// </summary>
 public sealed class StoredKeys(IServiceScopeFactory scopes) : IXmlRepository
 {
-    public IReadOnlyCollection<XElement> GetAllElements()
-    {
-        using var scope = scopes.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDb>();
-        return db.Database.SqlQuery<string>($"SELECT xml AS \"Value\" FROM data_protection_keys").ToList().ConvertAll(xml => XElement.Parse(xml));
-    }
+    public IReadOnlyCollection<XElement> GetAllElements() => Run(db =>
+        db.Database.SqlQuery<string>($"SELECT xml AS \"Value\" FROM data_protection_keys").ToList().ConvertAll(xml => XElement.Parse(xml)));
 
-    public void StoreElement(XElement element, string friendlyName)
+    public void StoreElement(XElement element, string friendlyName) => Run(db => db.Database.ExecuteSql(
+        $"INSERT INTO data_protection_keys (name, xml, created_at) VALUES ({friendlyName}, {element.ToString(SaveOptions.DisableFormatting)}, now())"));
+
+    private T Run<T>(Func<ControlPlaneDb, T> work)
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ControlPlaneDb>();
-        db.Database.ExecuteSql($"INSERT INTO data_protection_keys (name, xml, created_at) VALUES ({friendlyName}, {element.ToString(SaveOptions.DisableFormatting)}, now())");
+        using var transaction = db.Database.BeginTransaction();
+        db.Database.ExecuteSql($"SELECT set_config('app.data_protection', 'on', true)");
+        var result = work(db);
+        transaction.Commit();
+        return result;
     }
 }

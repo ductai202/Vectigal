@@ -49,7 +49,6 @@ namespace Tollgate.ControlPlane.Data.Migrations
             // Written by hand from here on.
             // A session is visible only to a caller who knows its ID. Everybody may delete those that are over, and a
             // DELETE without a condition reads nothing, so the hourly job needs no right to see them.
-            // The keys of the framework need no policy: they open no session (ADR-0024).
             // "app.caller_..." shows a person their own memberships, and the tenants of these. The first condition of
             // own_tenants keeps every other query from looking at memberships.
             migrationBuilder.Sql("""
@@ -59,6 +58,10 @@ namespace Tollgate.ControlPlane.Data.Migrations
                 CREATE POLICY over ON sessions FOR DELETE
                     USING (last_seen_at < now() - interval '30 minutes' OR created_at < now() - interval '8 hours');
                 GRANT SELECT, INSERT, DELETE, UPDATE (last_seen_at) ON sessions TO tollgate_app;
+
+                ALTER TABLE data_protection_keys ENABLE ROW LEVEL SECURITY;
+                ALTER TABLE data_protection_keys FORCE ROW LEVEL SECURITY;
+                CREATE POLICY framework_only ON data_protection_keys USING (current_setting('app.data_protection', true) = 'on');
                 GRANT SELECT, INSERT ON data_protection_keys TO tollgate_app;
 
                 CREATE POLICY own_memberships ON memberships FOR SELECT

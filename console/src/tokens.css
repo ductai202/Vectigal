@@ -1,4 +1,4 @@
-/* Design tokens of the console. Part 8a moves this file to console/src, and the code uses it directly. */
+/* Design tokens of the console. The drawings in docs/design/console use this file too. */
 :root {
   /* Level of access. The sign beside the page always shows it. */
   --tenant: #006b3f;
@@ -41,8 +41,8 @@
   --focus: #6fa8ff;
 
   /* Type: Overpass, made for road signs. SIL Open Font License, served by the control plane. */
-  --font: Overpass, "Segoe UI", sans-serif;
-  --mono: "Overpass Mono", ui-monospace, monospace;
+  --font: 'Overpass Variable', Overpass, 'Segoe UI', sans-serif;
+  --mono: 'Overpass Mono Variable', 'Overpass Mono', ui-monospace, monospace;
   --text-s: 14px;
   --text-m: 16px;
   --text-l: 20px;
@@ -64,7 +64,7 @@
 }
 
 /* Night. The signs keep their colors, as on a road. "Auto" follows the device and sets no attribute. */
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
   --tenant-text: #7fe0ae;
   --platform-text: #9cc6ff;

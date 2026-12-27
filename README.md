@@ -1,6 +1,6 @@
 # Tollgate AI
 
-**One gateway between your applications and the LLM providers.** It decides who may call which model, stops spending before the budget is passed, moves to another provider when one fails, and records every cost.
+**One gateway between your applications and the LLM providers.** It decides who may call which model, reserves the money for each call before it starts, moves to another provider when one fails, and records every cost.
 
 [![gateway](https://github.com/ductai202/tollgate-ai/actions/workflows/gateway.yml/badge.svg?branch=main)](https://github.com/ductai202/tollgate-ai/actions/workflows/gateway.yml)
 [![control plane](https://github.com/ductai202/tollgate-ai/actions/workflows/control-plane.yml/badge.svg?branch=main)](https://github.com/ductai202/tollgate-ai/actions/workflows/control-plane.yml)
@@ -34,7 +34,7 @@
 | --- | --- |
 | Several teams share one provider account, and nobody knows who spends what | Each team gets a project, keys, and a budget. The report shows the cost by project, key, model, or day |
 | A program with an error calls a model all night | Its key has a limit for requests and money. It stops there, and the others go on |
-| The provider is down | The same model name continues with another provider. Applications change nothing |
+| The provider is down | The same model name continues with another provider, if that one supports everything in the request |
 | A model should be replaced | An administrator publishes a new version of the routing, and can go back to the old one |
 | Data of a customer must stay in the EU, or must not be stored | The tenant only gets deployments with that region and that rule for storage |
 | A key was published by mistake | It is revoked in one call, or rotated without a gap |
@@ -134,6 +134,10 @@ All 20 decisions, with their advantages and trade-offs, are in the [ADRs](docs/a
 
 - **No call to the real OpenAI or Anthropic API was ever made.** The adapters are tested with answers written by hand from the documentation, and with one free model through OpenRouter.
 - **Everything was measured on one laptop.** It is not known if three gateways do more than two.
+- **OpenAI requests with `temperature` or `top_p` cannot continue at Anthropic,** because the gateway refuses a field that a provider does not support instead of dropping it.
+- **A cost can be wrong in two ways.** An estimate can be too low, so a budget can be passed by that error. And cached input is charged like new input, which is usually too much.
+- **A failed or cancelled call can cost its full estimate,** if nobody knows whether the provider did the work. A platform administrator can correct it.
+- **The ledger is summed again every minute, for the whole month.** This takes 0.5 to 0.7 seconds for a million entries, and was never tried with many more.
 - **In a sudden outage, some clients get an error** although a healthy provider is there: [91 of 101 in a test](docs/benchmarks/README.md#outage-in-the-middle-of-100-requests).
 - **A provider that goes silent is noticed late:** after 60 seconds in a stream, and only at the deadline of 10 minutes without streaming.
 - **Both services share one Redis account with all rights,** because the gateway cannot use a named account yet. See T-13 in the [threat model](docs/security/threat-model.md#state-of-the-controls).
@@ -185,7 +189,7 @@ The evidence says what was run, with which result, and what it does not show.
 | 7 | Telemetry, fault tests, and load tests | Done |
 | 9 | Kubernetes, signed releases, and a demo | Done, released as [v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0) |
 | 8 | Admin console, prompt registry, and evaluation | Next |
-| 10 | Optional: MCP, semantic cache, and more | Not planned in detail |
+| 10 | Correct costs, real providers, a public presentation, and perhaps MCP | [Proposed](docs/plans/phase-10.md) |
 
 Phase 9 came before Phase 8 [on purpose](docs/ROADMAP.md#changes-proposed-to-the-original-plan). What is still open in each phase is in the [progress table](docs/ROADMAP.md#progress).
 

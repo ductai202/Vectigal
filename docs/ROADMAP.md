@@ -19,7 +19,7 @@ As of 2026-12-27. The next one is Phase 8, which starts when the developer has a
 | 7 | Merged, waits for the developer's review | [7a](evidence/phase-7a.md), [7b](evidence/phase-7b.md), [7c](evidence/phase-7c.md), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
 | 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9a.md), [9b](evidence/phase-9b.md), [9c](evidence/phase-9c.md) | The autoscaler under real load |
 | 8 | Not started | | [Plan](plans/phase-8.md) |
-| 10 | Not started | | |
+| 10 | Proposed | | [Plan](plans/phase-10.md) |
 
 ### Decisions for the developer
 
@@ -108,7 +108,7 @@ The first vertical slice. See [below](#first-vertical-slice).
 
 ### Phase 10: Optional
 
-MCP proxy, semantic cache, PII detection, SAML. Each needs its own requirements and threat review first.
+MCP proxy, semantic cache, PII detection, SAML. Each needs its own requirements and threat review first. The [plan](plans/phase-10.md) proposes another content for this phase.
 
 ## First vertical slice
 

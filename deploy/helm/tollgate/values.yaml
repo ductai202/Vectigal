@@ -28,7 +28,7 @@ controlPlane:
 secrets:
   # database: keys "app" and "owner", each a connection string of Npgsql. Only the migration gets "owner"
   # redis: keys "connection" for the control plane, and "password" for the gateways
-  # gatewayToken: key "token", at least 32 characters
+  # gatewayToken: keys "token", which the gateways show, and "accepted", with the tokens that the control plane takes, one in each line
   # tls: keys "tls.crt" and "tls.key", for the name <release>-control-plane
   providers: "" # optional: one key for each credential_ref
 

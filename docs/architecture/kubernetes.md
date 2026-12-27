@@ -7,7 +7,7 @@
 
 | Rule | How Kubernetes can break it | Defence |
 | --- | --- | --- |
-| A stream never ends silently (INV-06, FS-21) | A pod still gets requests while it stops, or is killed too early | A pause before the stop, and 45 s until it is killed |
+| A stream never ends silently (INV-06, FS-21) | A pod still gets requests while it stops, or is killed too early | A pause before the stop (9b), and 45 s until it is killed |
 | One limit holds over all pods (INV-04) | Pods start and stop at any time | Counters are in Redis, never in a pod |
 | An unknown outcome is never free (INV-08) | A pod is killed in the middle of a request | Its reservation is closed later, with the full estimate |
 | Old and new versions work together | Both run during an update | Each migration also works with the version before |
@@ -25,12 +25,12 @@
 | --- | --- |
 | Secret with the database | Two connection strings: one for the service, one for the owner of the tables. Only the migration gets the second |
 | Secret with Redis | The connection of the control plane, and the password for the gateways |
-| Secret with the token | What gateways show to the control plane |
+| Secret with the token | What gateways show, and what the control plane accepts. Two entries, so that a token can be replaced without a gap |
 | TLS Secret | Certificate and key of the control plane |
 | ConfigMap with an authority | Optional. Who signed the certificates, if it is not a public one. Both services trust it in addition to the public ones |
 | Secret with credentials of providers | Optional. One entry for each `credential_ref` |
 
-**Always TLS.** Gateways reach the control plane and Redis only over TLS. The chart has no setting to switch this off. The same holds for the control plane, Redis, and the identity provider, because it refuses anything else outside of Development.
+**Always TLS.** Gateways reach the control plane and Redis only over TLS. The chart has no setting to switch this off. The control plane itself refuses anything else for PostgreSQL, Redis, and the identity provider outside of Development. Only telemetry may go to an `http://` address.
 
 ![The installation: cluster, services around it, migration, and then both services](images/phase-9a-install.png)
 
@@ -49,6 +49,7 @@ Earlier tests signed their own administrator tokens, which the control plane onl
 | Case | Expected |
 | --- | --- |
 | The chart without required settings | Helm refuses, and names what is missing |
+| A release name that is too long | Helm refuses, before the migration changes the database |
 | An unknown setting, for example a password | Helm refuses |
 | Every container | Not root, read-only disk, no capabilities, memory limit, no token of Kubernetes |
 | The rendered files | No secret, and only the migration mentions the owner of the tables |

@@ -29,11 +29,11 @@ def changed(*path, to):
     return values
 
 
-def render(values):
+def render(values, release="tollgate"):
     with tempfile.TemporaryDirectory() as folder:
         file = pathlib.Path(folder, "values.json")
         file.write_text(json.dumps(values))
-        return subprocess.run(["helm", "template", "tollgate", str(CHART), "--namespace", "tollgate", "--values", str(file)],
+        return subprocess.run(["helm", "template", release, str(CHART), "--namespace", "tollgate", "--values", str(file)],
                               capture_output=True, text=True, encoding="utf-8")
 
 
@@ -51,7 +51,7 @@ def objects(values):
 
 
 def pods(found):
-    return {o["metadata"]["name"]: o["spec"]["template"]["spec"] for o in found if o["kind"] in ("Deployment", "Job")}
+    return {o["metadata"]["name"]: o["spec"]["template"]["spec"] for o in found if "template" in o.get("spec", {})}
 
 
 def refuses_what_is_missing_or_unknown():
@@ -66,14 +66,29 @@ def refuses_what_is_missing_or_unknown():
         (changed("databasePassword", to="secret"), "databasePassword"),
         (changed("gateway", "replicaCount", to=2), "replicaCount"),
         (changed("gateway", "providerHosts", to=[]), "providerHosts"),
+        (changed("gateway", "providerHosts", to=["https:"]), "providerHosts"),
+        (changed("gateway", "redis", "url", to="rediss://redis.example.com:6379?password=x"), "url"),
+        (changed("gateway", "image", to={"repository": "example.com/gateway:latest"}), "repository"),
+        (changed("gateway", "resources", to={"limits": {"memory": None}}), "memory"),
+        (changed("secrets", "providers", to="Bad_Name"), "providers"),
+        (changed("trustedAuthority", to="Bad_Name"), "trustedAuthority"),
+        (changed("telemetry", to={"metricsEndpoint": "https://user:secret@metrics.example.com"}), "metricsEndpoint"),
     ):
         done = render(values)
         assert done.returncode != 0, f"accepted, although {name} is wrong"
         assert name in done.stderr, f"the error does not name {name}: {done.stderr}"
+    for release in ("a" * 46, "my.gateway"):  # Kubernetes would refuse the Service, but only after the migration
+        done = render(GOOD, release)
+        assert done.returncode != 0 and "release name" in done.stderr, done.stderr
+    assert render(GOOD, "a" * 45).returncode == 0
+
+
+ALL = changed("trustedAuthority", to="s-authority")
+ALL["secrets"]["providers"] = "s-providers"
 
 
 def locks_every_container():
-    for name, pod in pods(objects(GOOD)).items():
+    for name, pod in pods(objects(ALL)).items():
         assert pod["automountServiceAccountToken"] is False, name
         assert pod["securityContext"]["runAsNonRoot"] is True and pod["securityContext"]["runAsUser"] > 1000, name
         assert pod["securityContext"]["seccompProfile"] == {"type": "RuntimeDefault"}, name
@@ -84,12 +99,17 @@ def locks_every_container():
 
 
 def keeps_secrets_apart():
-    found = objects(GOOD)
+    found = objects(ALL)
     assert not [o for o in found if o["kind"] == "Secret"], "the chart must not create a Secret"
     for name, pod in pods(found).items():
         text = json.dumps(pod)
         assert ('"key": "owner"' in text) == ("migrate" in name), f"{name}: only the migration may use the owner of the tables"
         assert ("s-token" in text) == ("migrate" not in name), name
+        assert ("s-providers" in text) == ("gateway" in name), name
+        assert "s-authority" in text and '"SSL_CERT_FILE"' in text, name
+    # While a token is replaced, the control plane accepts two, but a gateway shows exactly one.
+    keys = {name: item["key"] for name, pod in pods(found).items() for v in pod["volumes"] if v.get("secret", {}).get("secretName") == "s-token" for item in v["secret"]["items"]}
+    assert keys == {"tollgate-gateway": "token", "tollgate-control-plane": "accepted"}, keys
     assert "INSECURE" not in json.dumps(found), "nothing may switch TLS off"
 
 

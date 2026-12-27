@@ -52,7 +52,7 @@ spec:
         - name: tls
           secret: { secretName: {{ .Values.secrets.tls }}, defaultMode: 0440 }
         - name: gateway
-          secret: { secretName: {{ .Values.secrets.gatewayToken }}, items: [{ key: token, path: token }], defaultMode: 0440 }
+          secret: { secretName: {{ .Values.secrets.gatewayToken }}, items: [{ key: accepted, path: token }], defaultMode: 0440 }
         - name: tmp
           emptyDir: { sizeLimit: 64Mi }
         {{- if .Values.trustedAuthority }}

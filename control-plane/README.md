@@ -49,6 +49,8 @@ Then allow the aliases for a tenant, and for its keys. `POST /admin/v1/routing/v
 
 ## Revoke quickly
 
+Outside Development, both connection strings of PostgreSQL must have `SSL Mode=VerifyFull`. Otherwise the control plane and the migration refuse to start.
+
 Revoking a key, or disabling a tenant or project, reaches gateways through Redis in about a second. Set `ConnectionStrings:Redis`, for example to `127.0.0.1:6379` in Development. In any other environment it is required and must have `ssl=true`. The Redis user needs only these rights:
 
 | Keys | Commands |

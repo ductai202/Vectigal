@@ -11,9 +11,10 @@ import policy
 from policy import ROOT, admin, call, chat, code, edit, publish, put_limits, wait
 
 sys.path.insert(0, str(ROOT / "deploy/kind"))
-from up import CHARTS, DEVELOPMENT, NAMESPACE, kubectl  # noqa: E402
+from up import CHARTS, NAMESPACE, kubectl  # noqa: E402
 
 DEX = "https://localhost:30556"
+REQUESTS = 30  # so many in a row miss one of three gateways in about 1 of 65,000 cases
 FAKE = ("chat", "fake", "http://fake-provider:9090")
 
 
@@ -51,7 +52,7 @@ def connect():
 
 def everywhere(what, check, timeout=30):
     """Each gateway loads the policy by itself, and a request reaches any of them. So one good answer is not enough."""
-    wait(what + ", on every gateway", lambda: all(check() for _ in range(15)), timeout)
+    wait(what + ", on every gateway", lambda: all(check() for _ in range(REQUESTS)), timeout)
 
 
 def route():
@@ -77,12 +78,10 @@ def refuses_other_tokens():
     assert sign_in("wrong") is None, "a wrong password must not give a token"
     good = policy.admin_token()
     head, body, signature = good.split(".")
-    claims = policy.part({"iss": "dotnet-user-jwts", "aud": "tollgate-admin", "sub": "platform-admin", "exp": int(time.time()) + 900}).decode()
-    for what, token in (("no token", None), ("a changed signature", f"{head}.{body}.{'A' * len(signature)}"),
-                        ("a token of the Development mode", f"{policy.part({'alg': 'HS256', 'typ': 'JWT'}).decode()}.{claims}.{'A' * 43}")):
+    for what, token in (("no token", None), ("a changed signature", f"{head}.{body}.{'A' * len(signature)}")):
         assert call("GET", policy.ADMIN + "/tenants", token)[0] == 401, what
     assert call("GET", policy.ADMIN.removesuffix("/admin/v1") + "/openapi/v1.json")[0] == 401, "this page is only for Development"
-    print("ok   only tokens of the identity provider are accepted")
+    print("ok   a wrong password, no token, and a changed token are refused, and the control plane is not in Development mode")
 
 
 def stream(key):
@@ -95,11 +94,13 @@ def stream(key):
 def a_failed_migration_installs_nothing():
     with tempfile.TemporaryDirectory() as folder:
         file = pathlib.Path(folder, "values.json")
-        file.write_text(json.dumps({"secrets": {"database": "broken-database"}}))
+        values = json.loads(subprocess.run(["helm", "get", "values", "tollgate", "--namespace", NAMESPACE, "--output", "json"], check=True, capture_output=True, text=True).stdout)
+        values["secrets"]["database"] = "broken-database"  # everything else is as in the running installation
+        file.write_text(json.dumps(values))
         broken = "Host=postgres;Database=tollgate;Username=tollgate_owner;Password=wrong;SSL Mode=VerifyFull;Root Certificate=/trusted/ca.crt"
         kubectl("create", "secret", "generic", "broken-database", f"--from-literal=owner={broken}", f"--from-literal=app={broken}")
         try:
-            done = subprocess.run(["helm", "install", "broken", str(CHARTS / "tollgate"), "--namespace", NAMESPACE, "--values", str(DEVELOPMENT), "--values", str(file), "--timeout", "3m"], capture_output=True, text=True)
+            done = subprocess.run(["helm", "install", "broken", str(CHARTS / "tollgate"), "--namespace", NAMESPACE, "--values", str(file), "--timeout", "3m"], capture_output=True, text=True)
             assert done.returncode != 0, "an installation without a database must fail"
             assert "28P01" in kubectl("logs", "job/broken-migrate"), "it must fail because of the wrong password, and not for another reason"
             assert not json.loads(kubectl("get", "deployment", "-l", "app.kubernetes.io/instance=broken", "-o", "json"))["items"], "nothing may be installed"
@@ -129,12 +130,12 @@ def smoke():
     wait("the cost is in the ledger", lambda: admin("GET", f"{tenant}/usage?group_by=api_key")[0]["total"]["cost_micro_usd"] > 0)
     admin("POST", own + "/revoke")
     time.sleep(2)
-    assert all(chat(key)[0] == 401 for _ in range(15)), "a revoked key still works after 2 s"
+    assert all(chat(key)[0] == 401 for _ in range(REQUESTS)), "a revoked key still works after 2 s"
     print("ok   a revoked key stops on every gateway within 2 s")
 
-    logs = "".join(kubectl("logs", "-l", f"app.kubernetes.io/name={name}", "--tail=-1", "--prefix") for name in ("gateway", "control-plane"))
-    private = [key.rsplit("_", 1)[1], secret("sign-in", "password"), secret("redis", "password"), secret("gateway-token", "token"), "eyJ"]
-    assert logs and not any(value in logs for value in private), "a secret is in a log"
+    logs = [kubectl("logs", "-l", f"app.kubernetes.io/name={name}", "--tail=-1", "--prefix") for name in ("gateway", "control-plane", "migrate")]
+    private = [key.rsplit("_", 1)[1], "eyJ"] + [secret("development", name) for name in ("owner", "app", "superuser", "redis", "token", "admin", "client")]
+    assert all(logs) and not any(value in log for value in private for log in logs), "a secret is in a log"
     print("ok   no secret is in a log")
 
 

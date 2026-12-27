@@ -9,7 +9,7 @@ Both services must be installed together, in the right order: first the database
 
 ## Decision
 
-One Helm chart installs the gateway, the control plane, and the migration. It takes the names of existing Secrets, and has no field for a secret itself. Connections between the parts always use TLS. PostgreSQL, Redis, and an identity provider are in a second chart that is only for development.
+One Helm chart installs the gateway, the control plane, and the migration. It takes the names of existing Secrets, and has no field for a secret itself. Connections between the parts always use TLS, also to PostgreSQL. Only telemetry may go to an `http://` address. PostgreSQL, Redis, and an identity provider are in a second chart that is only for development.
 
 ## Alternatives considered
 
@@ -31,7 +31,7 @@ One Helm chart installs the gateway, the control plane, and the migration. It ta
 | Alternative | What it does better | Why we did not choose it |
 | --- | --- | --- |
 | Kustomize | No template language, easier to read | No checked settings, no step before an update, no way back in one command |
-| Two charts | Each service can be updated alone | The order matters: the control plane first. One version for both is easier to test |
+| Two charts | Each service can be updated alone | One version for both is easier to test. When a release needs a certain order, `gateway.image` and `controlPlane.image` can be changed one after the other |
 | Database in the chart | Really one command | Suggests that a database without backup is fine. A company has its own |
 | Secrets as values | Simpler to start | Helm keeps all values in the cluster, and people commit values files |
 | A switch for TLS | Easier to try | Somebody would use it in production |
@@ -48,5 +48,7 @@ Templates are hard to read. We accept that, keep them short, and test what they 
 
 ## Consequences
 
+- During an update, both services change at the same time, in no fixed order. A release that needs an order must say so.
+- The control plane and the migration now refuse a connection to PostgreSQL without `SSL Mode=VerifyFull` outside Development, in [`StartupChecks.cs`](../../control-plane/src/ControlPlane/StartupChecks.cs).
 - Somebody must create the Secrets first. The [guide](../../deploy/README.md) lists them.
 - The development chart puts its passwords into the history of Helm. That is only fine because the cluster is thrown away.

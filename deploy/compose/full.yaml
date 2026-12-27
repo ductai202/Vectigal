@@ -41,6 +41,7 @@ services:
     command: [migrate]
     tmpfs: [/tmp]
     environment:
+      ASPNETCORE_ENVIRONMENT: Development # no TLS to PostgreSQL here
       ConnectionStrings__Owner: Host=postgres;Database=tollgate;Username=tollgate_owner;Password=${TOLLGATE_OWNER_PASSWORD}
     depends_on: { postgres: { condition: service_healthy } }
 

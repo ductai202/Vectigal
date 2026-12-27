@@ -25,10 +25,15 @@ def kubectl(*arguments, **more):
     return subprocess.run(["kubectl", "--namespace", NAMESPACE, *arguments], check=True, text=True, encoding="utf-8", stdout=subprocess.PIPE, **more).stdout
 
 
-def build(tag="development"):
+def build():
+    """Each content gets its own tag. With one fixed tag, Kubernetes would not see that the code changed."""
+    tags = {}
     for name, (folder, target) in IMAGES.items():
-        run("docker", "build", "--quiet", "--tag", f"{name}:{tag}", *(["--target", target] if target else []), ROOT / folder)
-    run("kind", "load", "docker-image", "--name", CLUSTER, *(f"{name}:{tag}" for name in IMAGES))
+        made = run("docker", "build", "--quiet", *(["--target", target] if target else []), ROOT / folder, stdout=subprocess.PIPE).stdout
+        tags[name] = made.strip().removeprefix("sha256:")[:12]
+        run("docker", "tag", made.strip(), f"{name}:{tags[name]}")
+    run("kind", "load", "docker-image", "--name", CLUSTER, *(f"{name}:{tag}" for name, tag in tags.items()))
+    return tags
 
 
 def install(*more):
@@ -40,10 +45,10 @@ def up():
     if CLUSTER not in subprocess.run(["kind", "get", "clusters"], check=True, capture_output=True, text=True).stdout.split():
         run("kind", "create", "cluster", "--name", CLUSTER, "--config", ROOT / "deploy/kind/cluster.yaml", "--wait", "3m")
     run("kind", "export", "kubeconfig", "--name", CLUSTER)
-    build()
+    tags = build()
     run("helm", "upgrade", "development", CHARTS / "development", "--install", "--namespace", NAMESPACE, "--create-namespace",
-        "--set-file", f"roles={(ROOT / 'deploy/postgres/10-roles.sh').as_posix()}", "--wait", "--timeout", "10m")
-    install()
+        "--set-file", f"roles={(ROOT / 'deploy/postgres/10-roles.sh').as_posix()}", "--set", f"images.fakeProvider=tollgate-fake-provider:{tags['tollgate-fake-provider']}", "--wait", "--timeout", "10m")
+    install("--set", f"gateway.image.tag={tags['tollgate-gateway']}", "--set", f"controlPlane.image.tag={tags['tollgate-control-plane']}")
     print(f"installed in {time.time() - started:.0f} s. Next: python tests/e2e/cluster.py")
 
 

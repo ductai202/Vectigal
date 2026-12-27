@@ -8,14 +8,22 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "repository": { "type": "string", "minLength": 1 },
+        "repository": { "type": "string", "pattern": "^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)*$" },
         "tag": { "type": "string", "not": { "const": "latest" } },
         "digest": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64})?$" }
       }
     },
-    "resources": { "type": "object", "required": ["requests", "limits"] },
+    "resources": {
+      "type": "object",
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "type": "object", "required": ["cpu", "memory"] },
+        "limits": { "type": "object", "required": ["memory"], "properties": { "memory": { "type": "string" } } }
+      }
+    },
     "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$" },
-    "address": { "type": "string", "pattern": "^(https?://.+)?$" }
+    "optionalName": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9.]*[a-z0-9])?)?$" },
+    "address": { "type": "string", "pattern": "^(https?://[^@?#]+)?$" }
   },
   "properties": {
     "global": { "type": "object" },
@@ -26,13 +34,13 @@
       "properties": {
         "image": { "$ref": "#/definitions/image" },
         "replicas": { "type": "integer", "minimum": 1 },
-        "providerHosts": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[A-Za-z0-9.:-]+$" } },
+        "providerHosts": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[A-Za-z0-9.-]+(:[0-9]+)?$" } },
         "allowFakeProvider": { "type": "boolean" },
         "redis": {
           "type": "object",
           "additionalProperties": false,
           "required": ["url"],
-          "properties": { "url": { "type": "string", "pattern": "^rediss://[^@/]+$" } }
+          "properties": { "url": { "type": "string", "pattern": "^rediss://[A-Za-z0-9.-]+(:[0-9]+)?$" } }
         },
         "resources": { "$ref": "#/definitions/resources" },
         "service": {
@@ -82,10 +90,10 @@
         "redis": { "$ref": "#/definitions/name" },
         "gatewayToken": { "$ref": "#/definitions/name" },
         "tls": { "$ref": "#/definitions/name" },
-        "providers": { "type": "string" }
+        "providers": { "$ref": "#/definitions/optionalName" }
       }
     },
-    "trustedAuthority": { "type": "string" },
+    "trustedAuthority": { "$ref": "#/definitions/optionalName" },
     "telemetry": {
       "type": "object",
       "additionalProperties": false,

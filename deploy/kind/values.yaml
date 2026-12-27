@@ -1,12 +1,12 @@
-# The product chart together with deploy/helm/development.
+# The product chart together with deploy/helm/development. up.py sets the tags of the images.
 gateway:
-  image: { repository: tollgate-gateway, tag: development }
+  image: { repository: tollgate-gateway }
   providerHosts: ["fake-provider:9090"]
   allowFakeProvider: true
   redis: { url: "rediss://redis:6379" }
   resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
 controlPlane:
-  image: { repository: tollgate-control-plane, tag: development }
+  image: { repository: tollgate-control-plane }
   signIn: { authority: "https://dex:5556" }
   platformAdministrators:
     - { issuer: "https://dex:5556", subject: Cg5wbGF0Zm9ybS1hZG1pbhIFbG9jYWw } # "platform-admin" in Dex, as Dex writes it

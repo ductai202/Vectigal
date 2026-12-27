@@ -29,4 +29,7 @@ jobs:
         run: |
           export KUBECONFIG=deploy/kind/.kubeconfig
           kubectl --namespace tollgate get pods,events
-          kubectl --namespace tollgate logs --all-containers --prefix --tail 40 --selector 'app.kubernetes.io/part-of=tollgate'
+          kubectl --namespace tollgate describe pods | grep -v -i password
+          for pod in $(kubectl --namespace tollgate get pods --output name); do
+            echo "== $pod"; kubectl --namespace tollgate logs --all-containers --tail 40 "$pod" || true
+          done

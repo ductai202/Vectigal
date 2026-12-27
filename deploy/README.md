@@ -28,14 +28,26 @@ The chart `helm/tollgate` needs PostgreSQL 18, Redis 8 with TLS, and an identity
 | --- | --- | --- |
 | `secrets.database` | Secret | `app` and `owner`: connection strings of [Npgsql](https://www.npgsql.org/doc/connection-string-parameters.html), with `SSL Mode=VerifyFull` |
 | `secrets.redis` | Secret | `connection`: `host:port,ssl=true,password=...` for the control plane. `password`: the same password for the gateways |
-| `secrets.gatewayToken` | Secret | `token`: at least 32 random characters |
+| `secrets.gatewayToken` | Secret | `token`: at least 32 random characters, which the gateways show. `accepted`: the same token for the control plane, which can take several, one in each line |
 | `secrets.tls` | Secret | `tls.crt` and `tls.key`, for the name `<release>-control-plane` |
 | `secrets.providers` | Secret, optional | One key for each `credential_ref`, with the API key of the provider |
 | `trustedAuthority` | ConfigMap, optional | `ca.crt`, if your own authority signed the certificates |
 
 [`helm/tollgate/values.yaml`](helm/tollgate/values.yaml) explains all other settings, and [`kind/values.yaml`](kind/values.yaml) is a complete example. The gateway itself answers plain HTTP. Put a load balancer or an ingress with TLS in front of it.
 
-After a change of a Secret, restart the pods: `kubectl rollout restart deployment`.
+```sh
+helm install tollgate deploy/helm/tollgate --namespace tollgate --values my-values.yaml --wait --timeout 10m
+```
+
+- **Images:** they are not published yet. Until then, build them from `gateway/` and `control-plane/`, push them to your registry, and set `gateway.image` and `controlPlane.image`.
+- **Redis** must run with `maxmemory-policy noeviction` and with append-only persistence. If it threw away keys, limits would be lost.
+- **PostgreSQL** needs `SSL Mode=VerifyFull` in both connection strings, or nothing starts.
+- **Release name:** at most 45 characters and no dot. The certificate of the control plane needs the name `<release>-control-plane`.
+- **If the installation waits for minutes,** a Secret is probably missing or has another name. `kubectl --namespace tollgate get events` tells which one.
+
+After a change of a Secret, restart both services: `kubectl --namespace tollgate rollout restart deployment/tollgate-gateway deployment/tollgate-control-plane`.
+
+To replace the token of the gateways without a gap: write the old and the new token into `accepted` and restart the control plane, write the new one into `token` and restart the gateways, then remove the old line.
 
 ## Telemetry
 

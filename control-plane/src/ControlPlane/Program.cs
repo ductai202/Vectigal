@@ -22,8 +22,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 if (args is ["migrate"])
 {
-    await Migrator.RunAsync(builder.Configuration.GetConnectionString("Owner")
-        ?? throw new InvalidOperationException("ConnectionStrings:Owner is missing."), CancellationToken.None);
+    await Migrator.RunAsync(StartupChecks.Database(builder.Configuration, "Owner", builder.Environment.IsDevelopment()), CancellationToken.None);
     return;
 }
 

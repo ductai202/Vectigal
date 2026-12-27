@@ -74,11 +74,12 @@ test('a key from its creation to its revocation', async ({ page }) => {
   await page.goBack(); // asks first
   await expect(page.locator('.secret')).toBeVisible();
   await page.getByRole('button', { name: 'I have saved the key' }).click();
+  await expect(page.locator('.secret')).toHaveCount(0);
   await expect(page.getByRole('cell', { name: 'Active' })).toBeVisible();
-  expect(await page.content()).not.toContain(key);
+  expect((await page.content()).includes(key)).toBe(false); // this way a failure does not print it
   await page.reload();
   await expect(page.getByRole('cell', { name: 'Active' })).toBeVisible();
-  expect(await page.content()).not.toContain(key);
+  expect((await page.content()).includes(key)).toBe(false); // this way a failure does not print it
 
   await expect.poll(() => chat(page, key)).toBe(200);
   await page.getByRole('button', { name: 'Revoke Nightly job' }).click();

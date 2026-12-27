@@ -80,5 +80,9 @@ Unit and integration tests live next to the code they cover.
 | 6 | Routing, retries, failover, circuit breakers | Done |
 | 7 | Observability, fault injection, load testing | Done |
 | 8 | Admin console, prompt registry, evaluation hooks | Not started |
-| 9 | Kubernetes, Helm, CI/CD, documentation, demo | Not started |
+| 9 | Kubernetes, Helm, CI/CD, documentation, demo | Done: chart (9a), updates (9b), release v0.1.0 (9c) |
 | 10 | Optional: MCP, semantic cache, advanced governance | Not started |
+
+## License
+
+Copyright 2026 ductai202. Licensed under the [Apache License 2.0](LICENSE).

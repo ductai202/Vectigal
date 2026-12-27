@@ -196,13 +196,11 @@ func TestCachedInputIsChargedAtItsOwnPrice(t *testing.T) {
 			if got.Cost != test.cost || got.InputTokens != 100 || got.CachedInputTokens != test.cached || got.CacheWriteTokens != test.written {
 				t.Errorf("result = %+v, want cost %d", got, test.cost)
 			}
-			dearest := int64(5)
-			if output := int64(16); strings.Contains(name, "price") {
-				dearest = 3
-				if reserved.Cost != 3*reserved.Attempt.InputTokens+15*reserved.Attempt.OutputTokens {
-					t.Errorf("reserved %+v", reserved)
-				}
-			} else if reserved.Cost != dearest*reserved.Attempt.InputTokens+output*reserved.Attempt.OutputTokens {
+			dearest, output := int64(5), int64(16)
+			if strings.Contains(name, "price") {
+				dearest, output = 3, 15
+			}
+			if reserved.Cost != dearest*reserved.Attempt.InputTokens+output*reserved.Attempt.OutputTokens {
 				t.Errorf("reserved %+v", reserved)
 			}
 		})

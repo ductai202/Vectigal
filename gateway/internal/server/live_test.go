@@ -294,10 +294,10 @@ func TestLiveErrors(t *testing.T) {
 	}
 	free("bad-request", l.step(t, "bad-request", refused(l, chatBody(false, "Hi", strings.Replace(weatherTool, `"string"`, `"no-such-type"`, 1)), 502, "provider_error")))
 	l.forgiving = true
-	real := l.server.credentials
+	original := l.server.credentials
 	l.server.credentials = func(string) (string, error) { return "not-a-real-key", nil }
 	free("bad-key", l.step(t, "bad-key", refused(l, hello, 502, "provider_error")))
-	l.server.credentials = real
+	l.server.credentials = original
 
 	missing := startLive(t, "no-such-model")
 	free("no-model", missing.step(t, "no-model", refused(missing, hello, 502, "provider_error")))

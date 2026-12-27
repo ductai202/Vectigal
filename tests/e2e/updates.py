@@ -10,7 +10,7 @@ import policy
 from cluster import connect, customer, everywhere, route
 from faults import Traffic, request
 from policy import ROOT, admin, call, put_limits, uncertain, wait
-from up import CLUSTER, NAMESPACE, install, kubectl, run
+from up import CLUSTER, CONSOLE, NAMESPACE, install, kubectl, run
 
 PORT, GATEWAYS, CONTROL = 30080, "deployment/tollgate-gateway", "deployment/tollgate-control-plane"
 SHORT = 'fake:{"text":"%s","chunk_runes":1,"chunk_delay_ms":50}' % ("x" * 60)  # 3 seconds
@@ -204,7 +204,7 @@ public sealed class OnlyForATest : Migration
     protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("ALTER TABLE tenants DROP COLUMN only_for_a_test");
 }
 """, encoding="utf-8")
-        run("docker", "build", "--quiet", "--tag", "tollgate-control-plane:next", copy)
+        run("docker", "build", "--quiet", "--tag", "tollgate-control-plane:next", CONSOLE, copy)
         run("kind", "load", "docker-image", "--name", CLUSTER, "tollgate-control-plane:next")
 
 

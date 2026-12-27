@@ -142,7 +142,22 @@ export class ProjectsPage {
     params: () => this.tenant(),
     loader: ({ params: tenant }) => this.api.get('/admin/v1/tenants/{tenant}/usage', { path: { tenant } }),
   });
-  protected readonly rows = computed(() => this.list.items().map((project) => ({ ...project, ...gate(project) })));
+  /** A closed tenant closes every project, whatever is left of the project's own budget. */
+  private readonly closed = computed(() => {
+    const usage = this.usage.hasValue() ? this.usage.value() : null;
+    const budget = usage?.monthly_budget_micro_usd;
+    return this.account.tenant.hasValue() && this.account.tenant.value().status === 'disabled'
+      ? 'paused'
+      : usage && (budget == null || usage.total.cost_micro_usd >= budget)
+        ? 'refusing'
+        : null;
+  });
+  protected readonly rows = computed(() =>
+    this.list.items().map((project) => {
+      const { percent, state } = gate(project);
+      return { ...project, percent, gate: this.closed() ?? state };
+    }),
+  );
 
   protected readonly creating = signal(false);
   protected readonly working = signal(false);
@@ -201,5 +216,5 @@ function gate(project: Schema['ProjectOverview']) {
   const percent = budget === null ? 0 : share(project.cost_micro_usd, budget);
   const state =
     project.status === 'disabled' ? 'paused' : percent >= 100 ? 'refusing' : percent >= NEARLY ? 'nearly' : 'open';
-  return { percent, gate: state };
+  return { percent, state };
 }

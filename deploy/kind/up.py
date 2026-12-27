@@ -14,6 +14,7 @@ CHARTS, DEVELOPMENT = ROOT / "deploy/helm", ROOT / "deploy/kind/values.yaml"
 CLUSTER, NAMESPACE = "tollgate", "tollgate"
 os.environ["KUBECONFIG"] = str(ROOT / "deploy/kind/.kubeconfig")
 IMAGES = {"tollgate-gateway": ("gateway", "gateway"), "tollgate-fake-provider": ("gateway", "fakeprovider"), "tollgate-control-plane": ("control-plane", None)}
+CONSOLE = f"--build-context=console={ROOT / 'console'}"  # the control plane serves it
 
 
 def run(*command, check=True, **more):
@@ -29,7 +30,7 @@ def build():
     """Each content gets its own tag. With one fixed tag, Kubernetes would not see that the code changed."""
     tags = {}
     for name, (folder, target) in IMAGES.items():
-        made = run("docker", "build", "--quiet", *(["--target", target] if target else []), ROOT / folder, stdout=subprocess.PIPE).stdout
+        made = run("docker", "build", "--quiet", *(["--target", target] if target else [CONSOLE]), ROOT / folder, stdout=subprocess.PIPE).stdout
         tags[name] = made.strip().removeprefix("sha256:")[:12]
         run("docker", "tag", made.strip(), f"{name}:{tags[name]}")
     run("kind", "load", "docker-image", "--name", CLUSTER, *(f"{name}:{tag}" for name, tag in tags.items()))

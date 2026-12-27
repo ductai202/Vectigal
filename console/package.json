@@ -18,8 +18,8 @@
     "@angular/core": "22.3.4",
     "@angular/platform-browser": "22.3.4",
     "@angular/router": "22.3.4",
-    "@fontsource-variable/overpass": "*",
-    "@fontsource-variable/overpass-mono": "*",
+    "@fontsource-variable/overpass": "6.0.1",
+    "@fontsource-variable/overpass-mono": "6.0.1",
     "rxjs": "7.8.2",
     "tslib": "2.8.1"
   },

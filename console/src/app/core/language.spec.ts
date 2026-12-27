@@ -24,6 +24,7 @@ describe('Language', () => {
     const language = inLanguage('vi');
     expect(language.money(2_098_720_000).replace(/\s/g, ' ')).toBe('2.098,72 US$');
     expect(language.date('2027-03-18T00:00:00Z')).toContain('2027');
+    expect(language.month('202612')).toBe('tháng 12');
   });
 
   it('shows dates in UTC, not in the time of the device', () => {

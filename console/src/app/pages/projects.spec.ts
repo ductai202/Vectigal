@@ -13,11 +13,11 @@ const project = (id: string, cost: number, budget: number | null, status = 'acti
   active_keys: 1,
 });
 
-async function open(items: object[], budget: number | null, next: string | null = null) {
+async function open(items: object[], budget: number | null, next: string | null = null, tenant = TENANT) {
   const screen = await Screen.open(ProjectsPage, { tenant: 'ten_1' });
   void TestBed.inject(Account).load();
   await screen.answer('/me', me('tenant_admin'));
-  await screen.answer('/tenants/ten_1', TENANT);
+  await screen.answer('/tenants/ten_1', tenant);
   await screen.answer(OVERVIEW, { items, next_cursor: next });
   await screen.answer('/usage', {
     month: '202612',
@@ -45,6 +45,17 @@ describe('ProjectsPage', () => {
     expect(rows[3]).toContain('No budget of its own');
     expect(rows[4]).toContain('Paused');
     expect(screen.text).not.toContain('has no monthly budget');
+  });
+
+  it.each([
+    ['has no budget', null, TENANT, 'Refusing requests'],
+    ['has used up its budget', 60, TENANT, 'Refusing requests'],
+    ['is paused', 1000, { ...TENANT, status: 'disabled' }, 'Paused'],
+  ])('shows no open gate when the tenant %s', async (_, budget, tenant, text) => {
+    await open([project('a', 0, null)], budget, null, tenant);
+    const row = document.querySelector('.gate-row:not(.head)')!.textContent;
+    expect(row).toContain(text);
+    expect(row).not.toContain('Open');
   });
 
   it('explains why a tenant without a budget cannot call a model', async () => {

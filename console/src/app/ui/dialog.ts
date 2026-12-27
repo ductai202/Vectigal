@@ -2,7 +2,7 @@ import { afterNextRender, Component, ElementRef, inject, input, OnDestroy, outpu
 
 let count = 0;
 
-/** The dialog of the browser. It keeps the focus inside, and gives it back to the button that opened it. */
+/** The dialog of the browser. The focus stays inside, and goes back to the button that opened it. */
 @Component({
   selector: 'app-dialog',
   template: `
@@ -20,12 +20,15 @@ export class Dialog implements OnDestroy {
 
   protected readonly id = `dialog-${++count}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private before: Element | null = null;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     afterNextRender(() => {
+      this.before = document.activeElement;
       this.dialog().nativeElement.showModal();
-      this.host.nativeElement.querySelector<HTMLElement>('input, textarea, select, h1')?.focus();
+      const { nativeElement: host } = this.host;
+      (host.querySelector<HTMLElement>('input, textarea, select') ?? host.querySelector('h1'))?.focus();
     });
   }
 
@@ -38,5 +41,9 @@ export class Dialog implements OnDestroy {
 
   ngOnDestroy() {
     this.dialog().nativeElement.close();
+    // The browser would do this too, but Angular has taken the dialog out of the page by now.
+    if (this.before instanceof HTMLElement && this.before.isConnected) {
+      this.before.focus();
+    }
   }
 }

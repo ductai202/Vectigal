@@ -280,6 +280,7 @@ nav a[aria-current] {
 }
 .mono {
   font-family: var(--mono);
+  font-variant-ligatures: none; /* an ID must show each letter */
   font-size: var(--text-s);
   overflow-wrap: anywhere;
 }

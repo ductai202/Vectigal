@@ -45,3 +45,8 @@ deploy/kind/.kubeconfig
 
 # Written by deploy/compose/up.py
 deploy/compose/.admin-token
+deploy/compose/.console-password
+
+# Playwright
+/tests/console/results/
+/tests/console/.system.json

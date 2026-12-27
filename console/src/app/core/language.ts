@@ -41,7 +41,10 @@ export class Language {
 
   /** From a budget month, for example 202612. */
   month(month: string): string {
-    return this.format(`${month.slice(0, 4)}-${month.slice(4)}-01T00:00:00Z`, { month: 'long' });
+    return this.format(`${month.slice(0, 4)}-${month.slice(4)}-01T00:00:00Z`, { month: 'long' }).replace(
+      'Tháng',
+      'tháng',
+    );
   }
 
   problem(error: unknown): string {

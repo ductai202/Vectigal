@@ -2,7 +2,7 @@
 
 - Status: Proposed. No code before the developer approves it
 - Date: 2026-12-27
-- Decided by the developer on 2026-12-27: all four parts, the gateway builds the messages, the design lives in this repository, Dex for development, Playwright runs only on the developer's machine, English and Vietnamese, and a light, dark, and automatic look
+- Decided by the developer on 2026-12-27: all four parts, the gateway builds the messages, the design lives in this repository, Dex for development, Playwright on the developer's machine and in CI, English and Vietnamese, and a light, dark, and automatic look
 
 Related: [Plan](../plans/phase-8.md) · [Screens](../design/console/README.md) · [ADR-0024](../adr/0024-console-sign-in.md) · [ADR-0025](../adr/0025-prompt-registry.md) · [ADR-0026](../adr/0026-evaluation.md)
 
@@ -245,13 +245,13 @@ The table `evaluations` holds tenant, project, name and hash of the test set, mo
 | Angular CDK, own styles from the [tokens](../design/console/tokens.css) | Keyboard and screen-reader behavior are hard to write, looks are not | Angular Material: complete, but it looks like Angular Material |
 | Own typed lists of texts, and `Intl` for dates and numbers | Two languages, changed while the page is open | Angular's own translation: one build for each language, and changing it loads the page again. A library: one more dependency for one small service |
 | Types generated from `admin.v1.json` | A changed API breaks the build | Types by hand |
-| Component tests in CI, **Playwright only on this machine** | The developer's decision | Playwright in CI: finds a broken flow in every pull request |
-| Playwright with the installed Chrome | No browser to download | Its own three browsers |
+| Component tests, and Playwright **on this machine and in CI** | A broken flow in the browser stops a pull request | Only on this machine: CI would not notice |
+| Playwright with the installed Chrome, here and on the CI machine | No browser to download | Its own three browsers |
 | Evaluation tool in Go | One file without a runtime, and the schema library is already in use | .NET: needs a new package for schemas |
 
 Node.js 24 comes in the build image. For Playwright, a second copy goes to `F:\Tools\tollgate`, because the installed 23.9 is too old for Angular 22.
 
-**What the Playwright decision means:** CI cannot notice that a flow in the browser is broken. So the command is part of the review guide, each part's evidence has the output of a run, and what can be tested without a browser is tested in CI: sessions, cookies, the header, and components.
+In CI, Playwright is a job of its own, so it runs beside the other tests. It uses only the fake provider and test accounts of Dex. When a test fails, its screenshots and trace are kept for 7 days.
 
 ## Playwright runs
 

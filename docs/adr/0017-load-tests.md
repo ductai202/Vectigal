@@ -40,7 +40,7 @@ A laptop has other programs and gets warm. We accept less exact numbers, repeat 
 
 ## Implementation
 
-- [`run.py`](../../tests/load/run.py) starts the whole system, runs eleven tests, and writes each run to [`docs/benchmarks/data`](../benchmarks/data) with the commit, the machine, and the CPU and memory of every container.
+- [`run.py`](../../tests/load/run.py) starts the whole system, runs twelve tests, and writes each run to [`docs/benchmarks/data`](../benchmarks/data) with the commit, the machine, and the CPU and memory of every container.
 - [`chat.js`](../../tests/load/chat.js) is the only k6 script. It starts requests at a fixed rate, and counts each kind of error by itself.
 - [`load.yaml`](../../deploy/compose/load.yaml) gives each part its own CPUs.
 - [`slow.py`](../../tests/load/slow.py) reads slowly. It runs in a container, because Docker Desktop reads ahead for a client on Windows.

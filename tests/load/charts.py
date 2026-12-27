@@ -51,6 +51,6 @@ chart("limit", "Slowest 1% of answers, with more and more load", "One gateway wi
 chart("proxies", "CPU time of two equally small proxies", "Three runs each. 100% is one CPU, and each proxy has two",
       "CPU, %", [("Go, net/http", BLUE, [cpu(r, "proxy-go") for r in proxies if r["proxy"] == "go"]), ("ASP.NET Core", ORANGE, [cpu(r, "proxy-dotnet") for r in proxies if r["proxy"] == "aspnetcore"])],
       [0, 25, 50, 75, 100, 125, 150])
-chart("several-gateways", "Slowest 1% of answers with 1, 2, and 3 gateways", "Each gateway has 1 CPU. With 3, k6 uses one whole CPU, and is a limit too",
+chart("several-gateways", "Slowest 1% of answers with 1, 2, and 3 gateways", "Each gateway has 1 CPU, and three runs each. With 3 gateways, the one CPU of Redis is almost full",
       "p99, ms", [(f"{n} gateway{'s' * (n > 1)}", colour, [p99(r) for r in several if r["gateways"] == n and "steps" in r]) for n, colour in ((1, BLUE), (2, ORANGE), (3, AQUA))],
       [1, 10, 100, 1000], log=True)

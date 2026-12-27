@@ -30,12 +30,12 @@ python tests/load/run.py --quick overhead outage
 
 - Why does k6 start requests at a fixed rate, and does not wait for answers?
 - The gateway says 1.0 ms at p99, and k6 finds 1.5 ms or more. Why are both right?
-- Three gateways were not faster than two. Why is that no result about the gateway?
+- Three gateways were not faster than two. Which part is the first suspect, and what would prove it?
 - Which clients does the 30-second rule for slow readers hit?
 
 ## For you to decide
 
-**The first moment of an outage.** When a provider fails with 100 requests running, 10 of them reach the healthy provider, and 90 get an error. The [proposal](../benchmarks/README.md#outage-in-the-middle-of-100-requests) lets a healthy deployment accept more. The price is a larger wave on a small second provider.
+**The first moment of an outage.** When a provider fails with 100 requests running, 10 of them reach the healthy provider, and about 90 get an error. The [proposal](../benchmarks/README.md#outage-in-the-middle-of-100-requests) lets a healthy deployment accept more. The price is a larger wave on a small second provider.
 
 The two questions of [Phase 7b](phase-7b-review.md#for-you-to-decide) are still open.
 

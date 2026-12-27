@@ -10,7 +10,7 @@ These are local runs with the scripted fake provider. The measured numbers are i
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Eleven load tests, on a machine with no other work | `python tests/load/run.py` | Ran. Each result has its raw data |
+| Twelve load tests, each started only when the machine was quiet | `python tests/load/run.py <test>`, one test at a time | Ran. Each result has its raw data. [Eight were measured twice](../benchmarks/README.md#two-rounds) |
 | Gateway tests, Windows, with a real Redis | `go test ./...`, 158 of them in `internal/server` | Pass |
 | Gateway tests, Linux container, with the race detector | `go test -race ./...` | Pass |
 | Go lint | `golangci-lint run`, v2.16.0 | 0 issues |
@@ -34,7 +34,9 @@ CI also runs the full list of gateway breakages. It does not run the load tests.
 - **The first test of slow clients measured nothing.** Docker Desktop read the answers for the clients on Windows, so the gateway never met a slow one. They now run in a container.
 - **A client that reads 200 bytes/s is ended after 30 seconds,** although it does read. The report explains why.
 - **In the first moment of an outage, a free healthy provider gets only 10 requests.** This follows the approved rule. A change is only proposed.
-- Two mistakes in the scripts stopped the first run of two tests. They were measured again.
+- **The independent review found wrong numbers in the first report.** The calls to a failing provider also counted calls of the test before it, most tests had run only once, and Redis was not named as a suspect for three gateways. The tests were changed, and eight were measured again.
+- The breakage test for profiles matched two places in the code. CI refused it as invalid, so its first "caught" did not count. It now matches one place, and is caught.
+- Mistakes in the scripts stopped three tests. They were measured again.
 
 ## Limits of this evidence
 

@@ -1,0 +1,109 @@
+{
+ "test": "profile",
+ "started": "2026-12-27T00:56:11Z",
+ "commit": "e729fa935a7357436f0006623e194e2f30d644c4",
+ "changed_files": 0,
+ "machine": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+ "docker": "8 CPUs, 8216666112 bytes, 24.0.6, 5.15.167.4-microsoft-standard-WSL2",
+ "other_containers": [],
+ "runs": [
+  {
+   "run": 1,
+   "settings": {
+    "TARGETS": "http://gateway:8080",
+    "MODEL": "chat",
+    "SECONDS": 40,
+    "MODE": "rate",
+    "RATE": 1000
+   },
+   "ok_ms": {
+    "p(95)": 1.90575625,
+    "p(99)": 5.1194777000000435,
+    "p(99.9)": 19.483716626000348,
+    "max": 72.288763,
+    "count": 40000,
+    "min": 0.593999,
+    "med": 0.932795,
+    "p(90)": 1.4395341
+   },
+   "first_byte_ms": {
+    "min": 0.55416,
+    "med": 0.8536135,
+    "p(90)": 1.3422981999999999,
+    "p(95)": 1.785206499999995,
+    "p(99)": 4.878310490000016,
+    "p(99.9)": 19.01611933600004,
+    "max": 72.184577,
+    "count": 40000
+   },
+   "results": {
+    "ok": 40000
+   },
+   "started_per_s": 999.9681082171182,
+   "dropped": 0,
+   "most_clients": 200,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 21.5,
+     "cpu_most": 81.37,
+     "memory_most_mib": 130.6
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 75.2,
+     "cpu_most": 94.46,
+     "memory_most_mib": 36.0
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 0.95,
+     "memory_most_mib": 222.6
+    },
+    "jaeger": {
+     "cpu_mean": 0.4,
+     "cpu_most": 1.56,
+     "memory_most_mib": 50.7
+    },
+    "postgres": {
+     "cpu_mean": 10.2,
+     "cpu_most": 18.62,
+     "memory_most_mib": 180.0
+    },
+    "prometheus": {
+     "cpu_mean": 0.2,
+     "cpu_most": 0.49,
+     "memory_most_mib": 39.4
+    },
+    "provider": {
+     "cpu_mean": 20.3,
+     "cpu_most": 26.54,
+     "memory_most_mib": 8.1
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.1,
+     "cpu_most": 1.5,
+     "memory_most_mib": 13.5
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.7
+    },
+    "redis": {
+     "cpu_mean": 27.2,
+     "cpu_most": 35.72,
+     "memory_most_mib": 16.1
+    },
+    "tollgate-k6": {
+     "cpu_mean": 38.0,
+     "cpu_most": 50.59,
+     "memory_most_mib": 91.5
+    }
+   }
+  }
+ ]
+}

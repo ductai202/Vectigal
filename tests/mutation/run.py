@@ -68,7 +68,7 @@ MUTATIONS = {
     "error-is-free": ("INV-08", CHAT, "at.unexecuted = at.unexecuted || said.Free", "at.unexecuted = true"),
     "charge-free-error": ("ledger", CHAT, "at.unexecuted = at.unexecuted || said.Free", "_ = said.Free"),
     "wait-for-late-answer": ("availability", CHAT, "if limit := at.deployment.AnswerTimeout(); limit > 0 {", "if limit := at.deployment.AnswerTimeout(); limit > 0 && false {"),
-    "reserve-input-price": ("INV-12", POLICY, "max(p.InputMicroUSDPerMTok, cached, written)", "max(p.InputMicroUSDPerMTok, cached)"),
+    "reserve-input-price": ("INV-12", POLICY, "max(p.InputMicroUSDPerMTok, cached, written)", "max(p.InputMicroUSDPerMTok, cached, 0*written)"),
     "trust-impossible-counts": ("INV-08", POLICY, "if !t.Possible() {", "if false {"),
     "send-unknown-counts": ("update", RESERVE, "price := at.deployment.Price; price.HasCache()", "price := at.deployment.Price; price.HasCache() || true"),
     "retry-same-credential": ("availability", ATTEMPTS, "if failed.again != anywhere ||", "if"),

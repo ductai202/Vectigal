@@ -15,7 +15,7 @@ The gateway promises that the ledger shows what was spent. In four places this i
 
 ## What the providers say
 
-Read on 2026-12-27. Nothing here was tried with a real account. That is part 10b.
+Read on 2026-12-27. Part 10b then tried it with real accounts: both providers reported cached and written tokens as described. What a failed call costs could not be tried.
 
 | Fact | Source |
 | --- | --- |

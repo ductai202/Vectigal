@@ -2,7 +2,7 @@
 
 From an empty system to a key that calls a model, stays within its budget, and is revoked in the end. It takes about 15 minutes and costs nothing, because a fake provider answers.
 
-There is no admin console yet, so an administrator uses the Admin API. You need Docker, Python, and a shell. On Windows, use Git Bash. Run all commands from the repository root, in the same terminal.
+There is no admin console yet, so an administrator uses the Admin API. You need Docker, Python, and a shell. On Windows, use Git Bash. In a [GitHub Codespace](https://codespaces.new/ductai202/tollgate-ai) all of this is there, and step 1 has already run. Run all commands from the repository root, in the same terminal.
 
 | Who | Does what | Steps |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ This deletes all data of this guide.
    Update all gateways and control planes before you use the two cache prices or `answer_timeout_seconds`. Version 0.1.0 refuses them ([order](../architecture/correct-costs.md#updating-from-v010)).
 4. **Check it** with `GET /policy` on the internal port of the gateway. It lists each model that this gateway cannot call, and why.
 
-The adapters for OpenAI and Anthropic were [never run against the real APIs](../../README.md#known-limitations). Start with a small budget.
+The adapters were tried with [a few real models](../evidence/phase-10.md#10b-real-providers). Set a hard spending limit at the provider too, and start with a small budget. Some OpenAI models refuse tools unless the request says `"reasoning_effort": "none"`, so declare the capability `reasoning_effort` for them.
 
 ## Next
 

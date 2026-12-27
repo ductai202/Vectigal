@@ -69,9 +69,11 @@ To stop it: `docker compose -f deploy/compose/compose.yaml down`.
 
 | To see more | Command | Guide |
 | --- | --- | --- |
+| The whole system in your browser, with nothing to install | [Open a Codespace](https://codespaces.new/ductai202/tollgate-ai) with 4 cores. It uses the free hours of your GitHub account | [First steps](docs/guides/using-tollgate.md) |
 | Failures on purpose | A message that starts with `fake:` | [Gateway](gateway/README.md#trigger-failures) |
 | The whole system with a dashboard and traces | `python tests/e2e/telemetry.py --keep` | [Telemetry](deploy/README.md#telemetry) |
-| Three gateways in Kubernetes, and a demo in eight steps | `python deploy/kind/up.py`, then `python deploy/kind/demo.py` | [Kubernetes on your machine](deploy/README.md#kubernetes-on-your-machine) |
+| Three gateways in Kubernetes, as a video | [Watch 4 minutes](docs/demo.mp4), without sound | |
+| The same on your machine | `python deploy/kind/up.py`, then `python deploy/kind/demo.py` | [Kubernetes on your machine](deploy/README.md#kubernetes-on-your-machine) |
 | The published, signed chart in your own cluster | `helm install` | [Kubernetes in a company](deploy/README.md#kubernetes-in-a-company) |
 
 ## How to use it
@@ -132,7 +134,8 @@ All 23 decisions, with their advantages and trade-offs, are in the [ADRs](docs/a
 
 ## Known limitations
 
-- **No call to the real OpenAI or Anthropic API was ever made.** The adapters are tested with answers written by hand from the documentation, and with one free model through OpenRouter.
+- **Only one or two models of each provider were tried for real:** `gpt-6-luna` and `gpt-6.2-sol`, `claude-haiku-5-5` and `claude-opus-5-6`, on one day ([evidence](docs/evidence/phase-10.md#10b-real-providers)). Their answers are now test data, but nothing checks regularly if the providers change them.
+- **Nothing is cached at Anthropic,** because that needs a mark in the request which the gateway does not send yet.
 - **Everything was measured on one laptop.** It is not known if three gateways do more than two.
 - **OpenAI requests with `temperature` or `top_p` cannot continue at Anthropic,** because the gateway refuses a field that a provider does not support instead of dropping it.
 - **A cost can be wrong in two ways.** An estimate can be too low, so a budget can be passed by that error. And cached input is charged correctly only if its price is in the routing document. Higher prices for very long inputs are not known to the ledger.
@@ -155,6 +158,7 @@ The design documents list more: [limits and ledger](docs/architecture/limits-and
 | Call the gateway | [API contract](docs/architecture/api-contract.md), [OpenAPI](contracts/openapi/gateway.v1.yaml) |
 | Install and operate it | [Deployment](deploy/README.md), [runbooks](docs/runbooks/README.md), [incident reports](docs/incidents/README.md) |
 | Judge if it is safe and correct | [Threat model](docs/security/threat-model.md), [invariants](docs/architecture/invariants-and-failures.md), [the test of each failure](docs/architecture/failure-tests.md) |
+| Read about its hardest problem | [What does an LLM call cost if nobody knows whether it ran?](docs/articles/unknown-cost.md) |
 | Learn Go, coming from C# | [Reading the gateway code as a C# developer](docs/guides/go-for-csharp-developers.md) |
 
 <details>
@@ -171,6 +175,7 @@ The evidence says what was run, with which result, and what it does not show.
 | 6 | [Routing and resilience](docs/architecture/routing-and-resilience.md) | [6a](docs/guides/review/phase-6a.md), [6b](docs/guides/review/phase-6b.md), [6c](docs/guides/review/phase-6c.md) | [6a](docs/evidence/phase-6.md#phase-6a), [6b](docs/evidence/phase-6.md#phase-6b), [6c](docs/evidence/phase-6.md#phase-6c) |
 | 7 | [Observability and load](docs/architecture/observability-and-load.md) | [7a](docs/guides/review/phase-7a.md), [7b](docs/guides/review/phase-7b.md), [7c](docs/guides/review/phase-7c.md) | [7a](docs/evidence/phase-7.md#phase-7a), [7b](docs/evidence/phase-7.md#phase-7b), [7c](docs/evidence/phase-7.md#phase-7c) |
 | 9 | [Kubernetes](docs/architecture/kubernetes.md) | [9a](docs/guides/review/phase-9a.md), [9b](docs/guides/review/phase-9b.md), [9c](docs/guides/review/phase-9c.md) | [9a](docs/evidence/phase-9.md#phase-9a), [9b](docs/evidence/phase-9.md#phase-9b), [9c](docs/evidence/phase-9.md#phase-9c) |
+| 10 | [Correct costs](docs/architecture/correct-costs.md) | [10](docs/guides/review/phase-10.md) | [10](docs/evidence/phase-10.md) |
 | 8 | [Plan](docs/plans/phase-8.md), [mockups](docs/design/console/README.md) | | Not started |
 
 </details>
@@ -181,14 +186,14 @@ The evidence says what was run, with which result, and what it does not show.
 | --- | --- | --- |
 | 1 | Requirements, architecture, threat model | Done |
 | 2 | First gateway with a fake provider | Done |
-| 3 | OpenAI and Anthropic adapters, streaming | Merged. The test against the real APIs is open |
+| 3 | OpenAI and Anthropic adapters, streaming | Done |
 | 4 | Control plane, tenants, and keys | Done |
 | 5 | Limits, budgets, and ledger | Done |
 | 6 | Routing, retries, fallback, and circuits | Done |
 | 7 | Telemetry, fault tests, and load tests | Done |
 | 9 | Kubernetes, signed releases, and a demo | Done, released as [v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0) |
 | 8 | Admin console, prompt registry, and evaluation | Next |
-| 10 | Correct costs, real providers, a public presentation, and perhaps MCP | [Proposed](docs/plans/phase-10.md) |
+| 10 | Correct costs, tests with real providers, article and demo | Done, not released yet |
 
 Phase 9 came before Phase 8 [on purpose](docs/ROADMAP.md#changes-proposed-to-the-original-plan). What is still open in each phase is in the [progress table](docs/ROADMAP.md#progress).
 

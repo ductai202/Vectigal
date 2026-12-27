@@ -56,7 +56,8 @@ def main():
     step("6. A gateway is killed", "No warning. Its own streams break, and a client can see that. Some new requests are refused until it is back. The others go on.")
     with streams(key) as traffic:
         time.sleep(3)
-        subprocess.run(["docker", "exec", f"{CLUSTER}-control-plane", "pkill", "-KILL", "-o", "-x", "gateway"], check=True)
+        # The newest one. The oldest can be a gateway of step 5 that is still ending, and has no streams any more.
+        subprocess.run(["docker", "exec", f"{CLUSTER}-control-plane", "pkill", "-KILL", "-n", "-x", "gateway"], check=True)
         time.sleep(5)
     print("   streams:", dict(traffic.count()))
 

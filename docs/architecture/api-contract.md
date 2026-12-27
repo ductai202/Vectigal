@@ -112,14 +112,25 @@ The gateway always requests usage from the provider for accounting, and forwards
 | Streaming usage | Final chunk, only if requested. May be missing if interrupted | Cumulative counts in `message_delta` | Last cumulative value is used, never a sum |
 | Mid-stream errors | Error object | `error` event after a 200 | Mapped to `stream_interrupted` |
 | Overload | 429 `slow_down`, 503 `server_is_overloaded` | 429 or 529 | Mapped to one retryable class |
-| Account spend limit | 429 with a code such as `credit_balance_exhausted`, or type `insufficient_quota` | 429 with `error_code: enforced_spend_limit_reached`, or a plain 400 that cannot be told apart from a bad request | 503 with `x-should-retry: false`. The circuit of the deployment opens at once. A plain 400 is handled as a bad request |
+| Account spend limit | 429 with a code such as `credit_balance_exhausted`, or type `insufficient_quota` | 429 with `error_code: enforced_spend_limit_reached`, or a plain 400 whose message begins with "You have reached your specified" or "Your credit balance is too low" | 503 with `x-should-retry: false`. The circuit of the deployment opens at once, and a fallback can answer. If Anthropic changes these messages, the 400 counts as a bad request again |
 | Sampling parameters | Model-dependent | `temperature` and `top_p` refused by every model from API version `2026-10-21` | Capability per deployment. Policy refuses to declare them for Anthropic |
 | Forced tool choice | Supported | Rejected by several current models | Capability per deployment |
 | Stop reasons | `finish_reason` | `stop_reason` | `end_turn` and `stop_sequence` to `stop`, `max_tokens` and `model_context_window_exceeded` to `length`, `tool_use` to `tool_calls`, `refusal` to `content_filter`. Anything else is an error |
 | Late system messages | Anywhere | Only between a user turn and the answer | Refused elsewhere for Anthropic |
 | Conversation ending with an assistant message | Sent as is | Would continue that text, or refuse | Refused for Anthropic |
 | JSON schema output | Strict only if asked | Always enforced | For Anthropic, `strict: false` is refused. If `strict` is absent, the schema is enforced, and the provider may refuse a schema that uses unsupported keywords |
+| Tools with reasoning | Some models refuse tools on this endpoint unless `reasoning_effort` is `none` | Allowed | The provider's 400 is passed on as `provider_error`. The log names it |
+| Prompt cache | Automatic | Only if the request marks what to keep | The gateway sends no such mark, so **nothing is cached at Anthropic** |
 | JSON mode | `json_object` | No equivalent for `json_object` | Policy refuses to declare it for Anthropic |
+
+### Seen in real answers
+
+On 2026-12-27, `gpt-6-luna` and `claude-haiku-5-5` answered through the gateway, and the [recordings](../../gateway/internal/server/testdata/README.md#recorded-answers) are now test data. The fixtures that were written by hand before were right in everything that the gateway reads. These things were new:
+
+- **Anthropic reports a used-up workspace limit as a plain 400.** Before, clients got "the provider refused the request", and no fallback started. This is corrected.
+- **Anthropic adds instructions of its own when a request has tools.** One small tool counted as 361 tokens, and the gateway had estimated 152.
+- Both send fields that are not in the examples of their documentation, such as `diagnostics`, `container`, and `caller` at Anthropic. They are ignored.
+- OpenAI answers a refused key with the type `invalid_request_error`. Only the code `invalid_api_key` and the status 401 say what is wrong.
 
 ### Tool calls
 

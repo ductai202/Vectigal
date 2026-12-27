@@ -8,6 +8,7 @@ Unit and integration tests live next to the code they cover, as is usual in Go a
 | Unit and integration, control plane | `control-plane/tests/ControlPlane.Tests` | C# (xUnit) | `dotnet test` in `control-plane/` |
 | Contract between both services | The tests above, which read the same files in `contracts/` | Go, C# | As above |
 | Whole system (end to end) | `tests/e2e` | Python, shell | `python tests/e2e/policy.py`, `python tests/e2e/telemetry.py`, `sh tests/e2e/smoke.sh` |
+| Update from the last release, and the way back | `tests/e2e/upgrade.py` | Python | `python tests/e2e/upgrade.py` |
 | Faults while requests run | `tests/e2e/faults.py` | Python | `python tests/e2e/faults.py` |
 | Recorded incidents, 12 to 30 minutes each | `tests/e2e/incidents.py` | Python | `python tests/e2e/incidents.py provider`, `redis`, or `control-plane` |
 | Helm chart, without a cluster | `tests/helm` | Python | `python tests/helm/chart.py` |

@@ -67,7 +67,7 @@ Both services use OpenTelemetry and send their data over OTLP. Prometheus receiv
 
 The gateway already traces a request and each provider call. New are spans for routing, admission, and settlement, and one for the entry in the ledger.
 
-The ledger is written later, by another service. So the attempt gets an optional field `trace_parent`, which travels through Redis inside the usage event. It holds only the standard trace ID, span ID, and sampling flag.
+The ledger is written later, by another service. So the attempt gets an optional field `trace_parent`, which travels through Redis inside the usage event. It holds only the standard trace ID, span ID, and sampling flag. Since Phase 8b the ledger stores the trace ID of a kept trace, so that a person can find it from a request.
 
 By default a deployment keeps 10% of the traces, chosen by trace ID, set with the standard variables of OpenTelemetry. Every request keeps its log line with route, attempts, and outcome, so an error without a trace can still be explained.
 

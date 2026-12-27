@@ -1,6 +1,6 @@
 # Phase 8 Evidence
 
-Each part is tested and recorded on its own. So far: [8a](#phase-8a).
+Each part is tested and recorded on its own. So far: [8a](#phase-8a) and [8b](#phase-8b).
 
 ## Phase 8a
 
@@ -52,4 +52,47 @@ The model provider is the scripted fake, and Dex is the identity provider. No re
 - Only Chrome. Safari refuses secure cookies on `http://localhost`, so there it needs HTTPS also for a trial.
 - axe finds only a part of all accessibility problems. No person with a screen reader has tried it.
 - Signing out ends the session here, and not at the identity provider.
+- The Vietnamese texts were not checked by a second person.
+
+## Phase 8b
+
+- Date: 2026-12-27
+- Code: the commit that adds this section
+- Environment: the same laptop and versions as in [8a](#phase-8a)
+
+The model provider is the scripted fake, and Dex is the identity provider.
+
+### Results
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Control-plane tests, with real PostgreSQL and Redis | `dotnet test` in `control-plane/`, in two disjoint parts (`--filter-not-class` and `--filter-class` for `BudgetCounterTests`, `UsageTests`, `TelemetryTests`) | 475 of 475 pass (423 + 52) |
+| Control-plane formatting | `dotnet format --no-restore --verify-no-changes --exclude src/ControlPlane/Data/Migrations` in `control-plane/` | 0 issues |
+| Functions and components of the console | `npx prettier --check . && npx ng build && npx ng test --watch=false` in `console/` | 108 of 108 pass |
+| The whole system, used in Chrome | `python -u tests/console/run.py` | 16 of 16 pass (15.4 minutes on the local laptop), no secret in any service log |
+
+### Acceptance criteria
+
+| Criterion of 8b | Where |
+| --- | --- |
+| Two browsers edit one limit, and the second sees the conflict | [`console.spec.ts`](../../tests/console/console.spec.ts) (`two people change the same limits, and the second one decides`) and [`limits.spec.ts`](../../console/src/app/pages/limits.spec.ts) |
+| Routing is published and rolled back, and `chat` still works afterwards | [`console.spec.ts`](../../tests/console/console.spec.ts) (`the platform publishes the routing, and rolls it back`) and [`routing.spec.ts`](../../console/src/app/pages/routing.spec.ts) |
+| Viewer sees no button the server refuses; members and audit log; request lookup; new tenant to limits | [`console.spec.ts`](../../tests/console/console.spec.ts), 16 browser tests against the real stack |
+| Every screen can be read in light and dark looks, English and Vietnamese, at 1280 and 360 pixels, with axe WCAG 2.2 AA and zero horizontal overflow | [`console.spec.ts`](../../tests/console/console.spec.ts) (`every screen can be read...`, 23 screens × 2 languages × 2 looks × 2 widths) |
+
+| Rule | What was seen |
+| --- | --- |
+| INV-01, no access to another tenant | The new endpoint is in the access table. A request of another tenant and an unknown one get the same `404` body (verified in [`UsageReportTests.cs`](../../control-plane/tests/ControlPlane.Tests/UsageReportTests.cs)) |
+| The lookup shows the real cost | A corrected attempt has its corrected cost, a held one says that it is uncertain, and an unsampled or broken `trace_parent` keeps `trace_id` null |
+| No silent overwrite on `412` | Two browsers on limits, plus component tests for `EditProject`, `EditKey`, `TenantForm`, `MembersPage`, `DraftPage`, and `LimitsPage`, show both versions and never resend by themselves |
+| No stale cross-tenant mutation | Route changes while requests are in flight ignore late replies and close open dialogs |
+
+![The limits screen with the budget gate](images/phase-8b-limits.png)
+
+![The usage of one month](images/phase-8b-usage.png)
+
+### Limits of this evidence
+
+- Only Chrome. Safari refuses secure cookies on `http://localhost`, so there it needs HTTPS also for a trial.
+- axe finds only a part of all accessibility problems. No person with a screen reader has tried it.
 - The Vietnamese texts were not checked by a second person.

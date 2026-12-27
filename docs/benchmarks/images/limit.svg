@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 440" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Slowest 1% of answers, with more and more load">
+<rect width="780" height="440" fill="#ffffff"/>
+<text x="70" y="26" fill="#191919" font-size="17" font-weight="600">Slowest 1% of answers, with more and more load</text>
+<text x="70" y="46" fill="#666666" font-size="12" >One gateway with 2 CPUs. Each line is one run and ends where the target could not follow</text>
+<path d="M70 376.0H710" stroke="#e7e7e7"/>
+<text x="62" y="380.0" fill="#666666" font-size="12" text-anchor="end">1</text>
+<path d="M70 276.0H710" stroke="#e7e7e7"/>
+<text x="62" y="280.0" fill="#666666" font-size="12" text-anchor="end">10</text>
+<path d="M70 176.0H710" stroke="#e7e7e7"/>
+<text x="62" y="180.0" fill="#666666" font-size="12" text-anchor="end">100</text>
+<path d="M70 76.0H710" stroke="#e7e7e7"/>
+<text x="62" y="80.0" fill="#666666" font-size="12" text-anchor="end">1000</text>
+<text x="70.0" y="396" fill="#666666" font-size="12" text-anchor="middle">0</text>
+<text x="198.0" y="396" fill="#666666" font-size="12" text-anchor="middle">1,000</text>
+<text x="326.0" y="396" fill="#666666" font-size="12" text-anchor="middle">2,000</text>
+<text x="454.0" y="396" fill="#666666" font-size="12" text-anchor="middle">3,000</text>
+<text x="582.0" y="396" fill="#666666" font-size="12" text-anchor="middle">4,000</text>
+<text x="710.0" y="396" fill="#666666" font-size="12" text-anchor="middle">5,000</text>
+<text x="390.0" y="418" fill="#666666" font-size="12" text-anchor="middle">Requests per second</text>
+<text x="20" y="66" fill="#666666" font-size="12" >p99, ms</text>
+<polyline fill="none" stroke="#8a8a8a" stroke-width="2" stroke-opacity="0.8" stroke-linejoin="round" points="198.0,288.1 262.0,307.3 326.0,291.1 390.0,218.3 454.0,215.0 582.0,190.0 710.0,151.8"/>
+<circle cx="198.0" cy="288.1" r="4" fill="#8a8a8a" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="262.0" cy="307.3" r="4" fill="#8a8a8a" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="326.0" cy="291.1" r="4" fill="#8a8a8a" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="390.0" cy="218.3" r="4" fill="#8a8a8a" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="454.0" cy="215.0" r="4" fill="#8a8a8a" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="582.0" cy="190.0" r="4" fill="#8a8a8a" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="710.0" cy="151.8" r="4" fill="#8a8a8a" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="75" cy="432" r="5" fill="#8a8a8a"/>
+<text x="86" y="436" fill="#191919" font-size="12" >Provider alone</text>
+<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.8" stroke-linejoin="round" points="134.0,262.4 198.0,278.0 262.0,274.6 326.0,163.7 390.0,158.5 454.0,161.9 582.0,109.1"/>
+<circle cx="134.0" cy="262.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="198.0" cy="278.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="262.0" cy="274.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="326.0" cy="163.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="390.0" cy="158.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="454.0" cy="161.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="582.0" cy="109.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.8" stroke-linejoin="round" points="134.0,328.4 198.0,208.0 262.0,228.5 326.0,137.2 390.0,121.9 454.0,114.4"/>
+<circle cx="134.0" cy="328.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="198.0" cy="208.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="262.0" cy="228.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="326.0" cy="137.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="390.0" cy="121.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="454.0" cy="114.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-opacity="0.8" stroke-linejoin="round" points="134.0,314.1 198.0,264.8 262.0,187.1 326.0,210.5 390.0,161.8 454.0,109.9"/>
+<circle cx="134.0" cy="314.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="198.0" cy="264.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="262.0" cy="187.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="326.0" cy="210.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="390.0" cy="161.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="454.0" cy="109.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="305" cy="432" r="5" fill="#257de0"/>
+<text x="316" y="436" fill="#191919" font-size="12" >Through the gateway</text>
+</svg>

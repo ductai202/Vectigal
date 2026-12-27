@@ -1,0 +1,2231 @@
+{
+ "test": "slow_clients",
+ "started": "2026-12-27T00:22:11Z",
+ "commit": "9857a966d6332b053f8f088931d013dd97221487",
+ "changed_files": 0,
+ "machine": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+ "docker": "8 CPUs, 8216666112 bytes, 24.0.6, 5.15.167.4-microsoft-standard-WSL2",
+ "other_containers": [],
+ "runs": [
+  {
+   "run": 1,
+   "clients": 100,
+   "bytes_per_second": 200,
+   "still_reading": 100,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 6.4,
+     "cpu_most": 80.61,
+     "memory_most_mib": 110.7
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.93,
+     "memory_most_mib": 28.0
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 2.3,
+     "memory_most_mib": 234.0
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.08,
+     "memory_most_mib": 18.0
+    },
+    "postgres": {
+     "cpu_mean": 0.9,
+     "cpu_most": 1.96,
+     "memory_most_mib": 88.4
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 0.48,
+     "memory_most_mib": 40.8
+    },
+    "provider": {
+     "cpu_mean": 2.7,
+     "cpu_most": 87.31,
+     "memory_most_mib": 14.6
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.1,
+     "cpu_most": 2.09,
+     "memory_most_mib": 13.6
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.2,
+     "cpu_most": 0.27,
+     "memory_most_mib": 9.7
+    },
+    "tollgate-slow": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.21,
+     "memory_most_mib": 8.7
+    }
+   },
+   "before": {
+    "heap": 1197664,
+    "stacks": 589824
+   },
+   "during": [
+    {
+     "heap": 1197664,
+     "stacks": 622592
+    },
+    {
+     "heap": 6890216,
+     "stacks": 3899392
+    },
+    {
+     "heap": 6900168,
+     "stacks": 3932160
+    },
+    {
+     "heap": 6892824,
+     "stacks": 3932160
+    },
+    {
+     "heap": 6893656,
+     "stacks": 3932160
+    },
+    {
+     "heap": 6900296,
+     "stacks": 3932160
+    },
+    {
+     "heap": 6904344,
+     "stacks": 3932160
+    },
+    {
+     "heap": 2816792,
+     "stacks": 1540096
+    },
+    {
+     "heap": 2795680,
+     "stacks": 1310720
+    },
+    {
+     "heap": 2796656,
+     "stacks": 1310720
+    },
+    {
+     "heap": 2804960,
+     "stacks": 1310720
+    },
+    {
+     "heap": 2804960,
+     "stacks": 1310720
+    },
+    {
+     "heap": 2806928,
+     "stacks": 1277952
+    }
+   ],
+   "open_streams": [
+    0,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    24,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "kib_per_client": {
+    "heap": 55.7,
+    "stacks": 32.6
+   }
+  },
+  {
+   "run": 1,
+   "clients": 100,
+   "bytes_per_second": 2000,
+   "still_reading": 100,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 2.3,
+     "cpu_most": 21.49,
+     "memory_most_mib": 112.3
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 0.7,
+     "cpu_most": 4.2,
+     "memory_most_mib": 42.9
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 0.83,
+     "memory_most_mib": 234.0
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.44,
+     "memory_most_mib": 18.0
+    },
+    "postgres": {
+     "cpu_mean": 1.3,
+     "cpu_most": 1.89,
+     "memory_most_mib": 88.7
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.18,
+     "memory_most_mib": 41.0
+    },
+    "provider": {
+     "cpu_mean": 3.3,
+     "cpu_most": 82.96,
+     "memory_most_mib": 20.4
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.38,
+     "memory_most_mib": 14.6
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.9,
+     "cpu_most": 1.61,
+     "memory_most_mib": 9.8
+    },
+    "tollgate-slow": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.26,
+     "memory_most_mib": 8.5
+    }
+   },
+   "before": {
+    "heap": 2795728,
+    "stacks": 1277952
+   },
+   "during": [
+    {
+     "heap": 2795728,
+     "stacks": 1277952
+    },
+    {
+     "heap": 6915976,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6924792,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6925256,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6919248,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6915344,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6927384,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6919584,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6917088,
+     "stacks": 4128768
+    },
+    {
+     "heap": 6918064,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6918144,
+     "stacks": 4128768
+    },
+    {
+     "heap": 6920928,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6916528,
+     "stacks": 4128768
+    }
+   ],
+   "open_streams": [
+    0,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "kib_per_client": {
+    "heap": 40.3,
+    "stacks": 27.8
+   }
+  },
+  {
+   "run": 1,
+   "clients": 100,
+   "bytes_per_second": 20000,
+   "still_reading": 100,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 1.0,
+     "cpu_most": 3.3,
+     "memory_most_mib": 111.5
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 3.1,
+     "cpu_most": 7.31,
+     "memory_most_mib": 50.6
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 1.19,
+     "memory_most_mib": 212.4
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.08,
+     "memory_most_mib": 18.1
+    },
+    "postgres": {
+     "cpu_mean": 0.3,
+     "cpu_most": 0.94,
+     "memory_most_mib": 89.0
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.14,
+     "memory_most_mib": 41.1
+    },
+    "provider": {
+     "cpu_mean": 6.6,
+     "cpu_most": 179.85,
+     "memory_most_mib": 15.5
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 1.19,
+     "memory_most_mib": 14.9
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.01,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.9,
+     "cpu_most": 1.66,
+     "memory_most_mib": 9.9
+    },
+    "tollgate-slow": {
+     "cpu_mean": 0.8,
+     "cpu_most": 1.44,
+     "memory_most_mib": 8.5
+    }
+   },
+   "before": {
+    "heap": 2807512,
+    "stacks": 1703936
+   },
+   "during": [
+    {
+     "heap": 2804760,
+     "stacks": 1703936
+    },
+    {
+     "heap": 6940704,
+     "stacks": 4063232
+    },
+    {
+     "heap": 6938016,
+     "stacks": 4063232
+    },
+    {
+     "heap": 6938176,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6940264,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6937928,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6929928,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6940080,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6928008,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6931408,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6931000,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6934696,
+     "stacks": 4096000
+    },
+    {
+     "heap": 6935064,
+     "stacks": 4096000
+    }
+   ],
+   "open_streams": [
+    0,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "kib_per_client": {
+    "heap": 40.4,
+    "stacks": 23.4
+   }
+  },
+  {
+   "run": 1,
+   "clients": 300,
+   "bytes_per_second": 20000,
+   "still_reading": 300,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 1.4,
+     "cpu_most": 5.9,
+     "memory_most_mib": 112.9
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.02,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 10.4,
+     "cpu_most": 32.95,
+     "memory_most_mib": 106.3
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 1.48,
+     "memory_most_mib": 212.4
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.4,
+     "memory_most_mib": 18.1
+    },
+    "postgres": {
+     "cpu_mean": 0.5,
+     "cpu_most": 2.49,
+     "memory_most_mib": 89.2
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 0.48,
+     "memory_most_mib": 41.8
+    },
+    "provider": {
+     "cpu_mean": 16.8,
+     "cpu_most": 184.03,
+     "memory_most_mib": 35.2
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.63,
+     "memory_most_mib": 14.8
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.3,
+     "cpu_most": 3.06,
+     "memory_most_mib": 10.2
+    },
+    "tollgate-slow": {
+     "cpu_mean": 2.5,
+     "cpu_most": 4.52,
+     "memory_most_mib": 9.2
+    }
+   },
+   "before": {
+    "heap": 2833944,
+    "stacks": 1736704
+   },
+   "during": [
+    {
+     "heap": 2833944,
+     "stacks": 1736704
+    },
+    {
+     "heap": 15725296,
+     "stacks": 10321920
+    },
+    {
+     "heap": 15729944,
+     "stacks": 10354688
+    },
+    {
+     "heap": 15727152,
+     "stacks": 10354688
+    },
+    {
+     "heap": 15742624,
+     "stacks": 10354688
+    },
+    {
+     "heap": 15734200,
+     "stacks": 10354688
+    },
+    {
+     "heap": 15743432,
+     "stacks": 10354688
+    },
+    {
+     "heap": 15727416,
+     "stacks": 10354688
+    },
+    {
+     "heap": 15729336,
+     "stacks": 10354688
+    },
+    {
+     "heap": 15743488,
+     "stacks": 10354688
+    },
+    {
+     "heap": 15743144,
+     "stacks": 10387456
+    },
+    {
+     "heap": 15730016,
+     "stacks": 10387456
+    },
+    {
+     "heap": 15732584,
+     "stacks": 10387456
+    }
+   ],
+   "open_streams": [
+    0,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ],
+   "kib_per_client": {
+    "heap": 42.0,
+    "stacks": 28.2
+   }
+  },
+  {
+   "run": 1,
+   "clients": 600,
+   "bytes_per_second": 20000,
+   "still_reading": 600,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 1.1,
+     "cpu_most": 8.82,
+     "memory_most_mib": 114.2
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 15.9,
+     "cpu_most": 36.72,
+     "memory_most_mib": 195.3
+    },
+    "grafana": {
+     "cpu_mean": 1.2,
+     "cpu_most": 18.87,
+     "memory_most_mib": 212.5
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.21,
+     "memory_most_mib": 18.1
+    },
+    "postgres": {
+     "cpu_mean": 1.6,
+     "cpu_most": 10.25,
+     "memory_most_mib": 104.7
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.06,
+     "memory_most_mib": 42.0
+    },
+    "provider": {
+     "cpu_mean": 16.2,
+     "cpu_most": 182.68,
+     "memory_most_mib": 69.4
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.03,
+     "memory_most_mib": 14.4
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.02,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.5,
+     "cpu_most": 6.65,
+     "memory_most_mib": 10.7
+    },
+    "tollgate-slow": {
+     "cpu_mean": 4.0,
+     "cpu_most": 6.03,
+     "memory_most_mib": 10.2
+    }
+   },
+   "before": {
+    "heap": 3388568,
+    "stacks": 1605632
+   },
+   "during": [
+    {
+     "heap": 3394824,
+     "stacks": 1605632
+    },
+    {
+     "heap": 28884648,
+     "stacks": 20086784
+    },
+    {
+     "heap": 28889712,
+     "stacks": 20086784
+    },
+    {
+     "heap": 28883488,
+     "stacks": 20086784
+    },
+    {
+     "heap": 28883560,
+     "stacks": 20086784
+    },
+    {
+     "heap": 28873040,
+     "stacks": 20086784
+    },
+    {
+     "heap": 28880768,
+     "stacks": 20119552
+    },
+    {
+     "heap": 28871176,
+     "stacks": 20119552
+    },
+    {
+     "heap": 28865632,
+     "stacks": 20119552
+    },
+    {
+     "heap": 28868184,
+     "stacks": 20119552
+    },
+    {
+     "heap": 28868584,
+     "stacks": 20119552
+    },
+    {
+     "heap": 28874832,
+     "stacks": 20119552
+    },
+    {
+     "heap": 32292008,
+     "stacks": 18743296
+    }
+   ],
+   "open_streams": [
+    0,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600
+   ],
+   "kib_per_client": {
+    "heap": 47.0,
+    "stacks": 30.1
+   }
+  },
+  {
+   "run": 2,
+   "clients": 100,
+   "bytes_per_second": 200,
+   "still_reading": 100,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 0.9,
+     "cpu_most": 2.44,
+     "memory_most_mib": 114.2
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 0.5,
+     "cpu_most": 4.31,
+     "memory_most_mib": 80.8
+    },
+    "grafana": {
+     "cpu_mean": 0.7,
+     "cpu_most": 6.06,
+     "memory_most_mib": 212.5
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.11,
+     "memory_most_mib": 18.1
+    },
+    "postgres": {
+     "cpu_mean": 1.3,
+     "cpu_most": 2.43,
+     "memory_most_mib": 105.2
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.29,
+     "memory_most_mib": 42.4
+    },
+    "provider": {
+     "cpu_mean": 1.4,
+     "cpu_most": 43.02,
+     "memory_most_mib": 48.8
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.12,
+     "memory_most_mib": 14.5
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.9,
+     "cpu_most": 1.42,
+     "memory_most_mib": 10.5
+    },
+    "tollgate-slow": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.18,
+     "memory_most_mib": 8.5
+    }
+   },
+   "before": {
+    "heap": 4205336,
+    "stacks": 1638400
+   },
+   "during": [
+    {
+     "heap": 4207448,
+     "stacks": 1638400
+    },
+    {
+     "heap": 8234936,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8246872,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8238136,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8237768,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8241032,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8239896,
+     "stacks": 4096000
+    },
+    {
+     "heap": 4159288,
+     "stacks": 1703936
+    },
+    {
+     "heap": 4128200,
+     "stacks": 1507328
+    },
+    {
+     "heap": 4140856,
+     "stacks": 1474560
+    },
+    {
+     "heap": 4140488,
+     "stacks": 1474560
+    },
+    {
+     "heap": 4132120,
+     "stacks": 1474560
+    },
+    {
+     "heap": 4132488,
+     "stacks": 1474560
+    }
+   ],
+   "open_streams": [
+    0,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    69,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "kib_per_client": {
+    "heap": 39.5,
+    "stacks": 24.0
+   }
+  },
+  {
+   "run": 2,
+   "clients": 100,
+   "bytes_per_second": 2000,
+   "still_reading": 100,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 0.9,
+     "cpu_most": 1.84,
+     "memory_most_mib": 112.4
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 0.8,
+     "cpu_most": 4.76,
+     "memory_most_mib": 77.8
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 0.88,
+     "memory_most_mib": 212.5
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.18,
+     "memory_most_mib": 18.1
+    },
+    "postgres": {
+     "cpu_mean": 0.3,
+     "cpu_most": 0.91,
+     "memory_most_mib": 105.1
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 0.44,
+     "memory_most_mib": 42.5
+    },
+    "provider": {
+     "cpu_mean": 3.1,
+     "cpu_most": 66.22,
+     "memory_most_mib": 51.0
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.41,
+     "memory_most_mib": 14.8
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.01,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 1.0,
+     "cpu_most": 1.81,
+     "memory_most_mib": 10.1
+    },
+    "tollgate-slow": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.28,
+     "memory_most_mib": 8.5
+    }
+   },
+   "before": {
+    "heap": 4140744,
+    "stacks": 1474560
+   },
+   "during": [
+    {
+     "heap": 4140744,
+     "stacks": 1474560
+    },
+    {
+     "heap": 8239280,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8236600,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8247688,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8247488,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8238808,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8246768,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8247344,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8247344,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8247560,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8240024,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8247424,
+     "stacks": 4128768
+    },
+    {
+     "heap": 8236944,
+     "stacks": 4096000
+    }
+   ],
+   "open_streams": [
+    0,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "kib_per_client": {
+    "heap": 40.1,
+    "stacks": 25.9
+   }
+  },
+  {
+   "run": 2,
+   "clients": 100,
+   "bytes_per_second": 20000,
+   "still_reading": 100,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 1.0,
+     "cpu_most": 1.86,
+     "memory_most_mib": 112.9
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.01,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 3.6,
+     "cpu_most": 7.76,
+     "memory_most_mib": 82.7
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 0.99,
+     "memory_most_mib": 212.5
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.46,
+     "memory_most_mib": 18.1
+    },
+    "postgres": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.02,
+     "memory_most_mib": 105.1
+    },
+    "prometheus": {
+     "cpu_mean": 0.2,
+     "cpu_most": 0.38,
+     "memory_most_mib": 47.0
+    },
+    "provider": {
+     "cpu_mean": 7.0,
+     "cpu_most": 174.33,
+     "memory_most_mib": 49.8
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.43,
+     "memory_most_mib": 15.4
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.2,
+     "cpu_most": 1.09,
+     "memory_most_mib": 10.1
+    },
+    "tollgate-slow": {
+     "cpu_mean": 0.8,
+     "cpu_most": 1.75,
+     "memory_most_mib": 8.5
+    }
+   },
+   "before": {
+    "heap": 4133768,
+    "stacks": 1638400
+   },
+   "during": [
+    {
+     "heap": 4138888,
+     "stacks": 1638400
+    },
+    {
+     "heap": 8245624,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8239936,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8243184,
+     "stacks": 4128768
+    },
+    {
+     "heap": 8240816,
+     "stacks": 4128768
+    },
+    {
+     "heap": 8242976,
+     "stacks": 4128768
+    },
+    {
+     "heap": 8247744,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8240800,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8246208,
+     "stacks": 4128768
+    },
+    {
+     "heap": 8241144,
+     "stacks": 4128768
+    },
+    {
+     "heap": 8251328,
+     "stacks": 4128768
+    },
+    {
+     "heap": 8237824,
+     "stacks": 4128768
+    },
+    {
+     "heap": 5261368,
+     "stacks": 1507328
+    }
+   ],
+   "open_streams": [
+    0,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "kib_per_client": {
+    "heap": 40.2,
+    "stacks": 24.3
+   }
+  },
+  {
+   "run": 2,
+   "clients": 300,
+   "bytes_per_second": 20000,
+   "still_reading": 300,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 1.0,
+     "cpu_most": 1.86,
+     "memory_most_mib": 113.6
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.02,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 8.6,
+     "cpu_most": 30.61,
+     "memory_most_mib": 115.0
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 0.95,
+     "memory_most_mib": 210.7
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 1.18,
+     "memory_most_mib": 18.1
+    },
+    "postgres": {
+     "cpu_mean": 1.4,
+     "cpu_most": 3.1,
+     "memory_most_mib": 103.2
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 2.02,
+     "memory_most_mib": 51.2
+    },
+    "provider": {
+     "cpu_mean": 11.2,
+     "cpu_most": 170.52,
+     "memory_most_mib": 63.7
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.03,
+     "memory_most_mib": 14.7
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.3,
+     "cpu_most": 2.66,
+     "memory_most_mib": 10.3
+    },
+    "tollgate-slow": {
+     "cpu_mean": 1.8,
+     "cpu_most": 3.44,
+     "memory_most_mib": 9.2
+    }
+   },
+   "before": {
+    "heap": 4147720,
+    "stacks": 1540096
+   },
+   "during": [
+    {
+     "heap": 4140792,
+     "stacks": 1540096
+    },
+    {
+     "heap": 16479448,
+     "stacks": 10649600
+    },
+    {
+     "heap": 16480352,
+     "stacks": 10649600
+    },
+    {
+     "heap": 16474560,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16474920,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16477584,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16467088,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16462016,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16462016,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16475552,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16462384,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16467056,
+     "stacks": 10649600
+    },
+    {
+     "heap": 16463168,
+     "stacks": 10649600
+    }
+   ],
+   "open_streams": [
+    0,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ],
+   "kib_per_client": {
+    "heap": 40.1,
+    "stacks": 29.8
+   }
+  },
+  {
+   "run": 2,
+   "clients": 600,
+   "bytes_per_second": 20000,
+   "still_reading": 600,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 1.0,
+     "cpu_most": 3.24,
+     "memory_most_mib": 115.0
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 18.9,
+     "cpu_most": 48.38,
+     "memory_most_mib": 161.5
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 1.27,
+     "memory_most_mib": 209.6
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.2,
+     "memory_most_mib": 18.6
+    },
+    "postgres": {
+     "cpu_mean": 1.5,
+     "cpu_most": 5.48,
+     "memory_most_mib": 103.9
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 0.51,
+     "memory_most_mib": 51.2
+    },
+    "provider": {
+     "cpu_mean": 18.5,
+     "cpu_most": 180.53,
+     "memory_most_mib": 84.8
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.03,
+     "memory_most_mib": 14.7
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 1.1,
+     "cpu_most": 6.48,
+     "memory_most_mib": 10.9
+    },
+    "tollgate-slow": {
+     "cpu_mean": 4.8,
+     "cpu_most": 7.95,
+     "memory_most_mib": 10.2
+    }
+   },
+   "before": {
+    "heap": 4129144,
+    "stacks": 1572864
+   },
+   "during": [
+    {
+     "heap": 4129144,
+     "stacks": 1572864
+    },
+    {
+     "heap": 28840040,
+     "stacks": 20512768
+    },
+    {
+     "heap": 28849648,
+     "stacks": 20512768
+    },
+    {
+     "heap": 28851792,
+     "stacks": 20512768
+    },
+    {
+     "heap": 28847560,
+     "stacks": 20512768
+    },
+    {
+     "heap": 28851816,
+     "stacks": 20512768
+    },
+    {
+     "heap": 28849664,
+     "stacks": 20545536
+    },
+    {
+     "heap": 28844384,
+     "stacks": 20545536
+    },
+    {
+     "heap": 28839880,
+     "stacks": 20545536
+    },
+    {
+     "heap": 28835808,
+     "stacks": 20545536
+    },
+    {
+     "heap": 28841400,
+     "stacks": 20545536
+    },
+    {
+     "heap": 28849664,
+     "stacks": 20545536
+    },
+    {
+     "heap": 12493120,
+     "stacks": 5505024
+    }
+   ],
+   "open_streams": [
+    0,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600
+   ],
+   "kib_per_client": {
+    "heap": 40.2,
+    "stacks": 30.9
+   }
+  },
+  {
+   "run": 3,
+   "clients": 100,
+   "bytes_per_second": 200,
+   "still_reading": 100,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 0.9,
+     "cpu_most": 1.33,
+     "memory_most_mib": 115.5
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 0.6,
+     "cpu_most": 4.92,
+     "memory_most_mib": 74.6
+    },
+    "grafana": {
+     "cpu_mean": 0.7,
+     "cpu_most": 5.85,
+     "memory_most_mib": 209.6
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.1,
+     "memory_most_mib": 19.3
+    },
+    "postgres": {
+     "cpu_mean": 1.3,
+     "cpu_most": 1.71,
+     "memory_most_mib": 104.3
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.2,
+     "memory_most_mib": 51.1
+    },
+    "provider": {
+     "cpu_mean": 1.9,
+     "cpu_most": 59.87,
+     "memory_most_mib": 51.5
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.04,
+     "memory_most_mib": 14.7
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.01,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.9,
+     "cpu_most": 1.81,
+     "memory_most_mib": 10.6
+    },
+    "tollgate-slow": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.17,
+     "memory_most_mib": 8.5
+    }
+   },
+   "before": {
+    "heap": 4136808,
+    "stacks": 1671168
+   },
+   "during": [
+    {
+     "heap": 4138920,
+     "stacks": 1638400
+    },
+    {
+     "heap": 8274304,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8251488,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8251760,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8255248,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8260368,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8258112,
+     "stacks": 4096000
+    },
+    {
+     "heap": 4288688,
+     "stacks": 1900544
+    },
+    {
+     "heap": 4150088,
+     "stacks": 1835008
+    },
+    {
+     "heap": 4143304,
+     "stacks": 1835008
+    },
+    {
+     "heap": 4145048,
+     "stacks": 1835008
+    },
+    {
+     "heap": 4145416,
+     "stacks": 1835008
+    },
+    {
+     "heap": 4139608,
+     "stacks": 1835008
+    }
+   ],
+   "open_streams": [
+    0,
+    0,
+    100,
+    100,
+    100,
+    100,
+    100,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "kib_per_client": {
+    "heap": 40.4,
+    "stacks": 23.7
+   }
+  },
+  {
+   "run": 3,
+   "clients": 100,
+   "bytes_per_second": 2000,
+   "still_reading": 100,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 0.9,
+     "cpu_most": 1.25,
+     "memory_most_mib": 115.7
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 1.6,
+     "cpu_most": 23.85,
+     "memory_most_mib": 97.0
+    },
+    "grafana": {
+     "cpu_mean": 0.8,
+     "cpu_most": 5.89,
+     "memory_most_mib": 209.6
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.12,
+     "memory_most_mib": 19.4
+    },
+    "postgres": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.09,
+     "memory_most_mib": 104.1
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.09,
+     "memory_most_mib": 51.2
+    },
+    "provider": {
+     "cpu_mean": 4.0,
+     "cpu_most": 84.21,
+     "memory_most_mib": 52.7
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.04,
+     "memory_most_mib": 14.7
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.01,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.2,
+     "cpu_most": 0.95,
+     "memory_most_mib": 10.2
+    },
+    "tollgate-slow": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.28,
+     "memory_most_mib": 8.5
+    }
+   },
+   "before": {
+    "heap": 4142936,
+    "stacks": 1835008
+   },
+   "during": [
+    {
+     "heap": 4142936,
+     "stacks": 1835008
+    },
+    {
+     "heap": 8259144,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8257696,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8257680,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8269592,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8259960,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8263152,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8268968,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8266088,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8258688,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8255792,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8257184,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8263168,
+     "stacks": 4096000
+    }
+   ],
+   "open_streams": [
+    0,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "kib_per_client": {
+    "heap": 40.3,
+    "stacks": 22.1
+   }
+  },
+  {
+   "run": 3,
+   "clients": 100,
+   "bytes_per_second": 20000,
+   "still_reading": 100,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 0.9,
+     "cpu_most": 1.67,
+     "memory_most_mib": 116.6
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.01,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 3.1,
+     "cpu_most": 8.26,
+     "memory_most_mib": 108.6
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 0.76,
+     "memory_most_mib": 209.7
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.12,
+     "memory_most_mib": 19.3
+    },
+    "postgres": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.27,
+     "memory_most_mib": 104.2
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 1.21,
+     "memory_most_mib": 51.3
+    },
+    "provider": {
+     "cpu_mean": 6.4,
+     "cpu_most": 176.25,
+     "memory_most_mib": 52.2
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.08,
+     "memory_most_mib": 14.8
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.01,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 0.2,
+     "cpu_most": 0.92,
+     "memory_most_mib": 10.2
+    },
+    "tollgate-slow": {
+     "cpu_mean": 0.7,
+     "cpu_most": 2.15,
+     "memory_most_mib": 8.5
+    }
+   },
+   "before": {
+    "heap": 4166760,
+    "stacks": 1540096
+   },
+   "during": [
+    {
+     "heap": 4158392,
+     "stacks": 1540096
+    },
+    {
+     "heap": 8245120,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8250736,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8246816,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8248872,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8238408,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8250048,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8237024,
+     "stacks": 4063232
+    },
+    {
+     "heap": 8242840,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8250552,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8247120,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8247944,
+     "stacks": 4096000
+    },
+    {
+     "heap": 8239112,
+     "stacks": 4096000
+    }
+   ],
+   "open_streams": [
+    0,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "kib_per_client": {
+    "heap": 39.9,
+    "stacks": 25.0
+   }
+  },
+  {
+   "run": 3,
+   "clients": 300,
+   "bytes_per_second": 20000,
+   "still_reading": 300,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 1.0,
+     "cpu_most": 1.73,
+     "memory_most_mib": 125.8
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.01,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 10.4,
+     "cpu_most": 26.86,
+     "memory_most_mib": 138.0
+    },
+    "grafana": {
+     "cpu_mean": 0.6,
+     "cpu_most": 1.24,
+     "memory_most_mib": 209.6
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.83,
+     "memory_most_mib": 19.3
+    },
+    "postgres": {
+     "cpu_mean": 1.4,
+     "cpu_most": 3.18,
+     "memory_most_mib": 104.5
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 0.66,
+     "memory_most_mib": 51.4
+    },
+    "provider": {
+     "cpu_mean": 14.8,
+     "cpu_most": 178.33,
+     "memory_most_mib": 60.6
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.05,
+     "memory_most_mib": 14.8
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 1.0,
+     "cpu_most": 3.57,
+     "memory_most_mib": 10.5
+    },
+    "tollgate-slow": {
+     "cpu_mean": 2.4,
+     "cpu_most": 4.55,
+     "memory_most_mib": 9.2
+    }
+   },
+   "before": {
+    "heap": 4142648,
+    "stacks": 1015808
+   },
+   "during": [
+    {
+     "heap": 4142664,
+     "stacks": 1015808
+    },
+    {
+     "heap": 16488640,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16478704,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16481448,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16479688,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16483680,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16484720,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16482648,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16494048,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16489088,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16481032,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16481808,
+     "stacks": 10682368
+    },
+    {
+     "heap": 16492224,
+     "stacks": 10682368
+    }
+   ],
+   "open_streams": [
+    0,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300,
+    300
+   ],
+   "kib_per_client": {
+    "heap": 40.2,
+    "stacks": 31.5
+   }
+  },
+  {
+   "run": 3,
+   "clients": 600,
+   "bytes_per_second": 20000,
+   "still_reading": 600,
+   "refused": 0,
+   "cut": 0,
+   "cut_after_s": null,
+   "containers": {
+    "control-plane": {
+     "cpu_mean": 1.1,
+     "cpu_most": 3.11,
+     "memory_most_mib": 129.9
+    },
+    "fake-provider": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.01,
+     "memory_most_mib": 2.6
+    },
+    "gateway": {
+     "cpu_mean": 19.6,
+     "cpu_most": 50.2,
+     "memory_most_mib": 183.0
+    },
+    "grafana": {
+     "cpu_mean": 0.5,
+     "cpu_most": 0.84,
+     "memory_most_mib": 209.7
+    },
+    "jaeger": {
+     "cpu_mean": 0.1,
+     "cpu_most": 0.54,
+     "memory_most_mib": 19.4
+    },
+    "postgres": {
+     "cpu_mean": 1.6,
+     "cpu_most": 5.98,
+     "memory_most_mib": 105.1
+    },
+    "prometheus": {
+     "cpu_mean": 0.3,
+     "cpu_most": 0.51,
+     "memory_most_mib": 51.4
+    },
+    "provider": {
+     "cpu_mean": 18.8,
+     "cpu_most": 183.86,
+     "memory_most_mib": 78.9
+    },
+    "proxy-dotnet": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.09,
+     "memory_most_mib": 14.8
+    },
+    "proxy-go": {
+     "cpu_mean": 0.0,
+     "cpu_most": 0.0,
+     "memory_most_mib": 2.9
+    },
+    "redis": {
+     "cpu_mean": 1.1,
+     "cpu_most": 5.76,
+     "memory_most_mib": 10.9
+    },
+    "tollgate-slow": {
+     "cpu_mean": 4.7,
+     "cpu_most": 6.46,
+     "memory_most_mib": 10.3
+    }
+   },
+   "before": {
+    "heap": 4158120,
+    "stacks": 1671168
+   },
+   "during": [
+    {
+     "heap": 4158120,
+     "stacks": 1671168
+    },
+    {
+     "heap": 28840272,
+     "stacks": 20447232
+    },
+    {
+     "heap": 28818128,
+     "stacks": 20447232
+    },
+    {
+     "heap": 28820264,
+     "stacks": 20480000
+    },
+    {
+     "heap": 28827968,
+     "stacks": 20447232
+    },
+    {
+     "heap": 28812448,
+     "stacks": 20480000
+    },
+    {
+     "heap": 28814344,
+     "stacks": 20480000
+    },
+    {
+     "heap": 28810600,
+     "stacks": 20480000
+    },
+    {
+     "heap": 28825096,
+     "stacks": 20480000
+    },
+    {
+     "heap": 28901000,
+     "stacks": 20480000
+    },
+    {
+     "heap": 28825240,
+     "stacks": 20480000
+    },
+    {
+     "heap": 28830560,
+     "stacks": 20480000
+    },
+    {
+     "heap": 11253688,
+     "stacks": 3801088
+    }
+   ],
+   "open_streams": [
+    0,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600
+   ],
+   "kib_per_client": {
+    "heap": 40.3,
+    "stacks": 30.6
+   }
+  }
+ ]
+}

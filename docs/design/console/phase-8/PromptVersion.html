@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" data-theme=light>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>New version</title>
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<div class="app">
+<div class="sign"><div><div class="name">Tollgate AI</div><div class="who"><b>Acme Health</b>Tenant administrator</div><nav aria-label="Main"><a href="#">Projects</a><a href="#" aria-current=page>Prompts</a><a href="#">Evaluations</a><a href="#">Usage</a><a href="#">Members</a></nav><div class="foot"><div class="seg" role="group" aria-label="Language"><a href="#" aria-pressed=true>English</a><a href="#">Tiếng Việt</a></div><div class="seg" role="group" aria-label="Appearance"><a href="#" aria-pressed=true>Light</a><a href="#">Dark</a><a href="#">Auto</a></div>lan@acme.example<br>Sample data</div></div></div>
+<main><div class="road"><div class="row between"><div class="grow"><a class="back" href="#">support-reply</a><h1>New version</h1><p>Starts from version 8. Saving does not send any request to it.</p></div></div></div>
+<div class="body"><div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))"><div class="stack"><div><label>System</label><textarea rows="6">You answer customers of {{company}}.
+Ask for the serial number first.
+Never promise a refund.</textarea></div><div><label>User</label><textarea rows="4">{{customer_name}} writes about {{product}}.</textarea></div><div><a class="btn" href="#">Add message</a></div><div><label>What changed</label><input value="Never promise a refund"></div></div>
+<div class="stack" style="align-content:start"><div><h2>Variables</h2><p class="quiet">Found in the text. A request must send all of them.</p></div><div class="row" style="gap:8px"><span class="tag">company</span><span class="tag">customer_name</span><span class="tag">product</span></div><h2>Preview</h2><div class="card" style="padding:16px 18px;display:grid;gap:12px"><div><div class="quiet small">System</div>You answer customers of <b>Acme</b>. Ask for the serial number first. Never promise a refund.</div><div><div class="quiet small">User</div><b>Kim</b> writes about <b>Router X</b>.</div></div><div class="note">Values can hold instructions from a stranger. They stay inside their message, but the model may still follow them.</div></div></div>
+<div class="actions"><a class="btn" href="#">Cancel</a><a class="btn main" href="#">Save as version 9</a></div></div></main></div>
+</body>
+</html>

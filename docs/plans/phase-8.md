@@ -1,6 +1,6 @@
 # Phase 8 Plan: Console, Prompts, and Evaluation
 
-- Status: **Direction agreed, not started.** On 2026-12-27 the developer made three decisions, and agreed to the recommended answers for the others. The detailed design, with the new screens, needs approval before any code
+- Status: **Direction agreed. The [detailed design](../architecture/console-and-prompts.md) waits for approval.** Where it differs from this plan, the design counts
 - Date: 2026-12-27
 - Order: after Phase 9. The project is presentable without this phase
 

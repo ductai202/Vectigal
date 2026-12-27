@@ -7,7 +7,7 @@ A phase is done when its acceptance tests pass in CI, its documentation is curre
 
 ## Progress
 
-As of 2026-12-27. The next one is Phase 8, which starts when the developer has chosen its size.
+As of 2026-12-27. The next one is Phase 8, with all four parts. Its design waits for approval.
 
 | Phase | State | Evidence | Still open |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ As of 2026-12-27. The next one is Phase 8, which starts when the developer has c
 | 6 | Merged | [6a](evidence/phase-6.md#phase-6a), [6b](evidence/phase-6.md#phase-6b), [6c](evidence/phase-6.md#phase-6c) | |
 | 7 | Merged, waits for the developer's review | [7a](evidence/phase-7.md#phase-7a), [7b](evidence/phase-7.md#phase-7b), [7c](evidence/phase-7.md#phase-7c), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
 | 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9.md#phase-9a), [9b](evidence/phase-9.md#phase-9b), [9c](evidence/phase-9.md#phase-9c) | The autoscaler under real load |
-| 8 | Not started | | [Plan](plans/phase-8.md) |
+| 8 | Design proposed | | [Design](architecture/console-and-prompts.md), [plan](plans/phase-8.md) |
 | 10 | Built, waits for the developer's review | [10](evidence/phase-10.md) | The Codespace was not tried, and the ledger was not compared with the usage pages of the providers |
 
 ### Decisions for the developer

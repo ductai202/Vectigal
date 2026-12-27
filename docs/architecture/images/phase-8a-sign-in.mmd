@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant C as Control plane
+  participant I as Identity provider
+  participant P as PostgreSQL
+  B->>C: GET /signin
+  C-->>B: go to the identity provider (state, nonce, PKCE)
+  B->>I: sign in there
+  I-->>B: back with a code
+  B->>C: GET /signin/callback
+  C->>I: code and PKCE secret
+  I-->>C: ID token
+  C->>C: check signature, issuer, nonce. Keep no token
+  C->>P: session: hash of a random ID, issuer, subject
+  C-->>B: cookie with the random ID (HttpOnly, Strict)
+  B->>C: POST /admin/v1/... with cookie and X-Tollgate-Console
+  alt no header, or another origin
+    C-->>B: 403
+  else
+    C->>P: session and role, now
+    C-->>B: answer
+  end

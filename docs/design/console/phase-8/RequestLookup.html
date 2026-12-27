@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" data-theme=light>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Request lookup</title>
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<div class="app platform">
+<div class="sign"><div><div class="name">Tollgate AI</div><div class="who"><b>All tenants</b>Platform administrator</div><nav aria-label="Main"><a href="#">Tenants</a><a href="#">Models and routing</a><a href="#">Policy versions</a><a href="#" aria-current=page>Request lookup</a><a href="#">Audit log</a></nav><div class="foot"><div class="seg" role="group" aria-label="Language"><a href="#" aria-pressed=true>English</a><a href="#">Tiếng Việt</a></div><div class="seg" role="group" aria-label="Appearance"><a href="#" aria-pressed=true>Light</a><a href="#">Dark</a><a href="#">Auto</a></div>minh@tollgate.example<br>Sample data</div></div></div>
+<main><div class="road"><div class="row" style="align-items:end"><div style="flex:0 1 220px"><span class="label quiet">Tenant</span><input style="background:transparent;color:#fff" value="Acme Health"></div><div style="flex:0 1 420px"><span class="label quiet">Request ID</span><input class="mono" style="background:transparent;color:#fff" value="req_k2mv3354bwmk3hjvwu7rsnvret"></div><a class="btn main" href="#">Look up</a></div><div><h1>Answered at the second attempt, for $0.0061</h1><p>Acme Health, Support assistant. 24 December, 13:42:07 UTC.</p></div>
+<div class="lanes"><div class="board"><div>Attempt 1<small>no charge recorded</small></div></div><div class="lane"><div class="text" style="color:#fff;background:var(--lane)">Not in the ledger. The trace has the reason.</div></div><div class="board"><div>Attempt 2<small>d_anthropic_eu</small></div></div><div class="lane"><div class="fill" style="width:100%"></div><div class="text">Completed. 412 tokens in, 268 out</div></div></div></div>
+<div class="body"><div class="stack"><h2>What was charged</h2><div class="card"><table><thead><tr><th scope="col">Attempt</th><th scope="col">Deployment</th><th scope="col">Result</th><th scope="col" class=n>Estimated</th><th scope="col" class=n>Charged</th><th scope="col">Source</th></tr></thead><tbody><tr><td>2</td><td><span class="mono">d_anthropic_eu</span></td><td>Completed</td><td class=n>$0.0184</td><td class=n><b>$0.0061</b></td><td>Reported by the provider</td></tr></tbody></table></div></div>
+<div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div><div class="quiet small">Model</div><span class="mono">chat-default</span></div><div><div class="quiet small">Prompt</div>support-reply, version 8</div><div><div class="quiet small">Policy version</div>45</div><div><div class="quiet small">Key</div><span class="mono">k_7fq2</span></div><div><div class="quiet small">Trace</div><span class="mono">e7d9c44547a015e34b1ae22ca1d26338</span></div></div><p class="quiet">Questions and answers are never recorded.</p></div></main></div>
+</body>
+</html>

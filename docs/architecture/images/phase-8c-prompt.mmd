@@ -1,0 +1,9 @@
+flowchart LR
+  R["Request: prompt ID,<br/>environment, variables,<br/>rollout_key"] --> F{"Prompt in use<br/>for this project<br/>and environment?"}
+  F -->|yes| H["Hash into one of<br/>10,000 buckets:<br/><b>one version, once</b>"]
+  H --> V{"Right variables,<br/>and not too large?"}
+  V -->|yes| M["Messages of the prompt,<br/>then of the request"]
+  M --> N["Checks, limits, reservation,<br/>attempts, as for<br/>every request"]
+  N --> L[("Ledger:<br/>prompt and version")]
+  F -->|no| E2["404"]
+  V -->|no| E3["400 or 413"]

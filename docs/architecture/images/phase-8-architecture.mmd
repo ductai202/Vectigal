@@ -1,0 +1,15 @@
+flowchart LR
+  A["Administrator<br/>in a browser"] -->|"HTTPS, session cookie"| CP
+  D["Identity provider"] <-->|"sign-in only"| CP
+  subgraph CP["Control plane (.NET)"]
+    W["<b>Console</b><br/>Angular files"]
+    API["<b>Admin API</b><br/>roles, audit"]
+    SE["<b>Sessions</b><br/>hash of the ID"]
+  end
+  CP --> P[("PostgreSQL<br/>policy, prompts,<br/>sessions, ledger")]
+  CP -->|"policy with the<br/>prompt versions in use"| G["<b>Gateway</b> (Go)<br/>chooses the version,<br/>builds the messages"]
+  APP["Application"] -->|"prompt ID, variables"| G
+  EV["<b>tollgate-eval</b><br/>on a machine or in CI"] -->|"test set, normal API key"| G
+  EV -->|"scores only"| CP
+  G -->|"normal messages"| PR["Model providers"]
+  G -->|"usage with the<br/>prompt version, by Redis"| CP

@@ -176,7 +176,7 @@ The evidence says what was run, with which result, and what it does not show.
 | 7 | [Observability and load](docs/architecture/observability-and-load.md) | [7a](docs/guides/review/phase-7a.md), [7b](docs/guides/review/phase-7b.md), [7c](docs/guides/review/phase-7c.md) | [7a](docs/evidence/phase-7.md#phase-7a), [7b](docs/evidence/phase-7.md#phase-7b), [7c](docs/evidence/phase-7.md#phase-7c) |
 | 9 | [Kubernetes](docs/architecture/kubernetes.md) | [9a](docs/guides/review/phase-9a.md), [9b](docs/guides/review/phase-9b.md), [9c](docs/guides/review/phase-9c.md) | [9a](docs/evidence/phase-9.md#phase-9a), [9b](docs/evidence/phase-9.md#phase-9b), [9c](docs/evidence/phase-9.md#phase-9c) |
 | 10 | [Correct costs](docs/architecture/correct-costs.md) | [10](docs/guides/review/phase-10.md) | [10](docs/evidence/phase-10.md) |
-| 8 | [Plan](docs/plans/phase-8.md), [mockups](docs/design/console/README.md) | | Not started |
+| 8 | [Design](docs/architecture/console-and-prompts.md), [mockups](docs/design/console/README.md) | | Design proposed |
 
 </details>
 

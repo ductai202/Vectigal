@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-theme=light>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Edit routing</title>
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<div class="app platform">
+<div class="sign"><div><div class="name">Tollgate AI</div><div class="who"><b>All tenants</b>Platform administrator</div><nav aria-label="Main"><a href="#">Tenants</a><a href="#" aria-current=page>Models and routing</a><a href="#">Policy versions</a><a href="#">Request lookup</a><a href="#">Audit log</a></nav><div class="foot"><div class="seg" role="group" aria-label="Language"><a href="#" aria-pressed=true>English</a><a href="#">Tiếng Việt</a></div><div class="seg" role="group" aria-label="Appearance"><a href="#" aria-pressed=true>Light</a><a href="#">Dark</a><a href="#">Auto</a></div>minh@tollgate.example<br>Sample data</div></div></div>
+<main><div class="road"><div class="row between"><div class="grow"><a class="back" href="#">Models and routing</a><h1>Edit the routing draft</h1><p>Requests still use version 46. Nothing changes for them until you publish.</p></div><div class="row"><a class="btn" href="#">Save draft</a><a class="btn main" href="#">Review changes</a></div></div></div>
+<div class="body"><div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,2.4fr)"><div class="stack"><h2>Models</h2><div class="card"><div style="padding:12px 16px 10px;border-bottom:1px solid var(--line-quiet);font-weight:700;box-shadow:inset 5px 0 var(--brand-text)">chat-default</div><div style="padding:12px 16px 10px;border-bottom:1px solid var(--line-quiet);">chat-fast</div><div style="padding:12px 16px 10px;border-bottom:1px solid var(--line-quiet);">chat-large</div></div><h2>Deployments</h2><div class="card"><div style="padding:12px 16px 10px;border-bottom:1px solid var(--line-quiet)"><span class="mono">d_openai_eu</span></div><div style="padding:12px 16px 10px;border-bottom:1px solid var(--line-quiet)"><span class="mono">d_anthropic_eu</span></div><div style="padding:12px 16px 10px;border-bottom:1px solid var(--line-quiet)"><span class="mono">d_anthropic_us</span></div></div></div>
+<div class="stack"><div><h2>chat-default</h2><p class="quiet">Shared by all tenants. The server checks the draft with the same rules as the gateway.</p></div><textarea aria-label="chat-default" rows="11" style="border:2px solid var(--stop-text)">{
+  "name": "chat-default",
+  "strategy": "priority",
+  "default_max_output_tokens": 1024,
+  "retry_uncertain": false,
+  "deployments": [
+    { "id": "d_openai_eu", "priority": 1 },
+    { "id": "d_anthropic_eu", "priority": 1 }
+  ]
+}</textarea><div class="err">deployments.1.priority: With the strategy "priority", each priority can be used once.</div></div></div></div></main></div>
+</body>
+</html>

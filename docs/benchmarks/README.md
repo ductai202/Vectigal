@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | NFR-01: at most 10 ms added at p99, 500 requests/s | 1.5 to 2.9 ms added, in six runs | Yes |
 | NFR-02: 1,000 streams at the same time on one gateway, no error | 18,000 streams in three runs, no error | Yes |
-| NFR-03: memory per slow stream stays bounded | 40 to 47 KiB of live Go objects and 23 to 32 KiB of stacks for each, the same with 100, 300, and 600 streams. The whole container used 162 to 195 MiB with 600 | Yes |
+| NFR-03: memory per slow stream stays bounded | 40 to 47 KiB of live Go objects and 23 to 32 KiB of stacks for each, about the same with 100, 300, and 600 streams. The whole container used 162 to 195 MiB with 600 | Yes |
 | NFR-04: a revoked key stops within 2 s at p99 | 0.52 s at p99, 0.54 s at most, with 200 keys | Yes |
 | NFR-05: gateways serve for 15 minutes without the control plane | They did, in the [incident](../incidents/2026-12-26-control-plane-away.md) of Phase 7b | Yes |
 | NFR-06: one limit holds over all gateways | 619 requests passed three gateways, in each of three runs. 620 were allowed | Yes |
@@ -41,7 +41,7 @@ A review of the first round found mistakes in the tests, so eight of them were c
 | Limit, slow clients, failing provider, outage, slow Redis, several gateways, revoked keys | `9857a96` | Second round |
 | CPU profile | `e729fa9` | Second round. It only gives the script more time to read the profile |
 
-The gateway's product code is the same in both rounds. The first run of overhead was thrown away and repeated, because a cleanup program of Windows was running.
+The gateway's code is the same in both rounds, apart from the text of one log line. The first run of overhead was thrown away and repeated, because a cleanup program of Windows was running.
 
 ## Overhead
 
@@ -77,7 +77,7 @@ The load goes up in steps of 20 seconds, until the target misses more than 1% of
 
 - **Up to 1,500 requests/s, p99 stayed below 80 ms.** At 2,000/s it was between 45 and 245 ms, and it rises fast after that.
 - No request failed. Those that are missing were never sent, because all 1,000 clients of k6 were still waiting.
-- **The gateway's CPU is most likely what ends first.** It was almost used up in all three runs, while Redis was at 69 to 74% of its CPU and the provider at 55% of two.
+- **The gateway's CPU is most likely what ends first.** It was almost used up in all three runs, while Redis was at 69 to 74% of its CPU and the provider at 55% of 200%.
 - These steps use up to 1,000 connections, and the overhead test at most 200. That is probably why p99 at 500 requests/s is higher here, at 3 to 14 ms.
 
 **Where the CPU time goes,** from [this profile](data/cpu-profile.pb.gz) of 30 seconds. The gateway answered 1,000 requests/s, all of them, with [75% of one CPU, and 94% at the peak](data/profile.json).
@@ -87,7 +87,7 @@ The load goes up in steps of 20 seconds, until the target misses more than 1% of
 | Connection to the provider: send, read, and wake the waiting request | 25% |
 | Write the answer to the client | 16% |
 | Two calls to Redis for each request | 15% |
-| Log line and metrics of each request | 8% |
+| Log line and metrics of each request, with the library for metrics | 12% |
 
 - The rest is mostly the HTTP server and the Go runtime. Of the whole, 29% is time in the operating system, mostly for network calls. It is spread over these parts.
 - **The second call to Redis, which settles the cost, takes twice as much as the first,** 10% and 5%. We did not look for the reason. It would be the first place to look if the gateway had to get faster. No target is missed, so nothing was changed.
@@ -103,7 +103,7 @@ The load goes up in steps of 20 seconds, until the target misses more than 1% of
 | 2 | 6,000 | 0 | 121 ms | 228 ms | 49% | 208 MiB |
 | 3 | 6,000 | 0 | 125 ms | 267 ms | 54% | 250 MiB |
 
-The provider itself waits 100 ms before the first piece. The slow ones are from the start, when 1,000 clients arrive at once. The memory of the container grew from run to run. The live objects did not: 18.7 MB before run 2, and 18.3 MB before run 3. These tests start with a new gateway, so they do not say how a gateway behaves that has run for days. A test of several hours would show whether it stops growing. We did not run one.
+The provider itself waits 100 ms before the first piece. The slow ones are probably from the start, when 1,000 clients arrive at once. The memory of the container grew from run to run. The live objects did not: 18.7 MB before run 2, and 18.3 MB before run 3. These tests start with a new gateway, so they do not say how a gateway behaves that has run for days. A test of several hours would show whether it stops growing. We did not run one.
 
 ## Slow clients
 
@@ -117,6 +117,7 @@ Each client asks for 20 MB and reads slowly, for one minute. The values are from
 | 300 | 20,000 bytes/s | 40 to 42 KiB | 28 to 32 KiB | 106, 115, 138 MiB | All kept |
 | 600 | 20,000 bytes/s | 40 to 47 KiB | 30 to 31 KiB | 195, 162, 183 MiB | All kept |
 
+- The 56 KiB are from a gateway that had just started. All other values with 100 clients are 40 KiB.
 - The container needs more than objects and stacks. In the first run, 600 clients needed about 290 KiB each. We assume that most of the rest is buffers of the operating system, and memory that Go keeps for later.
 - **A client that reads, but very slowly, is cut too.** The rule is "no data accepted for 30 seconds". Our explanation, which we did not test: the operating system accepts new data only after a larger part of its buffer is free, and at 200 bytes/s that takes longer than 30 seconds. A model writes some hundred bytes in a second and a person's connection is much faster, so this should hurt nobody.
 - The clients did not notice the end within the minute, because they still had old data to read. The gateway's own count of open streams fell from 100 to 0.

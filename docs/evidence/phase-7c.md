@@ -32,9 +32,10 @@ CI also runs the full list of gateway breakages. It does not run the load tests.
 ## Found along the way
 
 - **The first test of slow clients measured nothing.** Docker Desktop read the answers for the clients on Windows, so the gateway never met a slow one. They now run in a container.
-- **A client that reads 200 bytes/s is ended after 30 seconds,** although it does read. The report explains why.
+- **A client that reads 200 bytes/s is ended after 30 to 40 seconds,** although it does read. The report explains why.
 - **In the first moment of an outage, a free healthy provider gets only 10 requests.** This follows the approved rule. A change is only proposed.
-- **The independent review found wrong numbers in the first report.** The calls to a failing provider also counted calls of the test before it, most tests had run only once, and Redis was not named as a suspect for three gateways. The tests were changed, and eight were measured again.
+- **The independent review found wrong numbers in the first report.** The calls to a failing provider also counted calls of the test before it, five tests had run only once, and Redis was not named as a suspect for three gateways. The tests were changed, and eight were measured again.
+- A second look at the new report found no serious mistake. Its eight small remarks are corrected.
 - The breakage test for profiles matched two places in the code. CI refused it as invalid, so its first "caught" did not count. It now matches one place, and is caught.
 - Mistakes in the scripts stopped three tests. They were measured again.
 

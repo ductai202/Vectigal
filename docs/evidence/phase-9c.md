@@ -19,7 +19,18 @@ In the demo, an update cut none of 24 streams. A killed gateway cut 4, and refus
 
 ## The first release
 
-Not made yet when this file was added. The release comes from a commit on `main`, so its results follow in the next change.
+[v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0), from commit `60761e1`, after all three workflows had passed on it.
+
+| Check | Result |
+| --- | --- |
+| [The workflow](https://github.com/ductai202/tollgate-ai/actions/runs/52051314343) | Passed on the first run: `publish` in 3 min 9 s, `check` in 9 s |
+| Signatures | The job `check` verified both images and the chart, without a login |
+| Public | The laptop has no login for the registry, and could pull the chart and start the images |
+| Digests | The two in the published chart are those of the published images |
+| Parts lists | Both images have one for Intel and one for ARM |
+| Install from the registry | `helm install` with the published chart and images, in the local cluster with its settings. Then `python tests/e2e/cluster.py`: all 10 checks passed |
+
+Not done: checking the signatures with cosign on the laptop, where it is not installed.
 
 ## Limits of this evidence
 

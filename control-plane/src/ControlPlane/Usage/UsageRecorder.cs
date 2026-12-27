@@ -103,7 +103,7 @@ public sealed partial class UsageRecorder(IConfiguration configuration, ILogger<
         int? wrong = null;
         if (batch.Length < BatchSize && (!state.Marked || IsOver(compared, ComparePause)))
         {
-            var sums = await BudgetCounters.SumAsync(db, state.Month, cancel);
+            var sums = await BudgetCounters.TotalsAsync(db, state.Month, cancel);
             var markers = state.Marked ? [] : await Outbox.LastDayAsync(db, cancel); // those of revoked keys are gone too
             // Before the commit, because it needs the locks. If the commit fails, the counters are still right: they have
             // this batch, and it stays in the stream. And before the deletion, which would look like that of another recorder.

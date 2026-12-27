@@ -217,6 +217,12 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
             e.HasIndex(x => new { x.TenantId, x.Month });
             e.HasQueryFilter(x => x.TenantId == tenantId);
         });
+        modelBuilder.Entity<BudgetTotal>(e =>
+        {
+            e.ToTable("budget_totals");
+            e.HasKey(x => new { x.Month, x.Scope });
+            e.Property(x => x.Spent).HasColumnType("numeric");
+        });
         modelBuilder.Entity<UsageReject>(e =>
         {
             e.ToTable("usage_rejects");

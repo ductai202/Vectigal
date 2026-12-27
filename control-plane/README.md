@@ -94,6 +94,8 @@ There is nothing to do. Gateways admit nobody while the key `hydrated` is missin
 
 Every minute it also compares the counters with the ledger. "budget counters did not match the ledger" in the log means that Redis lost some writes, unless someone corrected a cost in the last minute. The counters are already repaired then.
 
+The comparison reads the table `budget_totals`, which a trigger on the ledger keeps ([ADR-0021](../docs/adr/0021-budget-totals.md)). One minute after a start and then once a day, a check compares it with the full sum of the ledger. "budget totals did not match the ledger" in the log is a defect or a change by hand, and has a [runbook](../docs/runbooks/budget-totals-repaired.md).
+
 "usage events wait in Redis" means that the ledger is behind, usually because PostgreSQL is down. At 100,000 events, gateways admit no more requests.
 
 ## Telemetry
@@ -119,6 +121,7 @@ The service name is `tollgate-control-plane`.
 | `tollgate.usage.refused` | Events moved to `usage_rejects` |
 | `tollgate.budget.repaired` | Budget counters that did not match the ledger |
 | `tollgate.budget.lost` | Times that Redis had lost all counters, although the ledger had entries this month |
+| `tollgate.totals.repaired` | Totals in the table `budget_totals` that did not match the ledger. Must stay 0 |
 | `tollgate.corrections` | Corrections by hand that changed the ledger |
 | `tollgate.revocations.waiting` | Revocations that are not yet in Redis |
 | `tollgate.revocations.waiting.age` | Age of the oldest one, in seconds |

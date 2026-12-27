@@ -28,6 +28,7 @@ Every ADR has Advantages, Trade-offs, and Implementation sections. Accepted ADRs
 | [0018](0018-helm-chart.md) | One Helm chart that takes only the names of Secrets, and always uses TLS | Accepted |
 | [0019](0019-updates-and-network-rules.md) | Updates replace one pod at a time, and network rules are always on | Accepted |
 | [0020](0020-releases.md) | A tag publishes signed images and a chart, without a signing key | Accepted |
+| [0021](0021-budget-totals.md) | Keep the totals of the ledger with a trigger | Accepted |
 
 ## Backlog
 

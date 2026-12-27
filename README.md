@@ -137,7 +137,6 @@ All 20 decisions, with their advantages and trade-offs, are in the [ADRs](docs/a
 - **OpenAI requests with `temperature` or `top_p` cannot continue at Anthropic,** because the gateway refuses a field that a provider does not support instead of dropping it.
 - **A cost can be wrong in two ways.** An estimate can be too low, so a budget can be passed by that error. And cached input is charged like new input, which is usually too much.
 - **A failed or cancelled call can cost its full estimate,** if nobody knows whether the provider did the work. A platform administrator can correct it.
-- **The ledger is summed again every minute, for the whole month.** This takes 0.5 to 0.7 seconds for a million entries, and was never tried with many more.
 - **In a sudden outage, some clients get an error** although a healthy provider is there: [91 of 101 in a test](docs/benchmarks/README.md#outage-in-the-middle-of-100-requests).
 - **A provider that goes silent is noticed late:** after 60 seconds in a stream, and only at the deadline of 10 minutes without streaming.
 - **Both services share one Redis account with all rights,** because the gateway cannot use a named account yet. See T-13 in the [threat model](docs/security/threat-model.md#state-of-the-controls).

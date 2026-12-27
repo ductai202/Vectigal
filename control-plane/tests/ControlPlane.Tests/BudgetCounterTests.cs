@@ -30,7 +30,7 @@ public sealed class BudgetCounterTests(PostgresServer server, RoutingDatabase da
         connection = await ConnectionMultiplexer.ConnectAsync(RedisConnection + ",allowAdmin=true");
         redis = connection.GetDatabase();
         await Lose();
-        await Sql.RunAsync(database.AdminConnection, "TRUNCATE usage_entries, usage_rejects, outbox");
+        await Sql.RunAsync(database.AdminConnection, "TRUNCATE usage_entries, budget_totals, usage_rejects, outbox");
     }
 
     public ValueTask DisposeAsync() => connection.DisposeAsync();
@@ -110,6 +110,7 @@ public sealed class BudgetCounterTests(PostgresServer server, RoutingDatabase da
             counters.Add($"{key} {await redis.HashGetAsync(key, "spent")}");
         }
         Assert.NotEmpty(ledger);
+        Assert.Empty(await Sql.ReadAsync(database.AdminConnection, LedgerTotals.Wrong));
         Assert.Equal(ledger.Order(StringComparer.Ordinal), counters.Order(StringComparer.Ordinal));
     }
 
@@ -147,7 +148,7 @@ public sealed class BudgetCounterTests(PostgresServer server, RoutingDatabase da
     }
 
     /// <summary>After the events are read, and before they are in the ledger or in the sums.</summary>
-    private Task<Barrier> BeforeTheSums() => new Barrier(database.AdminConnection).CloseAsync("LOCK TABLE usage_entries IN ACCESS EXCLUSIVE MODE");
+    private Task<Barrier> BeforeTheSums() => new Barrier(database.AdminConnection).CloseAsync("LOCK TABLE budget_totals IN ACCESS EXCLUSIVE MODE");
 
     /// <summary>Only without the mark, because then the recorder waits for the relay.</summary>
     private Task<Barrier> AfterTheSums() => new Barrier(database.AdminConnection).CloseAsync($"SELECT pg_advisory_xact_lock({RevocationRelay.LockId})");

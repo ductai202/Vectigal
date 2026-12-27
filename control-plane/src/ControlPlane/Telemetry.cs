@@ -19,7 +19,7 @@ public sealed class Telemetry : IDisposable
     /// <summary>Older than this, a value is not given out: an old number would look like a current one.</summary>
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(1);
 
-    private readonly Counter<long> recorded, refused, repaired, lost, corrections;
+    private readonly Counter<long> recorded, refused, repaired, lost, corrections, totals;
     private Seen? usage, revocations;
 
     private sealed record Seen(long Count, TimeSpan Age, long At);
@@ -34,6 +34,7 @@ public sealed class Telemetry : IDisposable
         repaired = Meter.CreateCounter<long>("tollgate.budget.repaired", "{counter}", "Budget counters that did not match the ledger");
         lost = Meter.CreateCounter<long>("tollgate.budget.lost", "{loss}", "Times that Redis had lost all budget counters");
         corrections = Meter.CreateCounter<long>("tollgate.corrections", "{correction}", "Corrections by hand that changed the ledger");
+        totals = Meter.CreateCounter<long>("tollgate.totals.repaired", "{total}", "Budget totals in PostgreSQL that did not match the ledger");
         Meter.CreateObservableGauge("tollgate.usage.waiting", () => Count(usage), "{event}", "Usage events that wait in Redis");
         Meter.CreateObservableGauge("tollgate.usage.waiting.age", () => Age(usage), "s", "Age of the oldest waiting usage event");
         Meter.CreateObservableGauge("tollgate.revocations.waiting", () => Count(revocations), "{revocation}", "Revocations not yet in Redis");
@@ -50,6 +51,7 @@ public sealed class Telemetry : IDisposable
         repaired.Add(0);
         lost.Add(0);
         corrections.Add(0);
+        totals.Add(0);
     }
 
     public void SawRevocations(long count, TimeSpan oldest) => Volatile.Write(ref revocations, new(count, oldest, Stopwatch.GetTimestamp()));
@@ -59,6 +61,7 @@ public sealed class Telemetry : IDisposable
     public void Repaired(long count) => repaired.Add(count);
     public void Lost() => lost.Add(1);
     public void Corrected() => corrections.Add(1);
+    public void TotalsRepaired(long count) => totals.Add(count);
 
     /// <summary>
     /// The span of an entry in the ledger, in the trace of its attempt. It follows the sampling decision of the

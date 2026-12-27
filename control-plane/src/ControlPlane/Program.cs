@@ -65,6 +65,7 @@ builder.Services.AddScoped<TenantTransaction>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHostedService<RevocationRelay>();
 builder.Services.AddHostedService<UsageRecorder>();
+builder.Services.AddHostedService<TotalsCheck>();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(PublishedContract.Configure);
 builder.Services.Configure<RouteHandlerOptions>(routes => routes.ThrowOnBadRequest = false);

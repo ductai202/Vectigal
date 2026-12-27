@@ -105,19 +105,12 @@ public static class BudgetCounters
     }
 
     /// <summary>
-    /// Sums one month of the ledger, once for all tenants, projects, and keys. The caller must hold the lock of the recorder.
-    /// Otherwise another one could add events that are still in the stream, and they would count twice.
+    /// Reads what one month of the ledger adds up to, for all tenants, projects, and keys. A trigger keeps these totals (ADR-0021).
+    /// The caller must hold the lock of the recorder. Otherwise another one could add events that are still in the stream,
+    /// and they would count twice.
     /// </summary>
-    public static Task<List<Sum>> SumAsync(ControlPlaneDb db, string month, CancellationToken cancel)
-    {
-        // The default of 30 seconds could keep admission closed for good, because each try would fail in the same way.
-        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
-        return db.Database.SqlQuery<Sum>($"""
-        SELECT CASE WHEN GROUPING(tenant_id) = 0 THEN 'tenant:' || tenant_id WHEN GROUPING(project_id) = 0 THEN 'project:' || project_id
-            ELSE 'key:' || api_key_id END AS "Scope", sum(cost_micro_usd)::text AS "Spent"
-        FROM usage_entries WHERE month = {month} GROUP BY GROUPING SETS (tenant_id, project_id, api_key_id)
-        """).ToListAsync(cancel);
-    }
+    public static Task<List<Sum>> TotalsAsync(ControlPlaneDb db, string month, CancellationToken cancel) =>
+        db.Database.SqlQuery<Sum>($"""SELECT scope AS "Scope", spent::text AS "Spent" FROM budget_totals WHERE month = {month}""").ToListAsync(cancel);
 
     /// <summary>
     /// Writes the markers and the sums, adds the events after <paramref name="last"/>, and sets the mark, all at once. Returns how many

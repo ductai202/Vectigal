@@ -1,6 +1,6 @@
 # Correct Costs (Phase 10a Design)
 
-- Status: **Proposed.** No code is written. Points marked **(developer)** need a decision, see the [end](#decisions-for-the-developer)
+- Status: Accepted by the developer on 2026-12-27, see the [decisions](#decisions-of-the-developer)
 - Date: 2026-12-27
 - Scope: part 10a of the [Phase 10 plan](../plans/phase-10.md)
 
@@ -63,7 +63,7 @@ A new table `budget_totals` has one row for each month and scope, for example `2
 
 | Way to keep it | For | Against |
 | --- | --- | --- |
-| **Trigger in PostgreSQL** *(recommended)* | Every entry counts, whoever adds it: the recorder, a correction, or a control plane of v0.1.0 during an update | Logic outside the C# code |
+| **Trigger in PostgreSQL** *(chosen, [ADR-0021](../adr/0021-budget-totals.md))* | Every entry counts, whoever adds it: the recorder, a correction, or a control plane of v0.1.0 during an update | Logic outside the C# code |
 | Code in the recorder and in corrections | Visible in C# | Wrong as soon as an old version runs next to a new one, or somebody forgets it |
 | Materialized view | Little code | A refresh reads everything again, which is the problem |
 
@@ -86,7 +86,7 @@ A deployment gets an optional `answer_timeout_seconds`, from 1 to 600. Without i
 
 **Trade-off.** A limit that is too short ends good answers, and they are still paid for. So there is no default, and the guide advises a value well above the slowest normal answer.
 
-## 4. Errors 500, 502, and 504 **(developer)**
+## 4. Errors 500, 502, and 504
 
 ![Whether a failed attempt is charged, and whether it may be repeated](images/phase-10a-errors.png)
 
@@ -94,11 +94,13 @@ A deployment gets an optional `answer_timeout_seconds`, from 1 to 600. Without i
 | --- | --- | --- |
 | A. As today: full estimate, and repeat | Fewest errors for clients | Up to three estimates for one request. In an outage, the budget fills with money that was perhaps never spent |
 | B. The plan: full estimate, repeat only with `retry_uncertain` | At most one estimate, unless the operator allows more | Still charges Anthropic errors that are free. More clients see an error |
-| **C. Follow the provider** *(recommended)* | Free where the provider says so, and then a repeat is safe. Rule B for everything else | One rule for each adapter. It relies on a help page that can change |
+| **C. Follow the provider** *(chosen)* | Free where the provider says so, and then a repeat is safe. Rule B for everything else | One rule for each adapter. It relies on a help page that can change |
 
 With C, the attempt is free only if the body is an error in Anthropic's own format. A 502 from a proxy on the way has another body, and stays charged. An error in the middle of a stream also stays charged, because output was already made.
 
 **For clients of OpenAI models this is a visible change:** a single 500 reaches them, with `x-should-retry: false`, unless the alias has `retry_uncertain`.
+
+**Every failed attempt can be traced.** The log line of a request, and the span of each provider call, say for each attempt: the status, the kind of error that the provider named, its request ID, whether the attempt was charged, and why. The provider's own message is left out, because it can repeat the prompt. The kind and the ID are cut to a safe form first, and are never a label of a metric.
 
 **Cancelled streams stay as they are.** Anthropic says that they are charged, but not how much. The estimate stays until a platform administrator corrects it.
 
@@ -142,8 +144,10 @@ New ADRs: running totals by a trigger, and prices with four numbers. [ADR-0004](
 
 **Done when** the tests above pass, totals and ledger agree, the measurement is published, and the update and the way back were tried with the images of v0.1.0.
 
-## Decisions for the developer
+## Decisions of the developer
 
-1. **5xx errors.** *Recommended:* option C. It changes the decision of 2026-12-26 to always repeat and keep the full amount.
-2. **Totals.** *Recommended:* the trigger.
-3. **Who writes 10a-3?** *Recommended:* the developer, alone, with a review by Claude. It is the smallest part, but touches everything once: the contract, C#, Go, and tests. In an interview, it is the change that is easiest to defend.
+On 2026-12-27:
+
+1. **5xx errors:** option C, and every failed attempt must be easy to trace. This changes the decision of 2026-12-26 to always repeat and keep the full amount.
+2. **Totals:** the trigger. It was recommended, and the developer did not object.
+3. **10a-3** is written by Claude, like the rest.

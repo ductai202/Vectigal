@@ -252,6 +252,9 @@ def network(key):
         def reaches(pod, host, port):
             return subprocess.run(["kubectl", "--namespace", NAMESPACE, "exec", pod, "--", "nc", "-z", "-w", "3", host, str(port)], capture_output=True).returncode == 0
 
+        began = time.time()
+        wait("the rules hold for a new pod", lambda: not any(reaches("like-a-gateway", "postgres", 5432) for _ in range(5)), 60)
+        print(f"     they need a moment for a new pod: {time.time() - began:.0f} s, with 5 checks")
         seen = {(pod, host): reaches(pod, host, port) for pod, host, port in (
             ("somebody", "postgres", 5432), ("like-a-gateway", "postgres", 5432), ("like-a-gateway", "redis", 6379),
             ("like-a-gateway", "tollgate-control-plane", 8443), ("like-a-gateway", "fake-provider", 9090), ("like-a-gateway", "dex", 5556))}

@@ -3,7 +3,7 @@
 - Status: Approved on 2026-12-24
 - Date: 2026-12-23
 
-A phase is done when its acceptance tests pass in CI, its documentation is current, and its evidence is recorded. A phase starts only after the previous one is accepted.
+A phase is done when its acceptance tests pass in CI, its documentation is current, and its evidence is recorded. A phase starts only after the previous one is accepted. The developer allowed exceptions: Phase 4 and later were built while the live tests of Phase 3 were open.
 
 ## Progress
 
@@ -26,7 +26,7 @@ As of 2026-12-27. The next one is Phase 8, which starts when the developer has a
 1. How long to wait for a silent stream. Today it is 60 seconds ([incident](incidents/2026-12-26-provider-silent.md#still-open)).
 2. What to do about requests without streaming, which notice a silent provider only after 10 minutes.
 3. The numbers of the circuit, the retry budget, and the alerts. They are first values, and the [benchmark report](benchmarks/README.md) proposes one change.
-4. ADRs [0006](adr/0006-gateway-foundations.md), [0007](adr/0007-provider-adapters.md), and [0012](adr/0012-token-estimation.md) are built and merged, but still have the status "Proposed".
+4. ADRs [0006](adr/0006-gateway-foundations.md), [0007](adr/0007-provider-adapters.md), and [0012](adr/0012-token-estimation.md) are built and merged, but still have the status "Proposed". Some details in ADRs [0010](adr/0010-policy-versions.md) and [0011](adr/0011-policy-distribution.md), in [limits and ledger](architecture/limits-and-ledger.md), and in [Kubernetes](architecture/kubernetes.md) also wait for a review.
 
 ## Changes proposed to the original plan
 

@@ -154,7 +154,7 @@ Between 5b and 5c, replace the control plane first too. A 5c gateway admits nobo
 
 ## Known limits
 
-- The comparison reads all entries of the month, every minute. A million took 0.5 to 0.7 seconds. While it runs, new events wait in Redis. After 5 minutes it gives up, and if Redis was emptied, admission then stays closed. No index or partition helps it yet. Phase 7 measures how large the ledger may become.
+- The comparison reads all entries of the month, every minute. A million took 0.5 to 0.7 seconds. While it runs, new events wait in Redis. After 5 minutes it gives up, and if Redis was emptied, admission then stays closed. No index or partition helps it yet. How large the ledger may become was not measured.
 - Redis answers nobody else while the script of the comparison runs. With 10,000 counters that was about 50 ms, once a minute. More tenants and keys take longer.
 - The comparison repairs only counters that have an entry in the ledger this month, or a waiting event. If the only event of a new key was refused, its counter stays too high until the month ends.
 - After a correction by hand, the log also says that counters did not match. So look for a correction first.

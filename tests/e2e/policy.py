@@ -16,8 +16,8 @@ def part(data):
     return base64.urlsafe_b64encode(raw).rstrip(b"=")
 
 
-def admin_token():
-    claims = {"iss": "dotnet-user-jwts", "aud": "tollgate-admin", "sub": "platform-admin", "exp": int(time.time()) + 900}
+def admin_token(seconds=900):
+    claims = {"iss": "dotnet-user-jwts", "aud": "tollgate-admin", "sub": "platform-admin", "exp": int(time.time()) + seconds}
     text = part({"alg": "HS256", "typ": "JWT"}) + b"." + part(claims)
     return (text + b"." + part(hmac.new(SIGNING_KEY, text, hashlib.sha256).digest())).decode()
 

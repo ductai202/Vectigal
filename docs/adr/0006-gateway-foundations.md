@@ -44,7 +44,7 @@ Built today (Phase 2):
 - `New` in [server.go](../../gateway/internal/server/server.go) uses `http.ServeMux`. `write` in [chat.go](../../gateway/internal/server/chat.go) sets a write deadline with `http.ResponseController`.
 - `ParseRequest` in [request.go](../../gateway/internal/api/request.go) and `Parse` in [policy.go](../../gateway/internal/policy/policy.go) use `encoding/json/v2` and reject unknown members.
 - The [fake provider](../../gateway/internal/fakeprovider/provider.go) runs from [cmd/fakeprovider](../../gateway/cmd/fakeprovider/main.go). `scriptFrom` reads the `fake:` script.
-- `validate` in `policy.go` refuses limits and any strategy other than `static`.
+- `validate` in `policy.go` refused limits and any strategy other than `static`. Since Phase 5 it refuses limits only without Redis, and since Phase 6 there are four strategies.
 
 ## Consequences
 

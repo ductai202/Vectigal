@@ -1,4 +1,4 @@
-# Local environment for Phase 2: the gateway and the scripted fake provider.
+# The smallest local setup: one gateway with a policy file, and the scripted fake provider.
 name: tollgate
 services:
   gateway:
@@ -15,7 +15,7 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    stop_grace_period: 35s
+    stop_grace_period: 40s
 
   fake-provider:
     build: { context: ../../gateway, target: fakeprovider }

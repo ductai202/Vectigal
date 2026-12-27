@@ -49,7 +49,7 @@ Priority: **P0** is needed for the portfolio-complete release, **P1** follows it
 | FR-09 | Tenant, project, and API-key lifecycle, including rotation and revocation | P0 | 4 | [4a](evidence/phase-4a.md), [5a](evidence/phase-5a.md) |
 | FR-10 | Versioned policy snapshots with validation and rollback | P0 | 4 | [4b](evidence/phase-4b.md), [4c](evidence/phase-4c.md) |
 | FR-11 | RBAC for administrators, and scoped API keys | P0 | 4 | [4a](evidence/phase-4a.md), [4b](evidence/phase-4b.md) |
-| FR-12 | Audit event for every privileged change | P0 | 4 | [4a](evidence/phase-4a.md), [4b](evidence/phase-4b.md) |
+| FR-12 | Audit event for every privileged change | P0 | 4 | [4a](evidence/phase-4a.md), and for routing [`RoutingTests`](../control-plane/tests/ControlPlane.Tests/RoutingTests.cs) |
 | FR-13 | Request, concurrency, and token limits shared across replicas | P0 | 5 | [5a](evidence/phase-5a.md), [9b](evidence/phase-9b.md) |
 | FR-14 | Monthly budgets with reservation and settlement | P0 | 5 | [5b](evidence/phase-5b.md), [5c](evidence/phase-5c.md) |
 | FR-15 | Append-only usage ledger with reconciliation | P0 | 5 | [5b](evidence/phase-5b.md), [5c](evidence/phase-5c.md) |

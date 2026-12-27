@@ -37,7 +37,7 @@ flowchart TB
 
     subgraph tollgate["Tollgate AI"]
         gw["<b>Gateway</b> (Go)<br/>Stateless replicas<br/>Auth, admission, routing,<br/>streaming, adapters"]
-        cp["<b>Control plane</b> (ASP.NET Core)<br/>Admin API, snapshot compiler,<br/>ledger consumer, reservation sweeper"]
+        cp["<b>Control plane</b> (ASP.NET Core)<br/>Admin API, snapshot compiler,<br/>ledger consumer"]
         console["<b>Console</b> (Angular)<br/>Not built, Phase 8"]
         redis[("<b>Redis</b><br/>Limits, budget counters,<br/>revocations, usage stream")]
         pg[("<b>PostgreSQL</b><br/>Configuration, ledger, audit")]
@@ -65,7 +65,7 @@ The control plane runs as one deployable. Its background workers can be split ou
 | --- | --- | --- |
 | API keys | Verifies a presented key against snapshot hashes | Creates, rotates, revokes. Shows the secret once |
 | Policy | Enforces a validated snapshot | Authors, validates, versions, publishes, rolls back |
-| Limits and budgets | Reserves and settles in Redis | Defines limits, sweeps stale reservations, rebuilds counters |
+| Limits and budgets | Reserves and settles in Redis, closes reservations that nobody closed | Defines limits, rebuilds counters |
 | Usage | Emits one record per provider attempt | Owns the ledger and reconciliation |
 | Provider credentials | Reads them from mounted secrets by reference | Stores the reference name only |
 | Provider calls | Makes all of them | Makes none on the serving path |
@@ -205,7 +205,7 @@ One Redis script checks everything first and then applies everything, so a rejec
 4. Tokens per minute, from the estimate, corrected at settlement.
 5. Budget: `spent + reserved + this request ≤ limit`.
 
-**Estimating.** Input tokens are estimated from request size with a safety margin. Output is bounded by the requested limit, or by the alias default, which the gateway then sends to the provider. The estimate uses the most expensive applicable price.
+**Estimating.** Input tokens are estimated from request size with a safety margin. Output is bounded by the requested limit, or by the alias default, which the gateway then sends to the provider. Each attempt is estimated with the price of its own deployment.
 
 **Attempt states:**
 
@@ -232,7 +232,7 @@ An uncertain attempt keeps its full reserved amount counted as spent until it is
 - settlements lost in a Redis failover before they were replicated;
 - price changes not yet in a snapshot.
 
-The first was [measured with one model](../adr/0012-token-estimation.md#measured). The second happened in a [real failover](../incidents/2026-12-26-redis-failover.md), and the control plane repaired the counter within 12 seconds.
+The first was [measured with one model](../adr/0012-token-estimation.md#measured). The second happened in a [real failover](../incidents/2026-12-26-redis-failover.md), and the control plane repaired the counter within 12 seconds. The usage event of one call was lost for good.
 
 ### When Redis fails
 
@@ -246,7 +246,7 @@ Redis runs with append-only persistence and `noeviction`. v1 uses one primary wi
 
 One trace covers a request: authentication, routing, admission, each attempt, and settlement. The trace context travels inside the usage event so ledger processing joins the same trace.
 
-Allowed metric labels are bounded sets: alias, provider, deployment, region, outcome, status class, and error code. Tenant, key, and request IDs go in traces and the ledger, never in metric labels. Prompt and response content is never recorded by default.
+Allowed metric labels are bounded sets: alias, deployment, outcome, error code, and a few more with fixed values. The [gateway](../../gateway/README.md#metrics) and the [control plane](../../control-plane/README.md#telemetry) list them all. Tenant, key, and request IDs go in traces and the ledger, never in metric labels. Prompt and response content is never recorded by default.
 
 ## Technology baseline
 

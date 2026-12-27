@@ -14,7 +14,7 @@ The developer chose the API version and the credential source on 2026-12-25.
 - **An adapter only translates.** It turns a request into bytes and events into chunks. It does no I/O, so timeouts, limits, and cancellation stay in the server.
 - **No provider SDK.** The adapters write and read the wire format directly.
 - **Anthropic API version `2026-10-21`.** It refuses `temperature` and `top_p` for every model. A snapshot that declares a capability the provider cannot offer stops startup.
-- **Credentials come from files.** `TOLLGATE_CREDENTIALS_DIR` holds one file per `credential_ref`. A missing or empty file stops startup.
+- **Credentials come from files.** `TOLLGATE_CREDENTIALS_DIR` holds one file per `credential_ref`. A missing or empty file stops startup. *Changed by [ADR-0011](0011-policy-distribution.md): with a control plane, only the models that need the file are switched off.*
 - **HTTPS only for real providers.** Plain HTTP remains possible only for the fake provider.
 - **An answer is complete only when the provider says so.** An unknown stop reason is an error. For Anthropic, the finish reason is sent to the client only after `message_stop`.
 - **One conformance suite for all providers.** A new adapter must pass it.
@@ -48,13 +48,13 @@ Built today (Phase 3):
 
 - `Adapter` and `For` are in [provider.go](../../gateway/internal/provider/provider.go), with [openai.go](../../gateway/internal/provider/openai.go) and [anthropic.go](../../gateway/internal/provider/anthropic.go).
 - All I/O is in [upstream.go](../../gateway/internal/server/upstream.go) and [chat.go](../../gateway/internal/server/chat.go).
-- `loadCredentials` in [main.go](../../gateway/cmd/gateway/main.go) reads the key files. `validate` in [policy.go](../../gateway/internal/policy/policy.go) enforces HTTPS and capabilities.
+- `credentialsIn` in [main.go](../../gateway/cmd/gateway/main.go) reads a key file each time it is needed. `validate` in [policy.go](../../gateway/internal/policy/policy.go) enforces HTTPS and capabilities.
 - [conformance_test.go](../../gateway/internal/server/conformance_test.go) covers the fake, OpenAI, and Anthropic formats with [hand-written fixtures](../../gateway/internal/server/testdata/README.md).
 - `TestLive` in [live_test.go](../../gateway/internal/server/live_test.go) runs only when its variables are set. Results are in the [Phase 3 evidence](../evidence/phase-3.md).
 
 ## Consequences
 
 - Clients that send `temperature` get an error on an alias served by Anthropic.
-- Changing a credential needs a restart.
+- Changing a credential needed a restart. Since [ADR-0011](0011-policy-distribution.md), the file is read for each call.
 - Some conversations that OpenAI accepts are refused for Anthropic, such as one that ends with an assistant message.
 - The adapters must be checked again when a provider changes its API. Hand-written fixtures cannot notice such a change. Only the live test can.

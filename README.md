@@ -1,40 +1,134 @@
 # Tollgate AI
 
-An enterprise, multi-tenant AI gateway that gives applications and AI agents one secure, observable, cost-governed interface to multiple LLM providers.
+**One gateway between your applications and the LLM providers.** It decides who may call which model, stops spending before the budget is passed, moves to another provider when one fails, and records every cost.
 
-> **Status: Phase 9 done.** Phase 9 comes before Phase 8, as the [roadmap](docs/ROADMAP.md) explains. The Go gateway has adapters for OpenAI and Anthropic, tested with prepared responses. It has not been run against either real API yet. The control plane manages tenants, API keys, and versioned model routing, and running gateways pick up each change within seconds. Request, token, and concurrency limits hold across gateways, and a revoked key stops in about a second. Monthly budgets block before they are exceeded, apart from small estimation errors, and every charged attempt is in a ledger. Limits and the ledger recover from a killed gateway, an emptied Redis, and a stopped PostgreSQL. A model name can lead to several deployments, chosen by priority, cost, or latency, and a failed call is repeated or moves to the next one. A deployment that keeps failing is left alone for a while. Both services send metrics and traces, with a dashboard, tested alert rules, and runbooks. Three outages were played through and written up. Load tests on one laptop met the targets, see the [benchmark report](docs/benchmarks/README.md). The first release, [v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0), has signed images and a Helm chart. The admin console, the prompt registry, and the evaluation are not built. Nobody has tested the security from outside, and it has only run in a Kubernetes cluster on one laptop and in CI, not on a real server, so the project is not ready for real use. See the [known limitations](#known-limitations).
->
-> What has been tested, and how: [Phase 2](docs/evidence/phase-2.md), [Phase 3](docs/evidence/phase-3.md), and Phase [4a](docs/evidence/phase-4a.md), [4b](docs/evidence/phase-4b.md), [4c](docs/evidence/phase-4c.md), [5a](docs/evidence/phase-5a.md), [5b](docs/evidence/phase-5b.md), [5c](docs/evidence/phase-5c.md), [6a](docs/evidence/phase-6a.md), [6b](docs/evidence/phase-6b.md), [6c](docs/evidence/phase-6c.md), [7a](docs/evidence/phase-7a.md), [7b](docs/evidence/phase-7b.md), [7c](docs/evidence/phase-7c.md), [9a](docs/evidence/phase-9a.md), [9b](docs/evidence/phase-9b.md), and [9c](docs/evidence/phase-9c.md) evidence.
+[![gateway](https://github.com/ductai202/tollgate-ai/actions/workflows/gateway.yml/badge.svg?branch=main)](https://github.com/ductai202/tollgate-ai/actions/workflows/gateway.yml)
+[![control plane](https://github.com/ductai202/tollgate-ai/actions/workflows/control-plane.yml/badge.svg?branch=main)](https://github.com/ductai202/tollgate-ai/actions/workflows/control-plane.yml)
+[![kubernetes](https://github.com/ductai202/tollgate-ai/actions/workflows/kubernetes.yml/badge.svg?branch=main)](https://github.com/ductai202/tollgate-ai/actions/workflows/kubernetes.yml)
+[![release](https://img.shields.io/github/v/release/ductai202/tollgate-ai)](https://github.com/ductai202/tollgate-ai/releases)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-## Try it
+[Quick start](#quick-start) · [How to use it](#how-to-use-it) · [Results](#results) · [Known limitations](#known-limitations) · [Documentation](#documentation) · [Roadmap](#roadmap)
 
-With Docker running, from the repository root:
+![Applications call the gateways. The gateways call OpenAI or Anthropic, check limits in Redis, and get their policy from the control plane, which stores everything in PostgreSQL](docs/architecture/images/overview.svg)
+
+> [!NOTE]
+> This is a portfolio project, not a product. It works and is tested, but it has only run on one laptop and in CI, and nobody has tested its security from outside. The admin console is not built yet.
+
+## What it does
+
+| | |
+| --- | --- |
+| **One API for several providers** | Applications use the chat completions of OpenAI, with streaming and tool calls. A model name can lead to OpenAI or Anthropic, and changes without a new version of the application |
+| **Budgets that hold** | Money is reserved before each call and corrected after it. Limits for requests, tokens, and parallel calls are shared by all gateways |
+| **Fallback without mixed answers** | Another provider takes over only before the first word reaches the client. A provider that keeps failing is left alone for a while |
+| **No silent failure** | A stream that failed ends with an error. Without `[DONE]`, an answer is never complete, even if a gateway was killed |
+| **Tenants that stay apart** | Separate projects, keys, roles, and data rules, checked in the application and again in PostgreSQL |
+| **Quick revocation** | A stolen key normally stops on all gateways in about half a second |
+| **A ledger, not a guess** | Each charged attempt is one entry that nobody can change. It says if the cost was estimated or reported by the provider |
+| **Ready to operate** | Metrics, traces, a dashboard, alert rules, and a runbook for each alert. Prompts and keys never reach them |
+
+## Use cases
+
+| Situation | What Tollgate does |
+| --- | --- |
+| Several teams share one provider account, and nobody knows who spends what | Each team gets a project, keys, and a budget. The report shows the cost by project, key, model, or day |
+| A program with an error calls a model all night | Its key has a limit for requests and money. It stops there, and the others go on |
+| The provider is down | The same model name continues with another provider. Applications change nothing |
+| A model should be replaced | An administrator publishes a new version of the routing, and can go back to the old one |
+| Data of a customer must stay in the EU, or must not be stored | The tenant only gets deployments with that region and that rule for storage |
+| A key was published by mistake | It is revoked in one call, or rotated without a gap |
+
+## Quick start
+
+You need Docker. This starts one gateway with a fake provider, so it costs nothing and needs no account:
 
 ```sh
+git clone https://github.com/ductai202/tollgate-ai.git
+cd tollgate-ai
 docker compose -f deploy/compose/compose.yaml up --build --detach
-sh tests/e2e/smoke.sh
 ```
 
-The [gateway README](gateway/README.md) shows how to send requests and trigger failures.
+Then use it like OpenAI, here with `pip install openai`. The key is public on purpose and only works with the fake provider:
 
-To run the whole system in a local Kubernetes cluster, with a demo in eight steps, follow [Kubernetes on your machine](deploy/README.md#kubernetes-on-your-machine). The published chart is described [below that](deploy/README.md#kubernetes-in-a-company).
+```python
+from openai import OpenAI
 
-To see everything together with a dashboard, traces, and alerts, follow [Telemetry](deploy/README.md#telemetry).
+client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="tgw_k_dev_" + "de" * 32)
 
-The [admin console design](docs/design/console/README.md) shows mockups of the planned console.
+for chunk in client.chat.completions.create(
+    model="chat-default",
+    messages=[{"role": "user", "content": "Hello"}],
+    stream=True,
+):
+    if chunk.choices:
+        print(chunk.choices[0].delta.content or "", end="")
+```
 
-## Components
+To stop it: `docker compose -f deploy/compose/compose.yaml down`.
 
-| Component | Stack | Responsibility |
+| To see more | Command | Guide |
 | --- | --- | --- |
-| [`gateway/`](gateway) | Go | Data plane: request handling, streaming, provider adapters, routing, admission control, failover |
-| [`control-plane/`](control-plane) | C# / .NET | Tenants, API keys, policies, budgets, usage ledger, audit |
-| [`console/`](console) | Angular | Administrative UI. **Not built yet**, planned for Phase 8 |
-| [`contracts/`](contracts) | OpenAPI / JSON Schema | Public API and the policy-snapshot contract between the two planes |
+| Failures on purpose | A message that starts with `fake:` | [Gateway](gateway/README.md#trigger-failures) |
+| The whole system with a dashboard and traces | `python tests/e2e/telemetry.py --keep` | [Telemetry](deploy/README.md#telemetry) |
+| Three gateways in Kubernetes, and a demo in eight steps | `python deploy/kind/up.py`, then `python deploy/kind/demo.py` | [Kubernetes on your machine](deploy/README.md#kubernetes-on-your-machine) |
+| The published, signed chart in your own cluster | `helm install` | [Kubernetes in a company](deploy/README.md#kubernetes-in-a-company) |
 
-Supporting infrastructure: PostgreSQL (authoritative state) and Redis (distributed admission control). Other infrastructure is added only when a workload justifies it.
+## How to use it
 
-The data plane never calls the control plane synchronously per LLM request. It serves traffic from versioned, validated policy snapshots.
+**[Using Tollgate, step by step](docs/guides/using-tollgate.md)** goes from an empty system to a key that calls a model, stays within its budget, and is revoked. Every command was run. It starts with:
+
+```sh
+python deploy/compose/up.py
+```
+
+| Step | Who | Call |
+| --- | --- | --- |
+| Create a tenant with its regions and models | Platform administrator | `POST /admin/v1/tenants` |
+| Set its budget and limits | Platform administrator | `PUT /admin/v1/tenants/{tenant}/limits` |
+| Create a project and a key | Tenant administrator | `POST .../projects`, `POST .../keys` |
+| **Call a model** | Application | `POST /v1/chat/completions` |
+| See the cost | Everyone in the tenant | `GET .../usage?group_by=project` |
+| Rotate or revoke a key | Tenant administrator | `POST .../rotate`, `POST .../revoke` |
+| Change which provider answers | Platform administrator | `PUT /admin/v1/routing/draft`, then `publish` |
+
+There is no admin console yet, so administrators use the [Admin API](contracts/openapi/admin.v1.json). To connect a real provider, see [the end of the guide](docs/guides/using-tollgate.md#use-a-real-provider).
+
+## Results
+
+Measured on one laptop, with a fake provider that answers at once. The [benchmark report](docs/benchmarks/README.md) has the method, the raw data, and the weak places.
+
+| Question | Target | Measured |
+| --- | --- | --- |
+| Time added by the gateway, p99 at 500 requests/s | 10 ms | 1.5 to 2.9 ms |
+| Streams at the same time on one gateway | 1,000 without an error | 1,000, no error in three runs |
+| Time until a revoked key stops, p99 | 2 s | 0.52 s |
+| One limit over three gateways | Never passed | 619 requests passed, 620 were allowed |
+| Update of all gateways in Kubernetes, with open streams | No silent end | 104 streams, none cut |
+| One gateway killed without a warning | Every provider call in the ledger | 79 of 79 |
+
+**Outages were played through on the running system.** Here a provider goes silent for eight minutes. After about 65 seconds of errors its circuit opens, and the fallback answers until it is back. The first try found a real defect, and the [incident report](docs/incidents/2026-12-26-provider-silent.md) shows both runs.
+
+![Grafana during the outage: calls move from the first provider to the second and back, and the circuit of the first one is open or probing](docs/incidents/images/provider-after-circuit.png)
+
+## How it is built
+
+| Part | Technology | Job |
+| --- | --- | --- |
+| [`gateway/`](gateway) | Go 1.27 | Handles each request: key, limits, choice of the model, streaming, fallback |
+| [`control-plane/`](control-plane) | C#, .NET 10 | Tenants, keys, roles, routing versions, budgets, ledger, audit |
+| [`contracts/`](contracts) | OpenAPI, JSON Schema | What both sides agree on. Go and .NET test the same files |
+| [`deploy/`](deploy) | Docker Compose, Helm | Local setups, the Kubernetes chart, dashboard, and alert rules |
+| [`tests/`](tests) | Python, k6 | Whole system, faults, Kubernetes, load, and tests of the tests |
+| [`console/`](console) | Angular | Admin console. **Not built yet** |
+
+Three ideas carry the design:
+
+1. **The gateway never waits for the control plane.** It works with a checked copy of the policy, and goes on for 15 minutes if the control plane is away ([ADR-0001](docs/adr/0001-control-and-data-plane.md)).
+2. **Check and reserve in one step.** One script in Redis checks all limits and reserves the money, so gateways cannot pass a limit together ([ADR-0003](docs/adr/0003-admission-and-ledger.md)).
+3. **An unknown cost is never free.** If nobody knows whether a provider did the work, the full estimate is charged until somebody corrects it.
+
+All 20 decisions, with their advantages and trade-offs, are in the [ADRs](docs/adr/README.md).
 
 ## Known limitations
 
@@ -42,60 +136,67 @@ The data plane never calls the control plane synchronously per LLM request. It s
 - **Everything was measured on one laptop.** It is not known if three gateways do more than two.
 - **In a sudden outage, some clients get an error** although a healthy provider is there: [91 of 101 in a test](docs/benchmarks/README.md#outage-in-the-middle-of-100-requests).
 - **A provider that goes silent is noticed late:** after 60 seconds in a stream, and only at the deadline of 10 minutes without streaming.
-- **Both services share one Redis account.** Separate rights for each are not possible yet, see T-13 in the [threat model](docs/security/threat-model.md#state-of-the-controls).
+- **Both services share one Redis account with all rights,** because the gateway cannot use a named account yet. See T-13 in the [threat model](docs/security/threat-model.md#state-of-the-controls).
+- **Thinking blocks of Anthropic are lost** between two calls of a conversation with tools, because the format of OpenAI has no place for them ([ADR-0005](docs/adr/0005-strict-compatibility.md)).
 - **The autoscaler was never seen reacting to load,** and network rules were only tested in CI.
 - **Alerts call nobody.** They are shown in Prometheus and Grafana.
 
-Each design document lists more: [limits and ledger](docs/architecture/limits-and-ledger.md#known-limits), [routing](docs/architecture/routing-and-resilience.md#known-limits), [telemetry and load](docs/architecture/observability-and-load.md#known-limits), and [Kubernetes](docs/architecture/kubernetes.md#known-limits).
+The design documents list more: [limits and ledger](docs/architecture/limits-and-ledger.md#known-limits), [routing](docs/architecture/routing-and-resilience.md#known-limits), [telemetry and load](docs/architecture/observability-and-load.md#known-limits), and [Kubernetes](docs/architecture/kubernetes.md#known-limits).
 
-## Design documents
+## Documentation
 
-- [Product requirements](docs/PRD.md)
-- [Architecture](docs/architecture/README.md), [API contract](docs/architecture/api-contract.md), and [data model](docs/architecture/data-model.md)
-- [Invariants and failure scenarios](docs/architecture/invariants-and-failures.md)
-- [Threat model](docs/security/threat-model.md)
-- [Architecture decisions](docs/adr/README.md)
-- [Roadmap, progress, and acceptance tests](docs/ROADMAP.md)
-- Plans of [Phase 9](docs/plans/phase-9.md) and [Phase 8](docs/plans/phase-8.md)
-- [Reading the gateway code as a C# developer](docs/guides/go-for-csharp-developers.md)
-- [Phase 3 review guide, with diagrams](docs/guides/phase-3-review.md)
-- [Phase 4 design](docs/architecture/control-plane.md) with diagrams in the review guides for [4a](docs/guides/phase-4a-review.md), [4b](docs/guides/phase-4b-review.md), and [4c](docs/guides/phase-4c-review.md)
-- [Phase 5 design](docs/architecture/limits-and-ledger.md), with diagrams in the review guides for [5a](docs/guides/phase-5a-review.md), [5b](docs/guides/phase-5b-review.md), and [5c](docs/guides/phase-5c-review.md)
-- [Phase 6 design](docs/architecture/routing-and-resilience.md), with diagrams in the review guides for [6a](docs/guides/phase-6a-review.md), [6b](docs/guides/phase-6b-review.md), and [6c](docs/guides/phase-6c-review.md)
-- [Phase 7 design](docs/architecture/observability-and-load.md), with diagrams in the review guides for [7a](docs/guides/phase-7a-review.md), [7b](docs/guides/phase-7b-review.md), and [7c](docs/guides/phase-7c-review.md)
-- [Phase 9 design](docs/architecture/kubernetes.md), with diagrams in the review guides for [9a](docs/guides/phase-9a-review.md), [9b](docs/guides/phase-9b-review.md), and [9c](docs/guides/phase-9c-review.md), and [how to install it in Kubernetes](deploy/README.md#kubernetes-on-your-machine)
-- [Benchmark report](docs/benchmarks/README.md)
-- [Runbooks](docs/runbooks/README.md), [incident reports](docs/incidents/README.md), and [the test of each failure](docs/architecture/failure-tests.md)
+| If you want to | Read |
+| --- | --- |
+| Understand the system | [Requirements](docs/PRD.md), [architecture](docs/architecture/README.md), [data model](docs/architecture/data-model.md), [decisions](docs/adr/README.md) |
+| Use it | [Step by step](docs/guides/using-tollgate.md) |
+| Call the gateway | [API contract](docs/architecture/api-contract.md), [OpenAPI](contracts/openapi/gateway.v1.yaml) |
+| Install and operate it | [Deployment](deploy/README.md), [runbooks](docs/runbooks/README.md), [incident reports](docs/incidents/README.md) |
+| Judge if it is safe and correct | [Threat model](docs/security/threat-model.md), [invariants](docs/architecture/invariants-and-failures.md), [the test of each failure](docs/architecture/failure-tests.md) |
+| Learn Go, coming from C# | [Reading the gateway code as a C# developer](docs/guides/go-for-csharp-developers.md) |
 
-## Repository layout
+<details>
+<summary><b>Design, review guide, and evidence of each phase</b></summary>
 
-```text
-gateway/          Go data plane
-control-plane/    .NET control plane
-console/          Angular admin console, not built yet
-contracts/        API and cross-service contracts
-deploy/           Docker Compose, Helm chart, dashboard, and alert rules
-tests/            End-to-end, Kubernetes, load, and mutation tests
-docs/             Requirements, architecture, ADRs, runbooks, evidence
-```
+The evidence says what was run, with which result, and what it does not show.
 
-Unit and integration tests live next to the code they cover.
+| Phase | Design | Review guides, with diagrams | Evidence |
+| --- | --- | --- | --- |
+| 2 | [Architecture](docs/architecture/README.md) | | [2](docs/evidence/phase-2.md) |
+| 3 | [API contract](docs/architecture/api-contract.md) | [3](docs/guides/phase-3-review.md) | [3](docs/evidence/phase-3.md) |
+| 4 | [Control plane](docs/architecture/control-plane.md) | [4a](docs/guides/phase-4a-review.md), [4b](docs/guides/phase-4b-review.md), [4c](docs/guides/phase-4c-review.md) | [4a](docs/evidence/phase-4a.md), [4b](docs/evidence/phase-4b.md), [4c](docs/evidence/phase-4c.md) |
+| 5 | [Limits and ledger](docs/architecture/limits-and-ledger.md) | [5a](docs/guides/phase-5a-review.md), [5b](docs/guides/phase-5b-review.md), [5c](docs/guides/phase-5c-review.md) | [5a](docs/evidence/phase-5a.md), [5b](docs/evidence/phase-5b.md), [5c](docs/evidence/phase-5c.md) |
+| 6 | [Routing and resilience](docs/architecture/routing-and-resilience.md) | [6a](docs/guides/phase-6a-review.md), [6b](docs/guides/phase-6b-review.md), [6c](docs/guides/phase-6c-review.md) | [6a](docs/evidence/phase-6a.md), [6b](docs/evidence/phase-6b.md), [6c](docs/evidence/phase-6c.md) |
+| 7 | [Observability and load](docs/architecture/observability-and-load.md) | [7a](docs/guides/phase-7a-review.md), [7b](docs/guides/phase-7b-review.md), [7c](docs/guides/phase-7c-review.md) | [7a](docs/evidence/phase-7a.md), [7b](docs/evidence/phase-7b.md), [7c](docs/evidence/phase-7c.md) |
+| 9 | [Kubernetes](docs/architecture/kubernetes.md) | [9a](docs/guides/phase-9a-review.md), [9b](docs/guides/phase-9b-review.md), [9c](docs/guides/phase-9c-review.md) | [9a](docs/evidence/phase-9a.md), [9b](docs/evidence/phase-9b.md), [9c](docs/evidence/phase-9c.md) |
+| 8 | [Plan](docs/plans/phase-8.md), [mockups](docs/design/console/README.md) | | Not started |
+
+</details>
 
 ## Roadmap
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 0 | Repository and environment investigation | Done |
-| 1 | PRD, architecture, ADRs, threat model, acceptance criteria | Done |
-| 2 | Minimal Go gateway, fake provider, API contract | Done |
-| 3 | Real provider adapters and streaming correctness | Merged. Test against the real APIs still open |
-| 4 | .NET control plane, tenant and API-key management | Done |
-| 5 | Distributed quotas, budgets, usage ledger | Done: limits (5a), budgets and ledger (5b), failures (5c) |
-| 6 | Routing, retries, failover, circuit breakers | Done |
-| 7 | Observability, fault injection, load testing | Done |
-| 8 | Admin console, prompt registry, evaluation hooks | Not started |
-| 9 | Kubernetes, Helm, CI/CD, documentation, demo | Done: chart (9a), updates (9b), release v0.1.0 (9c) |
-| 10 | Optional: MCP, semantic cache, advanced governance | Not started |
+| 1 | Requirements, architecture, threat model | Done |
+| 2 | First gateway with a fake provider | Done |
+| 3 | OpenAI and Anthropic adapters, streaming | Merged. The test against the real APIs is open |
+| 4 | Control plane, tenants, and keys | Done |
+| 5 | Limits, budgets, and ledger | Done |
+| 6 | Routing, retries, fallback, and circuits | Done |
+| 7 | Telemetry, fault tests, and load tests | Done |
+| 9 | Kubernetes, signed releases, and a demo | Done, released as [v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0) |
+| 8 | Admin console, prompt registry, and evaluation | Next |
+| 10 | Optional: MCP, semantic cache, and more | Not planned in detail |
+
+Phase 9 came before Phase 8 [on purpose](docs/ROADMAP.md#changes-proposed-to-the-original-plan). What is still open in each phase is in the [progress table](docs/ROADMAP.md#progress).
+
+## Tests
+
+```sh
+cd gateway && go test ./...        # needs Go
+cd control-plane && dotnet test    # needs the .NET SDK and Docker
+```
+
+The [test overview](tests/README.md) has all others, and which of them run in CI.
 
 ## License
 

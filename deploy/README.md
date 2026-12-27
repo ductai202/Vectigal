@@ -2,6 +2,15 @@
 
 `compose/` holds the local environments: `compose.yaml` for the gateway, `control-plane.yaml` for the PostgreSQL of the control plane, and `full.yaml` for the whole system, which `tests/e2e/policy.py` starts. Three more files are added to `full.yaml`: `telemetry.yaml` for metrics and traces, `faults.yaml` for the fault tests, and `load.yaml` for the load tests. `observability/` has the dashboard and the alert rules. `postgres/` creates its database roles. `helm/tollgate` is the Kubernetes chart, `helm/development` has everything around it for a test, and `kind/` starts both on one machine.
 
+## Docker Compose on your machine
+
+```sh
+python deploy/compose/up.py         # starts the whole system with a fake provider, always with empty data
+python deploy/compose/up.py --down  # stops it, and deletes its data
+```
+
+It writes a token for the administrator, which is valid for 8 hours. [Using Tollgate, step by step](../docs/guides/using-tollgate.md) continues from there.
+
 ## Kubernetes on your machine
 
 You need Docker, Python, [kind](https://kind.sigs.k8s.io) 0.33, [Helm](https://helm.sh) 4, and kubectl 1.37. On Linux, `sh deploy/kind/tools.sh <folder>` downloads the last three and checks them.

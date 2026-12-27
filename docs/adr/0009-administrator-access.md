@@ -40,7 +40,7 @@ The Admin API issues keys and changes policy. It needs to know who the caller is
 
 Costs that we accept:
 
-- **A real identity provider has not been tested.** That is part of Phase 8.
+- **Only one identity provider was tested:** Dex, in a local cluster ([Phase 9a](../evidence/phase-9a.md)). The login of a browser is part of Phase 8.
 - Changing a platform administrator needs a restart and leaves no audit event.
 - A tenant administrator can appoint others, so a stolen account can add an accomplice. The audit log shows it.
 

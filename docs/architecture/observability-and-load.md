@@ -153,7 +153,7 @@ Everything runs on the developer's laptop **(developer)**: 8 CPUs and 7.6 GB for
 
 | Failure | Defence | Test |
 | --- | --- | --- |
-| Too many label values fill Prometheus | Labels only from fixed lists and from the snapshot | A client sends 1,000 unknown models, and the number of series does not grow |
+| Too many label values fill Prometheus | Labels only from fixed lists and from the snapshot | A client sends 100 unknown models, and the number of series does not grow |
 | A prompt or key reaches telemetry | Fixed fields | Search all metrics, traces, and logs for canary strings |
 | Prometheus or Jaeger is away | Sending happens in the background, with a full queue dropping data | Stop both during traffic |
 | Telemetry makes requests slow | Measured | Overhead with telemetry on and off |

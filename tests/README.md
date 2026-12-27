@@ -11,6 +11,7 @@ Unit and integration tests live next to the code they cover, as is usual in Go a
 | Helm chart, without a cluster | `tests/helm` | Python | `python tests/helm/chart.py` |
 | Whole system in Kubernetes | `tests/e2e/cluster.py` | Python | See [`deploy/README.md`](../deploy/README.md#kubernetes-on-your-machine) |
 | Updates, scaling, and a killed gateway in Kubernetes | `tests/e2e/updates.py` | Python | As above, after `cluster.py` |
+| What must not be in an image | `tests/helm/images.py` | Python | `python tests/helm/images.py <image>` |
 | Official client libraries | `tests/sdk` | Python, JavaScript | See `.github/workflows/gateway.yml` |
 | Tests of the tests | `tests/mutation` | Python | `python tests/mutation/run.py` |
 | Alert rules | `deploy/observability/alerts_test.yml` | Prometheus rules | See `deploy/README.md` |

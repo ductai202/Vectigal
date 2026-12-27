@@ -16,8 +16,8 @@ The model provider is the scripted fake. Three gateways run, and clients send re
 | Streams of 60 seconds during the update | All 6 ended with the error `stream_interrupted` |
 | From 3 gateways to 5 and back | 40 streams, none refused, none cut |
 | One limit of 600 a minute, a fourth gateway starts in the middle | 335 requests passed, at most 337 may. 4,282 were refused. The gateways answered 690, 1,269, 1,321, and 1,337 |
-| The autoscaler is switched on, an update follows, and it is switched off | Never fewer than 3 gateways. The update kept the 5 that ran |
-| One gateway is killed without a warning | 40 streams complete, 4 cut, 4 refused until it was back. The provider got 79 calls, and the ledger has 79. 4 of them came late, each with its full estimate of 242 micro-USD |
+| The autoscaler is switched on, an update follows, and it is switched off | Kubernetes never wanted fewer than 3 gateways. The update kept the 5 that ran |
+| One gateway is killed without a warning | 40 streams complete, 4 cut, 4 refused until it was back. The provider got 79 calls, and the ledger has 79. 4 of them came late, each with a cost of 242 micro-USD |
 | Two gateways are asked to leave at once | The second one had to wait |
 | An update of both services with a failing migration, then one with a new column, then back | 6,685 requests, no error. After the failed one, the old version went on |
 | Network policies | **Not possible on this laptop**, see below. In CI: a pod with the rights of a gateway reaches the control plane, Redis, and the provider, but not PostgreSQL and not the identity provider. Nobody reaches the internal port 8081 |
@@ -39,7 +39,8 @@ The chart tests were written first and failed. The tests for the network and for
 ## Found along the way
 
 - **Switching the autoscaler on took two of three gateways away.** Helm then removes the number of gateways, and Kubernetes takes 1 until the autoscaler corrects it. An independent review predicted this, and a new test showed it. The chart now keeps the number that runs.
-- **A wrong port could have blocked every later update.** The migration runs before Helm changes the network rules, so it met the old, wrong ones. It now has its own rules. The review found this too.
+- **A wrong port could have blocked every later update.** The migration runs before Helm changes the network rules, so it met the old, wrong ones. It now has its own rules. The review predicted this, but it was not seen: kind enforces the rules late, so a migration can get through even with wrong ones.
+- **A rollback while the autoscaler is on is refused at first.** Helm finds a number of gateways that it did not set. A second review predicted this, and the test now covers it. The guide now names `--force-conflicts`. The attempt also showed a trap: after a refused rollback, `helm rollback` without a revision goes to the version that you wanted to leave.
 - **Rules need a moment for a new pod.** In CI, a new pod could reach PostgreSQL in about its first second. After that, it could not.
 - **The kernel of WSL2 cannot enforce network policies in kind.** It has no `NFT_QUEUE`. The policies existed, and every connection stayed open, without any warning for the user. The test says "SKIPPED" on such a machine, and refuses to skip in CI.
 - **A new limit needs up to 6 seconds to reach every gateway.** The first version of the test waited 2 seconds, and 380 requests passed where 340 were allowed. With the full wait, the limit held in every run. This is the known delay of the policy, and not a hole in the limit.

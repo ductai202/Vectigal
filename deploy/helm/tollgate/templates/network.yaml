@@ -7,7 +7,7 @@
     - ipBlock: { cidr: "::/0", except: ["fd00:ec2::254/128"] }
     - namespaceSelector: {} # some networks do not count pods as addresses
   ports:
-    {{- range uniq . }}
+    {{- range . | toStrings | uniq }}
     - { port: {{ . }}, protocol: TCP }
     {{- end }}
 {{- end }}

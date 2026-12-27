@@ -53,8 +53,9 @@ A stream that is longer than 25 seconds is cut by an update, with an error that 
 ## Consequences
 
 - Network policies only work if the network of the cluster enforces them. Kubernetes gives no warning if it does not. kind on WSL2 is such a case, so this test runs in CI.
-- Some networks need a moment until the rules hold for a new pod. In kind it was about a second, in which a new pod could reach everything.
+- Some networks need a moment until the rules hold for a new pod. In kind it was about a second, in which a new pod could reach PostgreSQL.
 - A database on an unusual port needs `controlPlane.egressPorts`. A provider inside the cluster, whose pods listen on another port than its service, needs `gateway.egressPorts`.
 - The rules of the migration are a hook, so they are new before it runs. `helm uninstall` leaves them behind, like the last migration job.
-- The autoscaler needs the metrics server. It has not been tried with real numbers yet. Switching it off needs `--force-conflicts`, because Helm does not take a number that another part has set.
+- The autoscaler needs the metrics server. It has not been tried with real numbers yet. Switching it off, and a rollback, need `--force-conflicts`, because Helm does not take a number that another part has set.
+- The chart reads the number of running gateways from the cluster. A tool that only renders the chart, such as Argo CD, cannot do that, and must be told to ignore `replicas`.
 - Many quiet streams use memory and little CPU, so the autoscaler does not see them.

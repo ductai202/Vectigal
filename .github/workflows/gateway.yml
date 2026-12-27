@@ -63,6 +63,7 @@ jobs:
         with: { python-version: "3.14" }
       - run: pip install -r ../tests/sdk/requirements.txt && python ../tests/sdk/check.py
       - run: npm ci --prefix ../tests/sdk && node ../tests/sdk/check.mjs
+      - run: python ../tests/helm/images.py tollgate-gateway
       - uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: tollgate-gateway

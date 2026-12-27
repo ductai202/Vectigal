@@ -65,7 +65,7 @@ Earlier tests signed their own administrator tokens, which the control plane onl
 
 **How an update runs.** First the migration. Then one new pod starts, becomes ready, and replaces an old one, so there are never fewer pods than before. A new pod is ready only when it has the policy.
 
-**How to go back.** `helm rollback` brings the old version back, but not the old database. That works because a migration may only add things that the version before does not need. Removing a column takes two releases.
+**How to go back.** `helm rollback <revision>` brings the old version back, but not the old database. That works because a migration may only add things that the version before does not need. Removing a column takes two releases.
 
 **When both sides of a contract change,** the order matters. Update one part first, with `controlPlane.image` or `gateway.image`, and then the other. The release notes must say so.
 
@@ -76,12 +76,12 @@ Earlier tests signed their own administrator tokens, which the control plane onl
 | Anywhere | Gateway, port 8080 |
 | Gateway | Control plane, and the ports of Redis, the providers, telemetry, and names (DNS) |
 | Anywhere | Control plane, port 8443, where every call needs a token |
-| Control plane and migration | The ports in `controlPlane.egressPorts` (PostgreSQL, Redis, identity provider), telemetry, and names (DNS) |
+| Control plane and migration | The ports in `controlPlane.egressPorts` (PostgreSQL, Redis, identity provider), and names (DNS). The control plane also telemetry |
 | Neither of them | The address of cloud metadata, `169.254.169.254` |
 
 The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts are checked by the gateway itself. Port 53 is open to every address, also to the one of cloud metadata. The migration has its own rules, which are renewed before it runs. So the next update can always correct a wrong port.
 
-**More pods under load.** `gateway.autoscaling` starts more gateways when their average CPU is above a value. The [load tests](../benchmarks/README.md#limit-of-one-gateway) showed that CPU is most likely what ends first. It is off by default, because it needs the metrics server in the cluster. While it is on, an update keeps the number of gateways that run.
+**More pods under load.** `gateway.autoscaling` starts more gateways when their average CPU is above a value. The [load tests](../benchmarks/README.md#limit-of-one-gateway) showed that CPU is most likely what ends first. It is off by default, because it needs the metrics server in the cluster. While it is on, an update keeps the number of gateways that run. A rollback takes the number of the old revision, and needs `--force-conflicts`.
 
 ### Test cases
 
@@ -95,7 +95,7 @@ The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts 
 | Far more requests than one limit of 600 a minute allows, on 3 gateways, and a fourth that starts in the middle | At most the limit passes, and every gateway got requests |
 | One gateway is killed without a warning | Only its streams are cut. Every call of the provider reaches the ledger, the lost ones after up to 11 minutes with their full estimate |
 | Two gateways are asked to leave at once | The second one must wait |
-| The autoscaler is switched on, an update follows, and it is switched off | The number of gateways never falls below the lowest one, and the update does not change it |
+| The autoscaler is switched on, an update follows, and it is switched off | The number of gateways that Kubernetes wants never falls below the lowest one, and the update does not change it. The way back works |
 | An update with a failing migration | It stops, and the old version goes on |
 | An update of both services with a new column, then back | Requests pass all the time, and the old version works with the new column |
 | A pod with the rights of a gateway calls PostgreSQL | No connection. The control plane and Redis answer |
@@ -103,7 +103,29 @@ The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts 
 
 ## 9c: delivery
 
-Written before 9c begins, in this file.
+![A tag must be on main with all tests passed. Both images are built and scanned, then published and signed with the chart, and checked](images/phase-9c-release.png)
+
+**Each change** is installed on a new cluster in GitHub Actions, with the same commands as on a laptop. This cluster is the staging environment: it lives for some minutes, and has no real data.
+
+**A release** starts with a tag such as `v0.1.0`:
+
+1. The commit must be on `main`, and all its tests must have passed.
+2. Both images are built and scanned. A known serious vulnerability that has a fix, a secret, a file of the Development mode, a shell, or a root user stops the release. Each pull request runs the same scan.
+3. The images are published for Intel and ARM, each with a list of its parts (SBOM) and a record of how it was built.
+4. The chart gets the digests of these images, so it can never install others.
+5. Images and chart are signed. There is no signing key that could be stolen: GitHub confirms which workflow of which repository made them.
+6. The release is created. Then a second job without any login checks the signatures, as a user would do it.
+
+**Production.** There is none. A company would add an approval step before its own installation: a GitHub environment with reviewers, or the approval of its own tool.
+
+### Test cases
+
+| Case | Expected |
+| --- | --- |
+| An image with a development setting, a shell, or that runs as root | [`images.py`](../../tests/helm/images.py) refuses it |
+| A tag on a commit whose tests did not pass | Nothing is published |
+| `cosign verify` with another identity | Refused |
+| [`demo.py`](../../deploy/kind/demo.py) | Runs from start to end in less than 5 minutes |
 
 ## Known limits
 

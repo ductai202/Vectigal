@@ -1,0 +1,9 @@
+flowchart LR
+  tag(["Tag v0.1.0"]) --> tests{"On main, and<br/>all tests passed?"}
+  tests -- no --> stop(["Nothing<br/>is published"])
+  tests -- yes --> scan{"Build and scan:<br/>clean?"}
+  scan -- no --> stop
+  scan -- yes --> push["Publish and sign<br/>two images, each with<br/>its list of parts"]
+  push --> chart["Publish and sign<br/>the chart, which<br/>names both images"]
+  chart --> release["Create<br/>the release"]
+  release --> check(["Check the signatures<br/>without a login"])

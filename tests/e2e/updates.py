@@ -66,6 +66,10 @@ def scale(key):
     nothing_lost("from 3 gateways to 5 and back", traffic)
 
 
+def revision():
+    return json.loads(subprocess.run(["helm", "history", "tollgate", "--namespace", NAMESPACE, "-o", "json"], check=True, capture_output=True, text=True).stdout)[-1]["revision"]
+
+
 def autoscaler(key):
     """Without the metrics server it knows no load, but it still keeps the lowest and the highest number."""
     seen, stop = [], threading.Event()
@@ -86,18 +90,25 @@ def autoscaler(key):
     try:
         upgrade(maxReplicas=6)
         time.sleep(20)
+        before = revision()
         assert min(seen) == 3, f"switching it on took gateways away: {seen}"
         kubectl("scale", GATEWAYS, "--replicas=5")  # as if there was much load
         settled()
         seen.clear()
         upgrade(cpu="800m")
         assert set(seen) == {5}, f"an update changed the number that the autoscaler has chosen: {seen}"
+        back = ("helm", "rollback", "tollgate", before, "--namespace", NAMESPACE, "--wait", "--timeout", "5m")
+        refused = run(*back, check=False, stderr=subprocess.PIPE)
+        assert refused.returncode != 0 and ".spec.replicas" in refused.stderr, "the guide says that this needs --force-conflicts"
+        run(*back, "--force-conflicts")
+        time.sleep(3)
+        assert min(seen) >= 3 and seen[-1] == 3, f"the way back took too many gateways away: {seen}"
     finally:
         stop.set()
         watcher.join()
         install("--reset-then-reuse-values", "--set", "gateway.autoscaling.maxReplicas=0", "--set", "gateway.autoscaling.cpu=700m", "--force-conflicts")
     assert replicas() == 3
-    print("ok   the autoscaler can be switched on and off, and an update keeps its number of gateways")
+    print("ok   the autoscaler can be switched on and off, an update keeps its number of gateways, and there is a way back")
 
 
 def one_limit(key):
@@ -207,7 +218,7 @@ def version(deployment="deployment/tollgate-control-plane"):
 
 
 def update_and_back(key):
-    revision = json.loads(subprocess.run(["helm", "history", "tollgate", "--namespace", NAMESPACE, "-o", "json"], check=True, capture_output=True, text=True).stdout)[-1]["revision"]
+    before = revision()
     old, old_gateway = version(), version(GATEWAYS)
     update = ("--reset-then-reuse-values", "--set", "controlPlane.image.tag=next", "--set", "gateway.image.tag=next")
     next_version()
@@ -225,7 +236,7 @@ def update_and_back(key):
         install(*update)
         assert column() and version().endswith(":next") and version(GATEWAYS).endswith(":next")
         customer("Made by the new version")
-        run("helm", "rollback", "tollgate", revision, "--namespace", NAMESPACE, "--wait", "--timeout", "5m")
+        run("helm", "rollback", "tollgate", before, "--namespace", NAMESPACE, "--wait", "--timeout", "5m")
         assert column() and (version(), version(GATEWAYS)) == (old, old_gateway)
         _, _, issued = customer("Made by the old version again")
         wait("a key of the old version works with the new database", lambda: request(PORT, issued["token"], "hi", False) == "ok")

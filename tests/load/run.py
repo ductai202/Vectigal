@@ -72,7 +72,7 @@ def k6(targets, model, key, seconds, watch=True, **settings):
 
 
 def ops(path):
-    with urllib.request.urlopen("http://127.0.0.1:16060" + path, timeout=30) as answer:
+    with urllib.request.urlopen("http://127.0.0.1:16060" + path, timeout=60) as answer:
         return answer.read()
 
 

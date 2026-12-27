@@ -16,9 +16,9 @@ os.environ["KUBECONFIG"] = str(ROOT / "deploy/kind/.kubeconfig")
 IMAGES = {"tollgate-gateway": ("gateway", "gateway"), "tollgate-fake-provider": ("gateway", "fakeprovider"), "tollgate-control-plane": ("control-plane", None)}
 
 
-def run(*command, **more):
+def run(*command, check=True, **more):
     print("$", *command, flush=True)
-    return subprocess.run([str(c) for c in command], check=True, text=True, encoding="utf-8", **more)
+    return subprocess.run([str(c) for c in command], check=check, text=True, encoding="utf-8", **more)
 
 
 def kubectl(*arguments, **more):
@@ -36,8 +36,8 @@ def build():
     return tags
 
 
-def install(*more):
-    run("helm", "upgrade", "tollgate", CHARTS / "tollgate", "--install", "--namespace", NAMESPACE, "--values", DEVELOPMENT, "--wait", "--timeout", "5m", *more)
+def install(*more, check=True):
+    return run("helm", "upgrade", "tollgate", CHARTS / "tollgate", "--install", "--namespace", NAMESPACE, "--values", DEVELOPMENT, "--wait", "--timeout", "5m", *more, check=check)
 
 
 def up():

@@ -10,6 +10,7 @@ Unit and integration tests live next to the code they cover, as is usual in Go a
 | Whole system (end to end) | `tests/e2e` | Python, shell | `python tests/e2e/policy.py`, `python tests/e2e/telemetry.py`, `sh tests/e2e/smoke.sh` |
 | Helm chart, without a cluster | `tests/helm` | Python | `python tests/helm/chart.py` |
 | Whole system in Kubernetes | `tests/e2e/cluster.py` | Python | See [`deploy/README.md`](../deploy/README.md#kubernetes-on-your-machine) |
+| Updates, scaling, and a killed gateway in Kubernetes | `tests/e2e/updates.py` | Python | As above, after `cluster.py` |
 | Official client libraries | `tests/sdk` | Python, JavaScript | See `.github/workflows/gateway.yml` |
 | Tests of the tests | `tests/mutation` | Python | `python tests/mutation/run.py` |
 | Alert rules | `deploy/observability/alerts_test.yml` | Prometheus rules | See `deploy/README.md` |

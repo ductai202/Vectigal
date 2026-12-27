@@ -7,7 +7,7 @@
 
 | Rule | How Kubernetes can break it | Defence |
 | --- | --- | --- |
-| A stream never ends silently (INV-06, FS-21) | A pod still gets requests while it stops, or is killed too early | A pause before the stop (9b), and 45 s until it is killed |
+| A stream never ends silently (INV-06, FS-21) | A pod still gets requests while it stops, or is killed too early | A pause before the stop, and 45 s until it is killed |
 | One limit holds over all pods (INV-04) | Pods start and stop at any time | Counters are in Redis, never in a pod |
 | An unknown outcome is never free (INV-08) | A pod is killed in the middle of a request | Its reservation is closed later, with the full estimate |
 | Old and new versions work together | Both run during an update | Each migration also works with the version before |
@@ -59,7 +59,47 @@ Earlier tests signed their own administrator tokens, which the control plane onl
 
 ## 9b: behavior under change
 
-Written before 9b begins, in this file.
+![A pod leaves the service, finishes its streams, and only then stops](images/phase-9b-rolling.png)
+
+**How a gateway leaves.** Kubernetes tells the pod to stop and takes it out of the service at the same time, so for a moment new requests still arrive. The pod therefore waits 5 s, and still answers. Then it takes no new request, gives running streams 25 s, ends the rest with an error that a client can read, and closes the reservations. After 45 s it would be killed.
+
+**How an update runs.** First the migration. Then one new pod starts, becomes ready, and replaces an old one, so there are never fewer pods than before. A new pod is ready only when it has the policy.
+
+**How to go back.** `helm rollback` brings the old version back, but not the old database. That works because a migration may only add things that the version before does not need. Removing a column takes two releases.
+
+**When both sides of a contract change,** the order matters. Update one part first, with `controlPlane.image` or `gateway.image`, and then the other. The release notes must say so.
+
+**Who may talk to whom.** Network policies allow only this:
+
+| From | To |
+| --- | --- |
+| Anywhere | Gateway, port 8080 |
+| Gateway | Control plane, and the ports of Redis, the providers, telemetry, and names (DNS) |
+| Anywhere | Control plane, port 8443, where every call needs a token |
+| Control plane and migration | The ports in `controlPlane.egressPorts` (PostgreSQL, Redis, identity provider), telemetry, and names (DNS) |
+| Neither of them | The address of cloud metadata, `169.254.169.254` |
+
+The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts are checked by the gateway itself. Port 53 is open to every address, also to the one of cloud metadata. The migration has its own rules, which are renewed before it runs. So the next update can always correct a wrong port.
+
+**More pods under load.** `gateway.autoscaling` starts more gateways when their average CPU is above a value. The [load tests](../benchmarks/README.md#limit-of-one-gateway) showed that CPU is most likely what ends first. It is off by default, because it needs the metrics server in the cluster. While it is on, an update keeps the number of gateways that run.
+
+### Test cases
+
+[`updates.py`](../../tests/e2e/updates.py) runs them in the cluster:
+
+| Case | Expected |
+| --- | --- |
+| All gateways are replaced while 8 clients read streams | No request is refused, no stream is cut |
+| A stream that is longer than the wait | Ends with the error `stream_interrupted` |
+| From 3 gateways to 5 and back, with streams | The same |
+| Far more requests than one limit of 600 a minute allows, on 3 gateways, and a fourth that starts in the middle | At most the limit passes, and every gateway got requests |
+| One gateway is killed without a warning | Only its streams are cut. Every call of the provider reaches the ledger, the lost ones after up to 11 minutes with their full estimate |
+| Two gateways are asked to leave at once | The second one must wait |
+| The autoscaler is switched on, an update follows, and it is switched off | The number of gateways never falls below the lowest one, and the update does not change it |
+| An update with a failing migration | It stops, and the old version goes on |
+| An update of both services with a new column, then back | Requests pass all the time, and the old version works with the new column |
+| A pod with the rights of a gateway calls PostgreSQL | No connection. The control plane and Redis answer |
+| A wrong port for PostgreSQL is in force, then an update corrects it | A new control plane does not become ready. The update gets through, and it does |
 
 ## 9c: delivery
 
@@ -70,3 +110,4 @@ Written before 9c begins, in this file.
 - One laptop has one real machine. The loss of a machine is only simulated.
 - Network policies depend on the network of the cluster. They are tested with the one of kind.
 - A new certificate is only used after a restart of the control plane.
+- The autoscaler itself was not seen working. Only what the chart produces is tested, because the metrics server is not part of the local cluster.

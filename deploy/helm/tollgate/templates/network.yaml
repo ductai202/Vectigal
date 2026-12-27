@@ -1,0 +1,81 @@
+# Who may talk to whom. These rules know ports and not host names: the gateway itself checks the hosts of the providers.
+{{- define "tollgate.egress" -}}
+{{- /* Names (DNS, with 5353 for OpenShift), and the given ports. Never the address where a cloud keeps the credentials of its machines */ -}}
+- ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }, { port: 5353, protocol: UDP }, { port: 5353, protocol: TCP }]
+- to:
+    - ipBlock: { cidr: 0.0.0.0/0, except: [169.254.0.0/16] }
+    - ipBlock: { cidr: "::/0", except: ["fd00:ec2::254/128"] }
+    - namespaceSelector: {} # some networks do not count pods as addresses
+  ports:
+    {{- range uniq . }}
+    - { port: {{ . }}, protocol: TCP }
+    {{- end }}
+{{- end }}
+{{- define "tollgate.port" -}}
+{{- /* Call with (list "host:port" 443) */ -}}
+{{- $port := regexFind ":[0-9]+$" (index . 0) | trimPrefix ":" | default (index . 1) | int -}}
+{{- if or (lt $port 1) (gt $port 65535) }}
+{{- fail (printf "there is no port %d, see %s" $port (index . 0)) }}
+{{- end -}}
+{{ $port }}
+{{- end }}
+{{- $telemetry := list }}
+{{- range list .Values.telemetry.metricsEndpoint .Values.telemetry.tracesEndpoint }}
+{{- if . }}
+{{- $url := urlParse . }}
+{{- $telemetry = append $telemetry (include "tollgate.port" (list $url.host (ternary 443 80 (eq $url.scheme "https"))) | int) }}
+{{- end }}
+{{- end }}
+{{- $gateway := list (include "tollgate.port" (list (urlParse .Values.gateway.redis.url).host 6379) | int) }}
+{{- range .Values.gateway.providerHosts }}
+{{- $gateway = append $gateway (include "tollgate.port" (list . 443) | int) }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-gateway
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "tollgate.selector" (list . "gateway") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 8080, protocol: TCP }] # not 8081, which is only for the machine that runs the pod
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {{- include "tollgate.selector" (list . "control-plane") | nindent 14 }}
+      ports: [{ port: 8443, protocol: TCP }]
+    {{- include "tollgate.egress" (concat $gateway .Values.gateway.egressPorts $telemetry) | nindent 4 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-control-plane
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "tollgate.selector" (list . "control-plane") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 8443, protocol: TCP }]
+  egress:
+    {{- include "tollgate.egress" (concat .Values.controlPlane.egressPorts $telemetry) | nindent 4 }}
+---
+# The migration runs before Helm changes anything else, so its rules come even earlier. Otherwise a wrong
+# port in the rules in force would stop every update, also the one that corrects it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-migrate
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  podSelector:
+    matchLabels: {{- include "tollgate.selector" (list . "migrate") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- include "tollgate.egress" .Values.controlPlane.egressPorts | nindent 4 }}

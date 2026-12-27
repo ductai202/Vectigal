@@ -4,8 +4,14 @@
 gateway:
   image: { repository: ghcr.io/ductai202/tollgate-gateway, tag: "", digest: "" } # the tag is the version of the chart if empty
   replicas: 3
+  # More gateways when their average CPU is above this value, and never fewer than "replicas". 0 switches it off.
+  # Needs metrics-server in the cluster. Many quiet streams use little CPU, so watch the memory too
+  autoscaling: { maxReplicas: 0, cpu: 700m }
   # The hosts of the model providers that may be called, for example api.openai.com
   providerHosts: []
+  # More ports that it may open. The ports in the addresses of Redis, providers, and telemetry are open already.
+  # Add one if a service in the cluster passes requests on to pods with another port, because that one counts
+  egressPorts: []
   # Allows plain HTTP to the fake provider. Only for tests
   allowFakeProvider: false
   redis: {} # url: rediss://host:port
@@ -18,6 +24,8 @@ controlPlane:
   image: { repository: ghcr.io/ductai202/tollgate-control-plane, tag: "", digest: "" }
   replicas: 2
   signIn: { audience: tollgate-admin } # authority: https://...
+  # Ports that it may open: PostgreSQL, Redis, and the identity provider. In the cluster, the port of the pod counts
+  egressPorts: [5432, 6379, 443]
   # Who may do everything: [{ issuer: https://..., subject: "..." }]
   platformAdministrators: []
   resources:

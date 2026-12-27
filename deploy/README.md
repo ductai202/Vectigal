@@ -9,6 +9,7 @@ You need Docker, Python, [kind](https://kind.sigs.k8s.io) 0.33, [Helm](https://h
 ```sh
 python deploy/kind/up.py         # creates a cluster, builds the images, installs everything
 python tests/e2e/cluster.py      # checks it, from the sign-in to the ledger
+python tests/e2e/updates.py      # updates, scales, and kills it while clients send requests. Takes about 20 minutes
 python deploy/kind/up.py --down  # deletes the cluster and its data
 ```
 
@@ -44,6 +45,10 @@ helm install tollgate deploy/helm/tollgate --namespace tollgate --values my-valu
 - **PostgreSQL** needs `SSL Mode=VerifyFull` in both connection strings, or nothing starts.
 - **Release name:** at most 45 characters and no dot. The certificate of the control plane needs the name `<release>-control-plane`.
 - **If the installation waits for minutes,** a Secret is probably missing or has another name. `kubectl --namespace tollgate get events` tells which one.
+- **Network policies** are always created. Check that the network of your cluster enforces them, because Kubernetes gives no warning if it does not. If PostgreSQL, Redis, or the identity provider use other ports than 5432, 6379, and 443, set `controlPlane.egressPorts`. The gateway opens the ports in its addresses, and those in `gateway.egressPorts`. For a service inside the cluster, the port of its pods counts.
+- **More gateways under load:** set `gateway.autoscaling.maxReplicas`. The cluster needs the metrics server. To switch it off again, add `--force-conflicts` to that one `helm upgrade`, because the number of gateways belongs to the autoscaler until then.
+
+An update is `helm upgrade` with the same values. To go back, use `helm rollback tollgate`. It leaves the database as it is, and the old version can work with that. [How this works](../docs/architecture/kubernetes.md#9b-behavior-under-change).
 
 After a change of a Secret, restart both services: `kubectl --namespace tollgate rollout restart deployment/tollgate-gateway deployment/tollgate-control-plane`.
 

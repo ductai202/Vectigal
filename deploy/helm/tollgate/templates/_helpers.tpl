@@ -47,3 +47,37 @@ securityContext:
 - { name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT, value: {{ . | quote }} }
 {{- end }}
 {{- end }}
+
+{{/* An update starts one new pod, waits until it is ready, and only then stops an old one. */}}
+{{- define "tollgate.replacing" -}}
+strategy: { type: RollingUpdate, rollingUpdate: { maxSurge: 1, maxUnavailable: 0 } }
+{{- end }}
+
+{{/* On different machines, if there are several. Call with (list . "gateway") */}}
+{{- define "tollgate.spreading" -}}
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels: {{- include "tollgate.selector" . | nindent 8 }}
+    matchLabelKeys: [pod-template-hash]
+{{- end }}
+
+{{/* New requests still arrive for a moment after a pod was told to stop, so it still answers them. */}}
+{{- define "tollgate.leaving" -}}
+lifecycle: { preStop: { sleep: { seconds: 5 } } }
+{{- end }}
+
+{{/* When a machine is emptied, only one pod may leave at a time. Call with (list . "gateway") */}}
+{{- define "tollgate.disruption" -}}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ (index . 0).Release.Name }}-{{ index . 1 }}
+  labels: {{- include "tollgate.labels" (index . 0) | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {{- include "tollgate.selector" . | nindent 6 }}
+{{- end }}

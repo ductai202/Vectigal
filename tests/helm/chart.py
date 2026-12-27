@@ -67,10 +67,12 @@ def refuses_what_is_missing_or_unknown():
         (changed("gateway", "replicaCount", to=2), "replicaCount"),
         (changed("gateway", "providerHosts", to=[]), "providerHosts"),
         (changed("gateway", "providerHosts", to=["https:"]), "providerHosts"),
+        (changed("gateway", "providerHosts", to=["models.example.com:99999"]), "99999"),
         (changed("gateway", "redis", "url", to="rediss://redis.example.com:6379?password=x"), "url"),
         (changed("gateway", "image", to={"repository": "example.com/gateway:latest"}), "repository"),
         (changed("gateway", "resources", to={"limits": {"memory": None}}), "memory"),
         (changed("secrets", "providers", to="Bad_Name"), "providers"),
+        (changed("controlPlane", "egressPorts", to=[]), "egressPorts"),
         (changed("trustedAuthority", to="Bad_Name"), "trustedAuthority"),
         (changed("telemetry", to={"metricsEndpoint": "https://user:secret@metrics.example.com"}), "metricsEndpoint"),
     ):
@@ -120,9 +122,72 @@ def runs_the_migration_first():
     assert job["spec"]["backoffLimit"] <= 3 and job["spec"]["activeDeadlineSeconds"] <= 600
 
 
-def gives_streams_time_to_end():
-    gateway = pods(objects(GOOD))["tollgate-gateway"]
-    assert gateway["terminationGracePeriodSeconds"] >= 40, "a gateway needs up to 40 s to end its streams"
+def named(found, kind, part):
+    return next(o for o in found if o["kind"] == kind and o["metadata"]["name"] == "tollgate-" + part)["spec"]
+
+
+def replaces_pods_one_by_one():
+    found = objects(GOOD)
+    for part in ("gateway", "control-plane"):
+        spec = named(found, "Deployment", part)
+        assert spec["strategy"] == {"type": "RollingUpdate", "rollingUpdate": {"maxSurge": 1, "maxUnavailable": 0}}, part
+        pause = spec["template"]["spec"]["containers"][0]["lifecycle"]["preStop"]["sleep"]["seconds"]
+        assert pause == 5, "new requests still arrive for a moment after a pod was told to stop"
+        spread = spec["template"]["spec"]["topologySpreadConstraints"][0]
+        assert spread["topologyKey"] == "kubernetes.io/hostname" and spread["labelSelector"]["matchLabels"] == spec["selector"]["matchLabels"], part
+        budget = named(found, "PodDisruptionBudget", part)
+        assert budget["maxUnavailable"] == 1 and budget["selector"] == spec["selector"], part
+    gateway = named(found, "Deployment", "gateway")["template"]["spec"]
+    assert gateway["terminationGracePeriodSeconds"] >= 5 + 25 + 10, "a gateway waits 5 s, drains for 25 s, and says goodbye for up to 10 s"
+    control = named(found, "Deployment", "control-plane")["template"]["spec"]
+    assert control["terminationGracePeriodSeconds"] > 5 + 30, "ASP.NET Core takes up to 30 s to stop, after the pause"
+
+
+def starts_more_gateways_only_if_asked():
+    found = objects(GOOD)
+    assert named(found, "Deployment", "gateway")["replicas"] == 3 and not [o for o in found if o["kind"] == "HorizontalPodAutoscaler"]
+    found = objects(changed("gateway", "autoscaling", to={"maxReplicas": 8, "cpu": "600m"}))
+    assert "replicas" not in named(found, "Deployment", "gateway"), "an update must not undo what the autoscaler did"
+    scaler = named(found, "HorizontalPodAutoscaler", "gateway")
+    assert (scaler["minReplicas"], scaler["maxReplicas"]) == (3, 8) and scaler["scaleTargetRef"]["name"] == "tollgate-gateway"
+    assert scaler["metrics"] == [{"type": "Resource", "resource": {"name": "cpu", "target": {"type": "AverageValue", "averageValue": "600m"}}}]
+    done = render(changed("gateway", "autoscaling", to={"maxReplicas": 2}))
+    assert done.returncode != 0 and "maxReplicas" in done.stderr, "fewer than gateway.replicas makes no sense"
+
+
+def ports(rules):
+    return {p["port"] for rule in rules for p in rule["ports"]}
+
+
+def limits_who_talks_to_whom():
+    values = changed("gateway", "providerHosts", to=["api.openai.com", "models.example.com:8443"])
+    values["gateway"]["egressPorts"] = [8000]
+    values["telemetry"] = {"metricsEndpoint": "http://prometheus:9090/api/v1/otlp/v1/metrics", "tracesEndpoint": "https://traces.example.com/v1/traces"}
+    found = objects(values)
+    gateway, control = named(found, "NetworkPolicy", "gateway"), named(found, "NetworkPolicy", "control-plane")
+    assert gateway["podSelector"] == named(found, "Deployment", "gateway")["selector"]
+    assert control["podSelector"] == named(found, "Deployment", "control-plane")["selector"]
+    # The migration runs before Helm changes anything else, so its rules must come even earlier.
+    # Otherwise a wrong port in the old rules would stop every update, also the one that corrects it.
+    rules, job = next(o for o in found if o["kind"] == "NetworkPolicy" and o["metadata"]["name"] == "tollgate-migrate"), next(o for o in found if o["kind"] == "Job")
+    assert rules["spec"]["podSelector"]["matchLabels"].items() <= job["spec"]["template"]["metadata"]["labels"].items()
+    hook = rules["metadata"]["annotations"]
+    assert hook["helm.sh/hook"] == job["metadata"]["annotations"]["helm.sh/hook"] and int(hook["helm.sh/hook-weight"]) < 0, hook
+    assert hook["helm.sh/hook-delete-policy"] == "before-hook-creation"
+    migrate = rules["spec"]
+    assert not migrate.get("ingress") and ports(migrate["egress"]) == {53, 5353, 5432, 6379, 443}
+    for policy in (gateway, control, migrate):
+        assert sorted(policy["policyTypes"]) == ["Egress", "Ingress"]
+        for rule in policy["egress"]:
+            assert rule.get("to") or ports([rule]) == {53, 5353}, "only names may be asked anywhere"
+            for block in [t["ipBlock"] for t in rule.get("to", []) if "ipBlock" in t]:
+                assert "169.254.0.0/16" in block["except"] or "fd00:ec2::254/128" in block["except"], "the address of cloud metadata must be closed"
+    assert ports(gateway["ingress"]) == {8080}, "the internal port must not be reachable"
+    assert ports(gateway["egress"]) == {53, 5353, 8443, 6379, 443, 9090, 8000}
+    assert ports(control["ingress"]) == {8443} and ports(control["egress"]) == {53, 5353, 5432, 6379, 443, 9090}
+    only_control = objects(GOOD)
+    to_control = [r for r in named(only_control, "NetworkPolicy", "gateway")["egress"] if ports([r]) == {8443}]
+    assert to_control == [{"ports": [{"port": 8443, "protocol": "TCP"}], "to": [{"podSelector": named(only_control, "Deployment", "control-plane")["selector"]}]}]
 
 
 def uses_a_digest_when_there_is_one():
@@ -132,7 +197,8 @@ def uses_a_digest_when_there_is_one():
 
 
 if __name__ == "__main__":
-    for test in (refuses_what_is_missing_or_unknown, locks_every_container, keeps_secrets_apart, runs_the_migration_first, gives_streams_time_to_end, uses_a_digest_when_there_is_one):
+    for test in (refuses_what_is_missing_or_unknown, locks_every_container, keeps_secrets_apart, runs_the_migration_first, replaces_pods_one_by_one,
+                 starts_more_gateways_only_if_asked, limits_who_talks_to_whom, uses_a_digest_when_there_is_one):
         test()
         print("ok  ", test.__name__.replace("_", " "))
     lint = subprocess.run(["helm", "lint", "--strict", str(CHART), "--values", "-"], input=json.dumps(GOOD), capture_output=True, text=True, encoding="utf-8")

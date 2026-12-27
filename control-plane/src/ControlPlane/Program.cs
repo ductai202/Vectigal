@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Tollgate.ControlPlane;
 using Tollgate.ControlPlane.Access;
 using Tollgate.ControlPlane.Audit;
+using Tollgate.ControlPlane.Console;
 using Tollgate.ControlPlane.Data;
 using Tollgate.ControlPlane.Keys;
 using Tollgate.ControlPlane.Limits;
@@ -31,7 +32,9 @@ builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 
 
 // Issuer, audience, and keys come from Authentication:Schemes:Bearer. The checks are fixed here,
 // because the framework turns a check off when its setting is missing.
-builder.Services.AddAuthentication().AddJwtBearer(bearer =>
+var console = ConsoleSettings.From(builder.Configuration);
+var signedIn = console is null ? JwtBearerDefaults.AuthenticationScheme : ConsoleSetup.Either;
+var authentication = builder.Services.AddAuthentication(signedIn).AddJwtBearer(bearer =>
 {
     bearer.MapInboundClaims = false;
     var rules = bearer.TokenValidationParameters;
@@ -53,8 +56,12 @@ builder.Services.AddAuthentication().AddJwtBearer(bearer =>
         },
     };
 });
+if (console is not null)
+{
+    builder.AddConsole(authentication, console);
+}
 builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme).RequireAuthenticatedUser().Build());
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder(signedIn).RequireAuthenticatedUser().Build());
 
 builder.Services.AddDbContext<ControlPlaneDb>(db => db.UseTollgate(builder.Configuration.GetConnectionString("ControlPlane")));
 builder.AddTelemetry();
@@ -81,8 +88,16 @@ builder.Services.ConfigureHttpJsonOptions(json =>
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    // For example the lookup of a session, which happens before any endpoint.
+    StatusCodeSelector = error => TenantTransaction.IsUnavailable(error) ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status500InternalServerError,
+});
 app.UseStatusCodePages();
+if (console is not null)
+{
+    app.UseConsoleFiles();
+}
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -105,6 +120,11 @@ admin.MapRouting();
 admin.MapAudit();
 admin.MapUsage();
 admin.MapCorrections();
+admin.MapOverview();
+if (console is not null)
+{
+    app.MapConsole();
+}
 
 app.Run();
 

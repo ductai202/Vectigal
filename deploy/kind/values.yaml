@@ -8,9 +8,10 @@ gateway:
 controlPlane:
   image: { repository: tollgate-control-plane }
   signIn: { authority: "https://dex:5556" }
+  console: { clientId: tollgate-admin, publicAddress: "https://localhost:30443" }
   egressPorts: [5432, 6379, 5556]
   platformAdministrators:
     - { issuer: "https://dex:5556", subject: Cg5wbGF0Zm9ybS1hZG1pbhIFbG9jYWw } # "platform-admin" in Dex, as Dex writes it
   resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 384Mi } }
-secrets: { database: database, redis: redis, gatewayToken: gateway-token, tls: tls }
+secrets: { database: database, redis: redis, gatewayToken: gateway-token, tls: tls, consoleClient: console }
 trustedAuthority: trusted-authority

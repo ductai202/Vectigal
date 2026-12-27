@@ -63,6 +63,13 @@ Open reservations exist only in Redis.
 | `audit_events` | `id`, `tenant_id`, `actor_issuer`, `actor_subject`, `action`, `target`, `changes`, `trace_id`, `occurred_at` | `tenant_id` is null for routing changes. The application role has insert and select only |
 | `outbox` (Phase 5) | `id`, `topic`, `payload`, `created_at`, `sent_at` | Used only to publish revocations to Redis. Requests may insert. Only the relay may read, mark, and delete |
 
+### Sign-in (Phase 8a)
+
+| Table | Key columns | Constraints |
+| --- | --- | --- |
+| `sessions` | `id_sha256`, `issuer`, `subject`, `display_name`, `created_at`, `last_seen_at` | A transaction sees only the session whose hash it knows |
+| `data_protection_keys` | `name`, `xml`, `created_at` | Keys of ASP.NET Core for the cookies of a sign-in that is under way. They open no session |
+
 ### Later (Phase 8)
 
 `prompts`, `prompt_versions`, `prompt_rollouts`, `evaluation_datasets`, `evaluation_runs`, `evaluation_results`. Designed when that phase starts.

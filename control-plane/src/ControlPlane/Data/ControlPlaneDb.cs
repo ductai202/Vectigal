@@ -38,6 +38,20 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
         tenantId = id;
     }
 
+    /// <summary>Lets the current transaction see the memberships of one person, and the tenants they are in.</summary>
+    public async Task UseCallerAsync(string issuer, string subject, CancellationToken cancel)
+    {
+        RequireTransaction();
+        await Database.ExecuteSqlAsync($"SELECT set_config('app.caller_issuer', {issuer}, true), set_config('app.caller_subject', {subject}, true)", cancel);
+    }
+
+    /// <summary>Limits the current transaction to one session of a browser.</summary>
+    public async Task UseSessionAsync(string idSha256, CancellationToken cancel)
+    {
+        RequireTransaction();
+        await Database.ExecuteSqlAsync($"SELECT set_config('app.session', {idSha256}, true)", cancel);
+    }
+
     /// <summary>Lets the current transaction read the list of tenants, and work with the routing and its events.</summary>
     public async Task UsePlatformAsync(CancellationToken cancel)
     {
@@ -153,6 +167,7 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
         {
             e.ToTable("memberships", t => t.HasCheckConstraint("ck_memberships_role", "role IN ('tenant_viewer', 'tenant_admin')"));
             e.HasIndex(x => new { x.TenantId, x.Issuer, x.Subject }).IsUnique();
+            e.HasIndex(x => new { x.Issuer, x.Subject }); // for the list of a person's own tenants
             e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(x => x.TenantId == tenantId);
         });
@@ -234,6 +249,16 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
             e.HasKey(x => x.StreamId);
             // Not jsonb, which refuses some characters and does not keep the order.
             e.Property(x => x.Fields).HasColumnType("json");
+        });
+        modelBuilder.Entity<Session>(e =>
+        {
+            e.ToTable("sessions", t => t.HasCheckConstraint("ck_sessions_hash", "id_sha256 ~ '^[0-9a-f]{64}$'"));
+            e.HasKey(x => x.IdSha256);
+        });
+        modelBuilder.Entity<DataProtectionKey>(e =>
+        {
+            e.ToTable("data_protection_keys");
+            e.HasKey(x => x.Name);
         });
         modelBuilder.Entity<AuditEvent>(e =>
         {

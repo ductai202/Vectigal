@@ -1,0 +1,31 @@
+# Adds signing in with a browser to full.yaml: the console on http://localhost:18090, and Dex as the
+# identity provider. For development only, there is no TLS.
+services:
+  control-plane:
+    environment:
+      Console__Authority: http://localhost:18556
+      Console__ClientId: tollgate-console
+      Console__ClientSecretFile: /run/secrets/console-client
+      Console__PublicAddress: http://localhost:18090
+      PlatformAdministrators__1__Issuer: http://localhost:18556
+      PlatformAdministrators__1__Subject: Cg5wbGF0Zm9ybS1hZG1pbhIFbG9jYWw # "platform-admin", as Dex writes it
+    secrets: [console-client]
+    ports: ["127.0.0.1:18556:18556"] # Dex
+
+  # Shares the network of the control plane, so both the browser and the control plane reach it as
+  # localhost:18556. An issuer has only one address.
+  dex:
+    image: dexidp/dex:v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
+    entrypoint: [dex, serve, /etc/dex/tollgate.yaml] # its own one writes a copy with the secrets in it
+    network_mode: service:control-plane
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      TOLLGATE_CONSOLE_CLIENT: ${TOLLGATE_CONSOLE_CLIENT:?run deploy/compose/up.py}
+      TOLLGATE_CONSOLE_PASSWORD_HASH: ${TOLLGATE_CONSOLE_PASSWORD_HASH:?run deploy/compose/up.py}
+    volumes: ["./dex.yaml:/etc/dex/tollgate.yaml:ro"]
+
+secrets:
+  console-client:
+    file: ${TOLLGATE_CONSOLE_CLIENT_FILE:?run deploy/compose/up.py}

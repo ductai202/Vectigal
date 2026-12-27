@@ -36,7 +36,7 @@ services:
 
   migrate:
     <<: *hardened
-    build: { context: ../../control-plane }
+    build: { context: ../../control-plane, additional_contexts: { console: ../../console } }
     image: ${TOLLGATE_CONTROL_PLANE_IMAGE:-tollgate-control-plane}
     command: [migrate]
     tmpfs: [/tmp]

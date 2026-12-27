@@ -1,0 +1,16 @@
+# People for development. The secret and the hash of their password are made at each start.
+issuer: http://localhost:18556
+storage: { type: memory }
+web: { http: "0.0.0.0:18556" }
+oauth2: { skipApprovalScreen: true }
+enablePasswordDB: true
+staticPasswords:
+  - { email: admin@tollgate.example, username: Platform Admin, userID: platform-admin, hashFromEnv: TOLLGATE_CONSOLE_PASSWORD_HASH }
+  - { email: lan@acme.example, username: Lan, userID: lan, hashFromEnv: TOLLGATE_CONSOLE_PASSWORD_HASH }
+  - { email: minh@acme.example, username: Minh, userID: minh, hashFromEnv: TOLLGATE_CONSOLE_PASSWORD_HASH }
+  - { email: new@acme.example, username: Newcomer, userID: newcomer, hashFromEnv: TOLLGATE_CONSOLE_PASSWORD_HASH }
+staticClients:
+  - id: tollgate-console
+    name: Tollgate console
+    secretEnv: TOLLGATE_CONSOLE_CLIENT
+    redirectURIs: ["http://localhost:18090/signin/callback"]

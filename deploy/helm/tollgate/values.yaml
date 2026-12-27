@@ -24,6 +24,8 @@ controlPlane:
   image: { repository: ghcr.io/ductai202/tollgate-control-plane, tag: "", digest: "" }
   replicas: 2
   signIn: { audience: tollgate-admin } # authority: https://...
+  # Optional: the web console. The identity provider needs a client with the redirect address <publicAddress>/signin/callback
+  console: { clientId: "", publicAddress: "" } # publicAddress: https://console.example.com, as people type it, without a path
   # Ports that it may open: PostgreSQL, Redis, and the identity provider. In the cluster, the port of the pod counts
   egressPorts: [5432, 6379, 443]
   # Who may do everything: [{ issuer: https://..., subject: "..." }]
@@ -39,6 +41,7 @@ secrets:
   # gatewayToken: keys "token", which the gateways show, and "accepted", with the tokens that the control plane takes, one in each line
   # tls: keys "tls.crt" and "tls.key", for the name <release>-control-plane
   providers: "" # optional: one key for each credential_ref
+  consoleClient: "" # only with controlPlane.console: key "secret", the secret of its client
 
 # Optional: ConfigMap with the key "ca.crt", if a private authority signed the certificates
 trustedAuthority: ""

@@ -46,7 +46,7 @@ jobs:
       - name: Build for the scan
         run: |
           docker buildx build --load --target gateway --tag scan/gateway gateway
-          docker buildx build --load --tag scan/control-plane control-plane
+          docker buildx build --load --tag scan/control-plane --build-context console=console control-plane
       - name: Scan for known vulnerabilities and for secrets
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: { image-ref: scan/gateway, scanners: "vuln,secret", severity: "HIGH,CRITICAL", ignore-unfixed: true, exit-code: "1" }
@@ -77,8 +77,8 @@ jobs:
             "Data plane of Tollgate, in Go. Answers the chat completions API of OpenAI on port 8080: checks keys, limits, and budgets, chooses a provider, streams the answer, and falls back to another one. Health and policy are on port 8081. Needs a policy file, or a control plane and Redis. Runs without root and without a shell." \
             --target gateway gateway
           publish tollgate-control-plane "Tollgate control plane" \
-            "Control plane of Tollgate, in .NET. Admin API on port 8080 for tenants, projects, keys, limits, routing versions, usage, and audit. Gives the gateways their policy, and keeps the ledger. Needs PostgreSQL, Redis, and an OpenID Connect provider. The argument migrate prepares the database. Runs without root and without a shell." \
-            control-plane
+            "Control plane of Tollgate, in .NET. Admin API on port 8080 for tenants, projects, keys, limits, routing versions, usage, and audit, and the web console for people. Gives the gateways their policy, and keeps the ledger. Needs PostgreSQL, Redis, and an OpenID Connect provider. The argument migrate prepares the database. Runs without root and without a shell." \
+            --build-context console=console control-plane
 
       - name: Publish and sign the chart, which names the images by their digests
         shell: bash # this one also stops if a command before a pipe fails

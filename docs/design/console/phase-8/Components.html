@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" data-theme=light>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Components</title>
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<div class="app">
+<div class="sign"><div><div class="name">Tollgate AI</div><div class="who"><b>Acme Health</b>Tenant administrator</div><nav aria-label="Main"><a href="#" aria-current=page>Projects</a><a href="#">Prompts</a><a href="#">Evaluations</a><a href="#">Usage</a><a href="#">Members</a></nav><div class="foot"><div class="seg" role="group" aria-label="Language"><a href="#" aria-pressed=true>English</a><a href="#">Tiếng Việt</a></div><div class="seg" role="group" aria-label="Appearance"><a href="#" aria-pressed=true>Light</a><a href="#">Dark</a><a href="#">Auto</a></div>lan@acme.example<br>Sample data</div></div></div>
+<main><div class="road"><h1>Components</h1><p>Every part has all its states here before it is built. Green is a tenant administrator, blue a platform administrator.</p><div class="lanes"><div class="board"><div>Sign<small>names a lane</small></div></div><div class="lane"><div class="fill" style="width:62%"></div><div class="text">Lane, 62% used</div></div></div><div class="row"><a class="btn main" href="#">Main on the road</a><a class="btn" href="#">Other on the road</a></div></div>
+<div class="body"><div class="stack"><h2>Buttons</h2><div class="row"><a class="btn main " href="#">Issue key</a><a class="btn main hover" href="#">Issue key</a><a class="btn main focus" href="#">Issue key</a><button class="btn" disabled>Issue key</button><a class="btn main" href="#">Issuing…</a><a class="btn" href="#">Cancel</a><a class="btn stop" href="#">Revoke key</a></div><div class="row quiet small"><span>In order: normal, hover, focus, not possible, working, second choice, cannot be undone</span></div></div>
+<div class="cols"><div class="stack"><h2>Fields</h2><div><label>Name</label><input value="Production"></div><div><label>Expires in days</label><input class="bad" value="800"><div class="err">At most 366 days.</div></div></div><div class="stack" style="align-content:start"><h2>States</h2><div class="row"><span class="tag go">Active</span><span class="tag warn">Replaced, still active</span><span class="tag wait">20% on version 8</span><span class="tag">Expired</span></div><div class="note"><b>Somebody else saved first.</b> Your values are still here. Compare them, then save again.</div></div></div>
+<div class="cols"><div class="stack"><h2>Loading</h2><div class="card"><div style="padding:16px"><div style="height:14px;width:60%;background:var(--line-quiet);border-radius:3px"></div></div><div style="padding:16px"><div style="height:14px;width:82%;background:var(--line-quiet);border-radius:3px"></div></div><div style="padding:16px"><div style="height:14px;width:48%;background:var(--line-quiet);border-radius:3px"></div></div></div></div><div class="stack" style="align-content:start"><h2>Empty and error</h2><div class="card" style="padding:18px"><b>No prompts yet</b><div class="quiet">Create the first one, and test it in staging.</div></div><div class="card" style="padding:18px"><b>The usage could not be loaded</b><div class="quiet">The database does not answer. Nothing was changed.</div><a class="btn" style="margin-top:12px" href="#">Try again</a></div></div></div></div></main></div>
+</body>
+</html>

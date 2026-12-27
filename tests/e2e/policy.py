@@ -9,6 +9,7 @@ import concurrent.futures, contextlib, urllib.error, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ADMIN, GATEWAY, OPS = "http://127.0.0.1:18090/admin/v1", "http://127.0.0.1:18080/v1", "http://127.0.0.1:18081"
 SIGNING_KEY = secrets.token_bytes(64)
+CONSOLE_PASSWORD = secrets.token_urlsafe(12)  # of every person in deploy/compose/dex.yaml
 
 
 def part(data):
@@ -359,9 +360,20 @@ def system(*more_files):
             command = ["docker", "compose", *files, *arguments]
             return subprocess.run(command, env=env, check=True, text=True, encoding="utf-8", stdout=subprocess.PIPE if capture else None).stdout
 
+        def prepare_console():
+            client = pathlib.Path(folder) / "console-client"
+            client.write_text(secrets.token_hex(32))
+            client.chmod(0o644)
+            env.update(TOLLGATE_CONSOLE_CLIENT=client.read_text(), TOLLGATE_CONSOLE_CLIENT_FILE=str(client), TOLLGATE_CONSOLE_PASSWORD_HASH="not known yet")
+            compose("up", "--detach", "--quiet-pull", "--wait", "postgres")  # Python has no bcrypt, but PostgreSQL has
+            query = f"CREATE EXTENSION pgcrypto; SELECT crypt('{CONSOLE_PASSWORD}', gen_salt('bf', 10))"
+            env["TOLLGATE_CONSOLE_PASSWORD_HASH"] = compose("exec", "-T", "postgres", "psql", "-U", "postgres", "-qtAc", query, capture=True).strip()
+
         try:
+            if "console.yaml" in more_files:
+                prepare_console()
             compose("up", "--build", "--detach", "--quiet-pull")
-            yield compose, [token.read_text(), password.read_text(), env["TOLLGATE_OWNER_PASSWORD"], env["TOLLGATE_APP_PASSWORD"], env["TOLLGATE_SIGNING_KEY"]]
+            yield compose, [token.read_text(), password.read_text(), env["TOLLGATE_OWNER_PASSWORD"], env["TOLLGATE_APP_PASSWORD"], env["TOLLGATE_SIGNING_KEY"], *filter(None, [env.get("TOLLGATE_CONSOLE_CLIENT")])]
         except BaseException:
             compose("logs", "--no-color", "--tail", "40")
             raise

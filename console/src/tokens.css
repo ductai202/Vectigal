@@ -1,0 +1,108 @@
+/* Design tokens of the console. The drawings in docs/design/console use this file too. */
+:root {
+  /* Level of access. The sign beside the page always shows it. */
+  --tenant: #006b3f;
+  --tenant-dark: #004a2b;
+  --platform: #0a4a8f;
+  --platform-dark: #073769;
+
+  /* The same as text and links on a page */
+  --tenant-text: #006b3f;
+  --platform-text: #0a4a8f;
+
+  /* Surfaces */
+  --road: #20272a;
+  --lane: #343d41;
+  --page: #f1f4f3;
+  --card: #ffffff;
+
+  /* Text and lines */
+  --ink: #17211c;
+  --ink-quiet: #4f5d56;
+  --on-road: #ffffff;
+  --on-road-quiet: #becac5;
+  --line: #d3dad6;
+  --line-quiet: #e6ebe8;
+  --field: #87948d;
+
+  /* Meaning. Never the only sign of a state: words are always beside it. */
+  --go: #2fb574;
+  --go-text: #7fe0ae;
+  --go-soft: #e4f0ea;
+  --go-soft-text: #00502f;
+  --wait: #ffc629;
+  --wait-ink: #201900;
+  --warn-soft: #fcebdd;
+  --warn-text: #8f4300;
+  --warn-ink: #5f2d00;
+  --stop: #e33b2e;
+  --stop-text: #a3241c;
+  --stop-button: #a3241c;
+  --focus: #6fa8ff;
+
+  /* Type: Overpass, made for road signs. SIL Open Font License, served by the control plane. */
+  --font: 'Overpass Variable', Overpass, 'Segoe UI', sans-serif;
+  --mono: 'Overpass Mono Variable', 'Overpass Mono', ui-monospace, monospace;
+  --text-s: 14px;
+  --text-m: 16px;
+  --text-l: 20px;
+  --text-xl: 27px;
+  --text-title: clamp(28px, 8.6vw, 40px);
+
+  /* Space, in steps of 4 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+
+  --radius: 6px;
+  --radius-sign: 12px;
+  --control: 46px; /* height of everything that can be pressed */
+}
+
+/* Night. The signs keep their colors, as on a road. "Auto" follows the device and sets no attribute. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --tenant-text: #7fe0ae;
+  --platform-text: #9cc6ff;
+  --road: #0c1112;
+  --lane: #2b3437;
+  --page: #171d1b;
+  --card: #1f2725;
+  --ink: #eef3f0;
+  --ink-quiet: #aab7b1;
+  --line: #3a4541;
+  --line-quiet: #2c3633;
+  --field: #7d8b84;
+  --go-soft: #123a28;
+  --go-soft-text: #8fe3b6;
+  --warn-soft: #432a12;
+  --warn-text: #ffc48f;
+  --warn-ink: #ffdcbd;
+  --stop-text: #ffa196;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --tenant-text: #7fe0ae;
+    --platform-text: #9cc6ff;
+    --road: #0c1112;
+    --lane: #2b3437;
+    --page: #171d1b;
+    --card: #1f2725;
+    --ink: #eef3f0;
+    --ink-quiet: #aab7b1;
+    --line: #3a4541;
+    --line-quiet: #2c3633;
+    --field: #7d8b84;
+    --go-soft: #123a28;
+    --go-soft-text: #8fe3b6;
+    --warn-soft: #432a12;
+    --warn-text: #ffc48f;
+    --warn-ink: #ffdcbd;
+    --stop-text: #ffa196;
+  }
+}

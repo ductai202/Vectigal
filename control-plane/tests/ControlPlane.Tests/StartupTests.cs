@@ -65,6 +65,41 @@ public sealed class StartupTests(PostgresServer server)
     public void An_unsafe_production_configuration_is_refused(string key, string? value) =>
         Assert.Throws<InvalidOperationException>(() => Check(key, value));
 
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("Authority", "http://idp.example", "Authority")]
+    [InlineData("Authority", null, "Authority")]
+    [InlineData("ClientId", null, "ClientId")]
+    [InlineData("ClientSecretFile", "does-not-exist", "ClientSecretFile")]
+    [InlineData("ClientSecretFile", null, "ClientSecretFile")]
+    [InlineData("PublicAddress", null, "PublicAddress")]
+    [InlineData("PublicAddress", "http://console.example", "PublicAddress")]
+    [InlineData("PublicAddress", "https://console.example/", "PublicAddress")]
+    [InlineData("PublicAddress", "https://console.example/path", "PublicAddress")]
+    public void An_unsafe_or_unfinished_console_is_refused(string? name, string? value, string? named)
+    {
+        var settings = new Dictionary<string, string?>(Production)
+        {
+            ["Console:Authority"] = "https://idp.example",
+            ["Console:ClientId"] = "console",
+            ["Console:ClientSecretFile"] = TokenFile("secret-canary"),
+            ["Console:PublicAddress"] = "https://console.example",
+        };
+        if (name is not null)
+        {
+            settings["Console:" + name] = value;
+        }
+        void Check() => StartupChecks.Verify(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), development: false);
+        if (named is null)
+        {
+            Check();
+            return;
+        }
+        var error = Assert.Throws<InvalidOperationException>(Check);
+        Assert.Contains("Console:" + named, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("canary", error.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Development_needs_no_redis_but_a_wrong_setting_is_refused_without_showing_it()
     {

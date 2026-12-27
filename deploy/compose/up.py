@@ -11,25 +11,29 @@ import pathlib, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/e2e"))
-from policy import ADMIN, GATEWAY, OPS, admin_token, call, publish, system, wait  # noqa: E402
+from policy import ADMIN, CONSOLE_PASSWORD, GATEWAY, OPS, admin_token, call, publish, system, wait  # noqa: E402
 
-TOKEN = ROOT / "deploy/compose/.admin-token"  # Git ignores it
+TOKEN, PASSWORD = ROOT / "deploy/compose/.admin-token", ROOT / "deploy/compose/.console-password"  # Git ignores them
+CONSOLE = "http://localhost:18090"
 
 
 def down():
     subprocess.run(["docker", "compose", "--project-name", "tollgate-full", "down", "--volumes", "--timeout", "5"], check=True)
-    TOKEN.unlink(missing_ok=True)
+    for file in (TOKEN, PASSWORD):
+        file.unlink(missing_ok=True)
 
 
 def up():
     down()  # new passwords would not fit old data
     sys.argv.append("--keep")
-    with system():
+    with system("console.yaml"):
         wait("the control plane answers", lambda: call("GET", ADMIN + "/tenants", admin_token())[0] == 200, 60)
         publish(("chat", "fake", "http://127.0.0.1:9090"))
         wait("the gateway is ready", lambda: call("GET", OPS + "/readyz")[0] == 200)
     TOKEN.write_text(admin_token(8 * 3600), encoding="utf-8")
-    print(f"\nGateway:              {GATEWAY}\nAdmin API:            {ADMIN}\nAdministrator token:  {TOKEN.relative_to(ROOT).as_posix()}, valid for 8 hours")
+    PASSWORD.write_text(CONSOLE_PASSWORD, encoding="utf-8")
+    print(f"\nGateway:              {GATEWAY}\nAdmin API:            {ADMIN}\nAdministrator token:  {TOKEN.relative_to(ROOT).as_posix()}, valid for 8 hours\n"
+          f"Console:              {CONSOLE}, as admin@tollgate.example with the password in {PASSWORD.relative_to(ROOT).as_posix()}")
 
 
 if __name__ == "__main__":

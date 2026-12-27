@@ -190,6 +190,24 @@ def limits_who_talks_to_whom():
     assert to_control == [{"ports": [{"port": 8443, "protocol": "TCP"}], "to": [{"podSelector": named(only_control, "Deployment", "control-plane")["selector"]}]}]
 
 
+def has_a_console_only_if_asked():
+    assert "Console__" not in json.dumps(objects(GOOD))
+    values = changed("controlPlane", "console", to={"clientId": "tollgate", "publicAddress": "https://console.example.com"})
+    for refused, name in ((values, "consoleClient"), (changed("secrets", "consoleClient", to="s-console"), "publicAddress")):
+        done = render(refused)
+        assert done.returncode != 0 and name in done.stderr, f"half a console was accepted: {done.stderr}"
+    values["secrets"]["consoleClient"] = "s-console"
+    for address in ("http://console.example.com", "https://console.example.com/", "https://console.example.com/app"):
+        wrong = json.loads(json.dumps(values))
+        wrong["controlPlane"]["console"]["publicAddress"] = address
+        assert render(wrong).returncode != 0, address
+    for name, pod in pods(objects(values)).items():
+        assert ("s-console" in json.dumps(pod)) == ("control-plane" in name), name
+        settings = {e["name"]: e.get("value") for e in pod["containers"][0]["env"] if e["name"].startswith("Console__")}
+        assert settings == ({"Console__Authority": "https://id.example.com", "Console__ClientId": "tollgate", "Console__PublicAddress": "https://console.example.com",
+                             "Console__ClientSecretFile": "/secrets/console/secret"} if "control-plane" in name else {}), settings
+
+
 def uses_a_digest_when_there_is_one():
     digest = "sha256:" + "a" * 64
     images = {c["image"] for p in pods(objects(changed("gateway", "image", to={"digest": digest}))).values() for c in p["containers"]}
@@ -198,7 +216,7 @@ def uses_a_digest_when_there_is_one():
 
 if __name__ == "__main__":
     for test in (refuses_what_is_missing_or_unknown, locks_every_container, keeps_secrets_apart, runs_the_migration_first, replaces_pods_one_by_one,
-                 starts_more_gateways_only_if_asked, limits_who_talks_to_whom, uses_a_digest_when_there_is_one):
+                 starts_more_gateways_only_if_asked, limits_who_talks_to_whom, has_a_console_only_if_asked, uses_a_digest_when_there_is_one):
         test()
         print("ok  ", test.__name__.replace("_", " "))
     lint = subprocess.run(["helm", "lint", "--strict", str(CHART), "--values", "-"], input=json.dumps(GOOD), capture_output=True, text=True, encoding="utf-8")

@@ -2568,6 +2568,123 @@
         ]
       }
     },
+    "/admin/v1/me": {
+      "get": {
+        "tags": [
+          "OverviewEndpoints"
+        ],
+        "summary": "Who is calling, and which tenants they belong to",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnAccount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or not valid."
+          },
+          "503": {
+            "description": "The database is not available. A change may or may not have been saved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/v1/tenants/{tenant}/overview": {
+      "get": {
+        "tags": [
+          "OverviewEndpoints"
+        ],
+        "summary": "List projects with their budget, their cost in the current month in UTC, and the number of keys that work",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfProjectOverview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or not valid."
+          },
+          "503": {
+            "description": "The database is not available. A change may or may not have been saved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/admin/v1/tenants/{tenant}/limits": {
       "get": {
         "tags": [
@@ -3688,6 +3805,64 @@
         },
         "additionalProperties": false
       },
+      "OwnAccount": {
+        "required": [
+          "name",
+          "issuer",
+          "subject",
+          "platform_administrator",
+          "tenants"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "platform_administrator": {
+            "type": "boolean"
+          },
+          "tenants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnTenant"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "OwnTenant": {
+        "required": [
+          "id",
+          "name",
+          "status",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "role": {
+            "$ref": "#/components/schemas/TenantRole"
+          }
+        },
+        "additionalProperties": false
+      },
       "PageOfAuditEventView": {
         "required": [
           "items",
@@ -3765,6 +3940,28 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PolicyVersionSummary"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageOfProjectOverview": {
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectOverview"
             }
           },
           "next_cursor": {
@@ -3986,6 +4183,44 @@
               "null",
               "string"
             ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProjectOverview": {
+        "required": [
+          "id",
+          "name",
+          "status",
+          "monthly_budget_micro_usd",
+          "cost_micro_usd",
+          "active_keys"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "monthly_budget_micro_usd": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "cost_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "active_keys": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -4476,7 +4711,7 @@
     "securitySchemes": {
       "bearer": {
         "type": "http",
-        "description": "An access token of the configured OIDC issuer.",
+        "description": "An access token of the configured OIDC issuer. The console uses the cookie of its session instead, together with the header X-Tollgate-Console.",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }
@@ -4509,6 +4744,9 @@
     },
     {
       "name": "CorrectionEndpoints"
+    },
+    {
+      "name": "OverviewEndpoints"
     },
     {
       "name": "LimitEndpoints"

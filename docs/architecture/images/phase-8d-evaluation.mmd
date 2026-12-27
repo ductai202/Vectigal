@@ -1,0 +1,10 @@
+flowchart LR
+  T["Test set<br/>file in the app's repository"] --> E["<b>tollgate-eval</b>"]
+  E -->|"each case, N times,<br/>normal API key"| G["Gateway"]
+  G --> M["Model"]
+  M -->|answer| G -->|answer| E
+  E -->|"checks here, then<br/>forgets the answer"| R["Result file<br/>case IDs, checks, latency,<br/>request IDs"]
+  R -->|"console, or token"| C["Control plane"]
+  L[("Ledger")] -->|"cost by request ID"| C
+  C --> V["Comparison:<br/>which cases got worse"]
+  E -->|"a case got worse"| X["Ends with an error,<br/>CI stops"]

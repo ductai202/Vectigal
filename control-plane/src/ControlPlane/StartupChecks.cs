@@ -1,4 +1,5 @@
 using Npgsql;
+using Tollgate.ControlPlane.Console;
 using Tollgate.ControlPlane.Revocation;
 using Tollgate.ControlPlane.Snapshots;
 
@@ -19,6 +20,8 @@ public static class StartupChecks
         var redis = configuration.GetConnectionString(RedisSettings.Name) is { Length: > 0 } text
             ? RedisSettings.TryParse(text) ?? throw new InvalidOperationException("ConnectionStrings:Redis is not valid.")
             : null;
+        var console = ConsoleSettings.From(configuration)?.Problem(development);
+        Require(console is null, console ?? "");
         if (development)
         {
             return;

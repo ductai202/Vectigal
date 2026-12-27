@@ -9,7 +9,7 @@ python deploy/compose/up.py         # starts the whole system with a fake provid
 python deploy/compose/up.py --down  # stops it, and deletes its data
 ```
 
-It writes a token for the administrator, which is valid for 8 hours. [Using Tollgate, step by step](../docs/guides/using-tollgate.md) continues from there.
+It writes a token for the administrator, which is valid for 8 hours. The [web console](../console/README.md) is on `http://localhost:18090`. [Using Tollgate, step by step](../docs/guides/using-tollgate.md) continues from there.
 
 ## Kubernetes on your machine
 
@@ -28,7 +28,7 @@ Your other clusters are not touched. To look around with kubectl, set `KUBECONFI
 | Address | What it is |
 | --- | --- |
 | `http://127.0.0.1:30080/v1` | Gateway |
-| `https://localhost:30443/admin/v1` | Control plane |
+| `https://localhost:30443/admin/v1` | Control plane. Its console cannot be used in a browser here, because Dex has a name that only exists in the cluster. Use [Docker Compose](#docker-compose-on-your-machine) for it |
 | `https://localhost:30556` | Sign-in with Dex, as `admin@tollgate.example`. The password is in the Secret `sign-in` |
 
 ## Kubernetes in a company
@@ -42,6 +42,7 @@ The chart `helm/tollgate` needs PostgreSQL 18, Redis 8 with TLS, and an identity
 | `secrets.gatewayToken` | Secret | `token`: at least 32 random characters, which the gateways show. `accepted`: the same token for the control plane, which can take several, one in each line |
 | `secrets.tls` | Secret | `tls.crt` and `tls.key`, for the name `<release>-control-plane` |
 | `secrets.providers` | Secret, optional | One key for each `credential_ref`, with the API key of the provider |
+| `secrets.consoleClient` | Secret, only for the web console | `secret`: the secret of its client at the identity provider |
 | `trustedAuthority` | ConfigMap, optional | `ca.crt`, if your own authority signed the certificates |
 
 [`helm/tollgate/values.yaml`](helm/tollgate/values.yaml) explains all other settings, and [`kind/values.yaml`](kind/values.yaml) is a complete example. The gateway itself answers plain HTTP. Put a load balancer or an ingress with TLS in front of it.
@@ -53,6 +54,7 @@ helm install tollgate oci://ghcr.io/ductai202/charts/tollgate --version 0.1.0 --
 - **Images:** the chart names the two published images by their digests, so it always gets exactly these. For a copy in your own registry, set `gateway.image.repository` and `controlPlane.image.repository`. For an image that you built yourself, also set `tag`, and `digest` to `""`, because a digest wins over a tag.
 - **Redis** must run with `maxmemory-policy noeviction` and with append-only persistence. If it threw away keys, limits would be lost.
 - **PostgreSQL** needs `SSL Mode=VerifyFull` in both connection strings, or nothing starts.
+- **Web console,** from the release after 0.1.0 on: set `controlPlane.console.publicAddress` to the address that people type, `controlPlane.console.clientId`, and `secrets.consoleClient`. The identity provider needs a client for the authorization code flow, with the redirect address `<publicAddress>/signin/callback`. A person must have the same subject there as in tokens for the API. Some providers give each client its own subjects, and then both need the same client. An ingress must send this address to port 8443 of the control plane, with TLS on both parts of the way. Without these settings there is no console.
 - **Release name:** at most 45 characters and no dot. The certificate of the control plane needs the name `<release>-control-plane`.
 - **If the installation waits for minutes,** a Secret is probably missing or has another name. `kubectl --namespace tollgate get events` tells which one.
 - **Network policies** are always created. Check that the network of your cluster enforces them, because Kubernetes gives no warning if it does not. If PostgreSQL, Redis, or the identity provider use other ports than 5432, 6379, and 443, set `controlPlane.egressPorts`. The gateway opens the ports in its addresses, and those in `gateway.egressPorts`. For a service inside the cluster, the port of its pods counts.

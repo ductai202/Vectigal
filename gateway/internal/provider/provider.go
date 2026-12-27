@@ -4,8 +4,11 @@
 package provider
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"net/http"
+	"regexp"
 
 	"github.com/ductai202/tollgate-ai/gateway/internal/api"
 	"github.com/ductai202/tollgate-ai/gateway/internal/sse"
@@ -34,9 +37,65 @@ type Adapter interface {
 	Decode(raw []byte) (*api.Completion, error)
 	// NewStream returns the translator for one streaming response.
 	NewStream() Stream
-	// OutOfFunds reports whether an error response means that the account has
-	// reached a spending limit, so waiting does not help.
-	OutOfFunds(status int, body []byte) bool
+	// Failure reads an error response. The body can be cut off, or come from a
+	// proxy on the way.
+	Failure(status int, body []byte) Failure
+	// RequestID returns the provider's own ID of the call, or nothing.
+	RequestID(header http.Header) string
+}
+
+// Failure is what an error response of a provider means.
+type Failure struct {
+	Kind       string // the provider's name for the error, safe to log. Empty if it has none
+	Free       bool   // the provider says that it does not charge for this error
+	OutOfFunds bool   // the account has reached a spending limit, so waiting does not help
+}
+
+// ReportedError is an error that the provider sent inside a stream.
+type ReportedError struct{ Kind string }
+
+func (e *ReportedError) Error() string { return "provider: the provider reported the error " + e.Kind }
+
+// providerError is the common part of the error formats. The message is left out,
+// because it can repeat the prompt or tell about the account.
+type providerError struct {
+	Type    string         `json:"type"`
+	Code    jsontext.Value `json:"code"` // some services send a number
+	Details struct {
+		Code string `json:"error_code"`
+	} `json:"details"`
+}
+
+const unreadable = "unreadable"
+
+var errorName, requestID = regexp.MustCompile(`^[A-Za-z0-9_.]{1,64}$`), regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+
+// kind joins the type and the code. The provider can send any text there, so only
+// what looks like a name is kept.
+func (e providerError) kind() string {
+	code := e.Details.Code
+	if e.Code.Kind() == '"' {
+		_ = json.Unmarshal(e.Code, &code)
+	}
+	kind := e.Type
+	if kind != "" && !errorName.MatchString(kind) {
+		kind = unreadable
+	}
+	switch {
+	case code == "" || code == kind || !errorName.MatchString(code):
+		return kind
+	case kind == "":
+		return code
+	default:
+		return kind + "/" + code
+	}
+}
+
+func safeID(id string) string {
+	if requestID.MatchString(id) {
+		return id
+	}
+	return ""
 }
 
 // Stream translates the events of one response, in order.
@@ -48,7 +107,6 @@ type Stream interface {
 
 var (
 	errUnfinished = errors.New("provider: the answer is unfinished")
-	errReported   = errors.New("provider: the provider reported an error")
 	errUnexpected = errors.New("provider: the answer has content the gateway cannot represent")
 )
 

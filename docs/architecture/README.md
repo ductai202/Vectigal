@@ -168,7 +168,8 @@ Reasoning models can stay silent for a long time before their first visible toke
 | 429 or explicit overload | Not executed | Yes, honoring `Retry-After`. Prefer another deployment |
 | Provider account out of quota, credential rejected, or 404 for the model | Not executed | Other deployment only. Opens the circuit and alerts |
 | Other 4xx | Rejected | No |
-| 5xx before content commit | Uncertain | Yes, bounded |
+| 5xx that the provider itself calls free, before content commit | Not charged | Yes |
+| Other 5xx before content commit | Uncertain | Only if the alias sets `retry_uncertain` |
 | Timeout or disconnect after sending, before content commit | Uncertain | Only if the alias sets `retry_uncertain` (default off), because both attempts may be billed |
 | Any failure after content commit | Uncertain | Never |
 | Client cancelled | Uncertain | Never |

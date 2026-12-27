@@ -1,8 +1,8 @@
 # Phase 10 Plan: Correct Costs, Real Providers, and Presentation
 
-- Status: **Proposed.** Nothing is approved and no code is written
+- Status: 10a, 10b, and 10c approved on 2026-12-27. 10d is left out
 - Date: 2026-12-27
-- Order: 10a and 10b before Phase 8, 10c after it. 10d is optional
+- Order: 10a, 10b, 10c, then Phase 8
 
 ## Why the content changed
 
@@ -84,7 +84,17 @@ Agents call tools through the [Model Context Protocol](https://modelcontextproto
 
 Before any code: requirements, a full threat review, and a new look at the current version of the protocol. Worth it for a job in AI platforms, not needed for backend jobs.
 
-## Decisions for the developer
+## Decisions of the developer
+
+On 2026-12-27, after the proposals below:
+
+1. **Order:** 10a, 10b, and 10c in one go. Phase 8 comes later.
+2. **Size of Phase 8:** still open.
+3. **500, 502, and 504:** follow the provider, and make every error easy to trace ([ADR-0023](../adr/0023-server-errors-follow-the-provider.md)).
+4. **Tests with real providers:** first every case, then go on until the spending limit of about 2 USD refuses, to see that error too.
+5. **Point 3 of 10a** is written by Claude, with a detailed explanation. So point 4 of 10c is dropped.
+
+What was proposed:
 
 1. **Order.** *Recommended:* 10a, 10b, Phase 8, 10c. 10d only for a job in AI platforms.
 2. **Size of Phase 8.** *Recommended:* first login, keys, limits, usage, and the evaluation tool. The prompt registry later. This changes the decision of 2026-12-27 to build all four parts.

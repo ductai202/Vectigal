@@ -65,7 +65,7 @@ def scenario(compose, private):
     wait("Prometheus is ready", lambda: call("GET", PROMETHEUS + "/-/ready")[0] == 200)
 
     free = {"price": {"input_micro_usd_per_mtok": 1_000_000, "output_micro_usd_per_mtok": 1_000_000}}
-    publish(("chat", "fake", "http://127.0.0.1:9090"), routed=("routed", "priority", [free | {"upstream_model": 'fake:{"status":500}'}, free]))
+    publish(("chat", "fake", "http://127.0.0.1:9090"), routed=("routed", "priority", [free | {"upstream_model": 'fake:{"status":500}'}, free]), retry_uncertain=True)
     tenant = "/tenants/" + admin("POST", "/tenants", {"name": "Acme", "allowed_regions": ["eu"], "allowed_retention": ["zero"]})[0]["id"]
     edit(tenant, {"allowed_aliases": ["chat", "routed"]})
     put_limits(tenant, monthly_budget_micro_usd=100_000_000)
@@ -106,7 +106,7 @@ def scenario(compose, private):
     print(f"ok   {before} series, and a client could not add one")
 
     rules = [r for g in get(PROMETHEUS + "/api/v1/rules")["data"]["groups"] for r in g["rules"]]
-    assert sum(r["type"] == "alerting" for r in rules) == 11 and all(r["health"] == "ok" for r in rules), rules
+    assert sum(r["type"] == "alerting" for r in rules) == 12 and all(r["health"] == "ok" for r in rules), rules
     print("ok   Prometheus runs all alert rules")
     print("ok   every query of the dashboard is valid. No data yet in:", ", ".join(dashboard()) or "none")
     wait("Grafana shows the dashboard", lambda: call("GET", GRAFANA + "/api/search?query=Tollgate")[2], 60)

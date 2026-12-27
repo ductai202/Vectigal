@@ -128,17 +128,17 @@ Three ideas carry the design:
 2. **Check and reserve in one step.** One script in Redis checks all limits and reserves the money, so gateways cannot pass a limit together ([ADR-0003](docs/adr/0003-admission-and-ledger.md)).
 3. **An unknown cost is never free.** If nobody knows whether a provider did the work, the full estimate is charged until somebody corrects it.
 
-All 20 decisions, with their advantages and trade-offs, are in the [ADRs](docs/adr/README.md).
+All 23 decisions, with their advantages and trade-offs, are in the [ADRs](docs/adr/README.md).
 
 ## Known limitations
 
 - **No call to the real OpenAI or Anthropic API was ever made.** The adapters are tested with answers written by hand from the documentation, and with one free model through OpenRouter.
 - **Everything was measured on one laptop.** It is not known if three gateways do more than two.
 - **OpenAI requests with `temperature` or `top_p` cannot continue at Anthropic,** because the gateway refuses a field that a provider does not support instead of dropping it.
-- **A cost can be wrong in two ways.** An estimate can be too low, so a budget can be passed by that error. And cached input is charged like new input, which is usually too much.
+- **A cost can be wrong in two ways.** An estimate can be too low, so a budget can be passed by that error. And cached input is charged correctly only if its price is in the routing document. Higher prices for very long inputs are not known to the ledger.
 - **A failed or cancelled call can cost its full estimate,** if nobody knows whether the provider did the work. A platform administrator can correct it.
 - **In a sudden outage, some clients get an error** although a healthy provider is there: [91 of 101 in a test](docs/benchmarks/README.md#outage-in-the-middle-of-100-requests).
-- **A provider that goes silent is noticed late:** after 60 seconds in a stream, and only at the deadline of 10 minutes without streaming.
+- **A provider that goes silent is noticed late:** after 60 seconds in a stream. Without streaming only at the deadline of 10 minutes, unless the model has its own limit.
 - **Both services share one Redis account with all rights,** because the gateway cannot use a named account yet. See T-13 in the [threat model](docs/security/threat-model.md#state-of-the-controls).
 - **Thinking blocks of Anthropic are lost** between two calls of a conversation with tools, because the format of OpenAI has no place for them ([ADR-0005](docs/adr/0005-strict-compatibility.md)).
 - **The autoscaler was never seen reacting to load,** and network rules were only tested in CI.

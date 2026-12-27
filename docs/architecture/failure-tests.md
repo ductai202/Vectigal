@@ -22,10 +22,10 @@ The main tests for each [invariant](invariants-and-failures.md#invariants), not 
 | INV-02 | `policy.TestNoDecisionBreaksAHardRule` |
 | INV-03 | `policy.TestAuthenticate`, `server.TestAcceptance06InvalidKeysLookTheSame`, `admission.TestAMarkerRevokesAtEveryScope`. The time is in the [benchmarks](../benchmarks/README.md) |
 | INV-04 | `admission.TestGatewaysTogetherNeverPassALimit`, `server.TestGatewaysShareOneConcurrencyLimit`, `updates.py` (`one_limit`) |
-| INV-05 | `admission.TestClosingChargesOnceAndWritesOneEvent`, `UsageTests.Every_attempt_is_charged_once_however_often_and_in_whatever_order_events_arrive` |
+| INV-05 | `BudgetTotalTests`, `admission.TestClosingChargesOnceAndWritesOneEvent`, `UsageTests.Every_attempt_is_charged_once_however_often_and_in_whatever_order_events_arrive` |
 | INV-06 | `server.TestAcceptance03InterruptedStreamIsNeverComplete`, `server.TestConformanceCutAtEveryEventBoundary` |
 | INV-07 | `server.TestOutputOfTwoAttemptsNeverMixes` |
-| INV-08 | `server.TestChargesWhatWasReallyUsed`, `admission.TestSweepChargesWhatNobodyClosed`, `updates.py` (`killed`) |
+| INV-08 | `server.TestChargesWhatWasReallyUsed`, the tests in `server/cost_test.go`, `admission.TestSweepChargesWhatNobodyClosed`, `updates.py` (`killed`) |
 | INV-09 | `distribution.TestFreshnessDuringAnOutage`, `distribution.TestTheExactLimits` |
 | INV-10 | `server.TestAcceptance09TelemetryHoldsNoSecretsOrContent`, `AuditTests.Secrets_and_tokens_never_reach_logs_or_audit`, `telemetry.py` |
 | INV-11 | `api.TestEveryOpenAIFieldIsHonoredOrRejected`, `provider.TestAnthropicHonorsOrRefusesEveryField` |
@@ -39,7 +39,7 @@ The main tests for each [invariant](invariants-and-failures.md#invariants), not 
 | --- | --- | --- | --- |
 | FS-01 | `sse.TestReaderIsIndependentOfReadBoundaries`, `server.TestAcceptance02ByteByByteStream` | Full | |
 | FS-02 | `server.TestAcceptance03InterruptedStreamIsNeverComplete`, `server.TestConformanceCutAtEveryEventBoundary`, `server.TestChargesWhatWasReallyUsed` ("cut after output") | Full | |
-| FS-03 | `server.TestProviderFailuresBeforeAnyOutput` ("silent stream"), `server.TestAStreamThatGoesWrongEndsTheProviderCall` ("silent after some output"), `server.TestASilentProviderOpensTheCircuit`, [incident](../incidents/2026-12-26-provider-silent.md) | Full | Only streams. A request without streaming waits until its deadline |
+| FS-03 | `server.TestProviderFailuresBeforeAnyOutput` ("silent stream"), `server.TestAStreamThatGoesWrongEndsTheProviderCall` ("silent after some output"), `server.TestASilentProviderOpensTheCircuit`, [incident](../incidents/2026-12-26-provider-silent.md) | Full | Without streaming: `server.TestASilentAnswerEndsAtItsLimit`, if the deployment has a limit |
 | FS-04 | `server.TestKeepAliveDuringSilence`, `server.TestASlowStreamIsNotMistakenForASilentProvider` | Full | |
 | FS-05 | `server.TestEveryFormOfRetryAfterIsHonored`, `server.TestOnlyTheSameDeploymentIsWaitedFor`, `server.TestRetriesStopWhenTheirBudgetIsUsedUp`, `server.TestWhatCountsAsAFailure` | Full | The retry budget is tested with 503, not 429 |
 | FS-06 | `server.TestWhatCountsAsAFailure` (no funds: at once), `server.TestEachFailureIsRepeatedOnlyWhereItMay` ("no funds"), `server.TestAnAccountWithoutFundsOpensForEveryProvider` | Full | |

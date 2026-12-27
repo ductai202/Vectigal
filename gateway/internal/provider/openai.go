@@ -40,18 +40,23 @@ var spendingCodes = []string{
 	"project_spend_limit_exceeded", "api_key_spend_limit_exceeded", "organization_usage_limit_exceeded",
 }
 
-func (openAI) OutOfFunds(status int, body []byte) bool {
-	var failure struct {
-		Error struct {
-			Type string `json:"type"`
-			Code string `json:"code"`
-		} `json:"error"`
+// Failure never calls an error free, because OpenAI does not say so.
+func (openAI) Failure(status int, body []byte) Failure {
+	var answer struct {
+		Error providerError `json:"error"`
 	}
-	if status != http.StatusTooManyRequests || json.Unmarshal(body, &failure) != nil {
-		return false
+	if json.Unmarshal(body, &answer) != nil {
+		return Failure{}
 	}
-	return failure.Error.Type == "insufficient_quota" || slices.Contains(spendingCodes, failure.Error.Code)
+	var code string
+	_ = json.Unmarshal(answer.Error.Code, &code)
+	return Failure{
+		Kind:       answer.Error.kind(),
+		OutOfFunds: status == http.StatusTooManyRequests && (answer.Error.Type == "insufficient_quota" || slices.Contains(spendingCodes, code)),
+	}
 }
+
+func (openAI) RequestID(header http.Header) string { return safeID(header.Get("X-Request-Id")) }
 
 func (openAI) NewStream() Stream { return &openAIStream{} }
 
@@ -69,7 +74,9 @@ func (s *openAIStream) Translate(event sse.Event) ([]api.Chunk, bool, error) {
 		return nil, false, err
 	}
 	if chunk.Error != nil && chunk.Error.Kind() != 'n' {
-		return nil, false, errReported
+		var reported providerError
+		_ = json.Unmarshal(chunk.Error, &reported) // the error counts, even in another form
+		return nil, false, &ReportedError{reported.kind()}
 	}
 	for _, choice := range chunk.Choices {
 		s.finished = s.finished || choice.FinishReason != nil

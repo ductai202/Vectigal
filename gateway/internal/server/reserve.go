@@ -12,6 +12,7 @@ import (
 
 	"github.com/ductai202/tollgate-ai/gateway/internal/admission"
 	"github.com/ductai202/tollgate-ai/gateway/internal/api"
+	"github.com/ductai202/tollgate-ai/gateway/internal/policy"
 )
 
 // admit asks the counters whether the attempt may start. Nothing may be sent to
@@ -30,7 +31,7 @@ func (ex *exchange) admit(at *attempt) *api.Error {
 			InputTokens: input, OutputTokens: output, TraceParent: ex.traceParent(),
 		},
 		Scopes: ex.snapshot.LimitsFor(key),
-		Cost:   price.Cost(input, output),
+		Cost:   price.Most(input, output),
 	}
 	ctx, cancel := context.WithTimeout(ex.r.Context(), ex.server.config.AdmissionTimeout)
 	defer cancel()
@@ -114,9 +115,40 @@ func (at *attempt) result() *admission.Result {
 	if input, output, ok := at.usage.Counts(); ok {
 		result.Kind, result.Basis = admission.Settlement, admission.ProviderReported
 		result.InputTokens, result.OutputTokens = min(input, admission.MostTokens), min(output, admission.MostTokens)
-		result.Cost = at.deployment.Price.Cost(result.InputTokens, result.OutputTokens)
+		tokens := policy.Tokens{Input: result.InputTokens, Output: result.OutputTokens}
+		if price := at.deployment.Price; price.HasCache() {
+			read, written, ok := at.usage.Cache()
+			if tokens.Cached, tokens.Written = read, written; !ok {
+				tokens.Cached = -1 // so the input has the highest price
+			}
+			if tokens.Possible() {
+				result.CachedInputTokens, result.CacheWriteTokens = read, written
+			}
+		}
+		result.Cost = at.deployment.Price.Cost(tokens)
 	}
 	return result
+}
+
+// charge says in a few words what result charges, and why. It is for operators.
+func (at *attempt) charge() (charged, reason string) {
+	const nothing = "nothing"
+	switch _, _, counted := at.usage.Counts(); {
+	case at.reserved == nil:
+		return "", "" // without limits there is no ledger
+	case at.unexecuted && at.providerStatus == 0:
+		return nothing, "not_sent"
+	case at.unexecuted && refusedBeforeWork(at.providerStatus):
+		return nothing, "refused"
+	case at.unexecuted:
+		return nothing, "free_error"
+	case counted:
+		return admission.ProviderReported, "counts"
+	case at.outcome == outcomeCompleted:
+		return admission.Estimated, "no_counts"
+	default:
+		return admission.Estimated, "outcome_unknown"
+	}
 }
 
 // settle tries again in the background, for a limited time. Closing twice is

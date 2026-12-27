@@ -21,11 +21,24 @@ public sealed record RoutingDocument(IReadOnlyList<Deployment> Deployments, IRea
 }
 
 public sealed record Deployment(string Id, string Provider, string Region, string BaseUrl, string UpstreamModel, string CredentialRef,
-    string Retention, long ContextTokens, IReadOnlyList<string> Capabilities, Price Price);
+    string Retention, long ContextTokens, IReadOnlyList<string> Capabilities, Price Price)
+{
+    /// <summary>The longest time for one attempt without streaming. Without it, only the time limit of the whole request counts.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] // a gateway of v0.1.0 refuses the field
+    public long? AnswerTimeoutSeconds { get; init; }
+}
 
 /// <summary>In micro-USD per million tokens. The server sets the version when it publishes.</summary>
 public sealed record Price(long InputMicroUsdPerMtok, long OutputMicroUsdPerMtok)
 {
+    /// <summary>Input that the provider reads from its cache. Without it, that costs as much as other input.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] // as above
+    public long? CachedInputMicroUsdPerMtok { get; init; }
+
+    /// <summary>Input that the provider writes to its cache. Without it, that costs as much as other input.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? CacheWriteMicroUsdPerMtok { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? Version { get; init; }
 }

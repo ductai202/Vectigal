@@ -135,23 +135,6 @@ func TestLimits(t *testing.T) {
 	}
 }
 
-func TestCostIsRoundedUpOnce(t *testing.T) {
-	price := Price{InputMicroUSDPerMTok: 150_000, OutputMicroUSDPerMTok: 600_000}
-	for _, test := range []struct{ input, output, want int64 }{
-		{0, 0, 0}, {1, 0, 1}, {1, 1, 1}, {1_000_000, 1_000_000, 750_000}, {1_000_001, 0, 150_001}, {10, 10, 8}, {-5, 10, 6},
-	} {
-		if got := price.Cost(test.input, test.output); got != test.want {
-			t.Errorf("Cost(%d, %d) = %d, want %d", test.input, test.output, got, test.want)
-		}
-	}
-	if got := (Price{InputMicroUSDPerMTok: 10_000_000_000}).Cost(1<<62, 1<<62); got != MostMicroUSD {
-		t.Errorf("a huge cost = %d", got)
-	}
-	if got := (Price{}).Cost(1<<62, 1<<62); got != 0 {
-		t.Errorf("a free model costs %d", got)
-	}
-}
-
 func TestParseChecksRealProviders(t *testing.T) {
 	document := func(provider, reference, capabilities string) string {
 		s := replace(t, example(t), `"provider": "fake"`, `"provider": "`+provider+`"`)

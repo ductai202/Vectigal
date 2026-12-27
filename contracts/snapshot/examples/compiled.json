@@ -132,8 +132,11 @@
       "price": {
         "input_micro_usd_per_mtok": 1000000,
         "output_micro_usd_per_mtok": 4000000,
+        "cached_input_micro_usd_per_mtok": 100000,
+        "cache_write_micro_usd_per_mtok": 1250000,
         "version": 7
-      }
+      },
+      "answer_timeout_seconds": 120
     },
     {
       "id": "d_anthropic",

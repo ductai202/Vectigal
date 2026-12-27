@@ -84,10 +84,28 @@ public sealed class UsageTests(PostgresServer server, RoutingDatabase database) 
               "tenant_id": "t_dev", "project_id": "p_dev", "api_key_id": "k_dev", "request_id": "req_example", "attempt_no": 1,
               "kind": "settlement", "sequence": 0, "basis": "provider_reported", "outcome": "completed", "alias": "chat-default",
               "deployment_id": "d_fake", "price_version": 3, "policy_version": 7, "estimated_input_tokens": 40, "estimated_output_tokens": 1024,
-              "input_tokens": 25, "output_tokens": 110, "cost_micro_usd": 1250, "month": "202612"
+              "input_tokens": 25, "output_tokens": 110, "cached_input_tokens": 0, "cache_write_tokens": 0, "cost_micro_usd": 1250, "month": "202612"
             }
             """);
         Assert.True(JsonNode.DeepEquals(expected, row), row.ToJsonString());
+        Assert.Equal(0, recorder.Problems);
+    }
+
+    /// <summary>A gateway sends these counts only if the price has them.</summary>
+    [Fact]
+    public async Task The_cached_part_of_the_input_is_stored_so_that_its_cost_can_be_explained()
+    {
+        string request = Request(), late = Request();
+        Action<JsonObject> cached = r => (r["input_tokens"], r["cached_input_tokens"], r["cache_write_tokens"]) = (100, 70, 30);
+        await Add(Event(request, result: cached));
+        await Add(Uncertain(late)); // charged with 40 tokens of input
+        await Add(Event(late, result: cached, fields: f => (f["cost_micro_usd"], f["adjusts"]) = ("-5", "1")));
+        await using var recorder = Start();
+        await Drained();
+        Task<List<string>> Counts(string id) =>
+            Read($"SELECT input_tokens || ' ' || cached_input_tokens || ' ' || cache_write_tokens FROM usage_entries WHERE request_id = '{id}' ORDER BY sequence");
+        Assert.Equal(["100 70 30"], await Counts(request));
+        Assert.Equal(["40 0 0", "60 70 30"], await Counts(late));
         Assert.Equal(0, recorder.Problems);
     }
 
@@ -331,6 +349,9 @@ public sealed class UsageTests(PostgresServer server, RoutingDatabase database) 
         ["negative input"] = Event("canary", result: r => r["input_tokens"] = -1),
         ["negative output"] = Event("canary", result: r => r["output_tokens"] = -1),
         ["too many tokens"] = Event("canary", result: r => r["output_tokens"] = 1_000_000_000_001),
+        ["negative cached input"] = Event("canary", result: r => r["cached_input_tokens"] = -1),
+        ["negative cache writes"] = Event("canary", result: r => r["cache_write_tokens"] = -1),
+        ["more cached than sent"] = Event("canary", result: r => (r["cached_input_tokens"], r["cache_write_tokens"]) = (20, 6)),
         ["half a token"] = Event("canary", result: r => r["output_tokens"] = 0.5),
         ["an adjustment"] = Event("canary", result: r => r["kind"] = "adjustment"),
         ["reconciled"] = Event("canary", result: r => r["basis"] = "reconciled"),

@@ -170,6 +170,29 @@ This deletes all data of this guide.
 1. **Allow the host.** Add it to `TOLLGATE_PROVIDER_HOSTS` of the gateway, for example `api.openai.com`.
 2. **Store the API key of the provider** as a file in `TOLLGATE_CREDENTIALS_DIR`. The name of the file is the `credential_ref` of the deployment. In Kubernetes, this is the Secret `secrets.providers`. The control plane never sees the key.
 3. **Describe the model** in the routing draft, compare, and publish, as in [Change the routing](../../control-plane/README.md#change-the-routing). One name can lead to several deployments. The strategy decides which one is first: `static`, `priority`, `cost`, or `latency`.
+   The price can have two more numbers, for input that the provider reads from its cache and for input that it writes to it. Copy them from the price list, or the ledger is wrong. This matters most if writing costs more than normal input:
+
+   ```json
+   {
+     "price": {
+       "input_micro_usd_per_mtok": 1000000,
+       "cached_input_micro_usd_per_mtok": 100000,
+       "cache_write_micro_usd_per_mtok": 1250000,
+       "output_micro_usd_per_mtok": 5000000
+     }
+   }
+   ```
+
+   One US dollar for a million tokens is `1000000`. The numbers above are an example, not a price list.
+
+   Two more settings decide what happens if a provider fails:
+
+   | Setting | Where | Meaning |
+   | --- | --- | --- |
+   | `answer_timeout_seconds` | Deployment | How long one call **without** streaming may take, from 1 to 600. Set it well above the slowest normal answer, because an answer that comes later is lost but still charged |
+   | `retry_uncertain` | Alias | Also repeat a call that the provider may already have charged, such as after an error 500 from OpenAI. Clients see fewer errors, and one request can cost several times |
+
+   Update all gateways and control planes before you use the two cache prices or `answer_timeout_seconds`. Version 0.1.0 refuses them ([order](../architecture/correct-costs.md#updating-from-v010)).
 4. **Check it** with `GET /policy` on the internal port of the gateway. It lists each model that this gateway cannot call, and why.
 
 The adapters for OpenAI and Anthropic were [never run against the real APIs](../../README.md#known-limitations). Start with a small budget.

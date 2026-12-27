@@ -62,6 +62,7 @@ func DefaultConfig() Config {
 var (
 	errDeadline     = errors.New("request deadline exceeded")
 	errProviderIdle = errors.New("provider sent nothing for too long")
+	errAnswerLate   = errors.New("no complete answer in time")
 	errShutdown     = errors.New("gateway is shutting down")
 )
 

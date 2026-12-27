@@ -17,6 +17,8 @@ Unit and integration tests live next to the code they cover, as is usual in Go a
 | Official client libraries | `tests/sdk` | Python, JavaScript | See `.github/workflows/gateway.yml` |
 | Tests of the tests | `tests/mutation` | Python | `python tests/mutation/run.py` |
 | Alert rules | `deploy/observability/alerts_test.yml` | Prometheus rules | See `deploy/README.md` |
+| Running totals of the ledger | `tests/load/totals.py` | Python | `python tests/load/totals.py 1000000`, see the [measurement](../docs/benchmarks/README.md#running-totals-of-the-ledger) |
+| Real providers. **Costs money**, so never in CI | `gateway/internal/server/live_test.go` | Go | See the comment at the top of the file |
 | Load | `tests/load` | Python, k6 | `python tests/load/run.py`, see the [benchmark report](../docs/benchmarks/README.md) |
 
 - Integration tests use a real PostgreSQL and a real Redis. The gateway tests also use a real HTTP server that plays the provider.

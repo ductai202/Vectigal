@@ -40,7 +40,8 @@ public static partial class UsageEvent
         // Any JSON, because a broken value only loses the trace, never the charge.
         JsonElement TraceParent = default);
 
-    private sealed record Result(string Kind, string Basis, string Outcome, long InputTokens, long OutputTokens);
+    private sealed record Result(string Kind, string Basis, string Outcome, long InputTokens, long OutputTokens,
+        long CachedInputTokens = 0, long CacheWriteTokens = 0);
 
     /// <summary>Returns the entry, or null and the reason. The reason names a field, but never shows its value.</summary>
     /// <param name="trace">The span of the gateway for this attempt, if the event names a valid one.</param>
@@ -89,7 +90,8 @@ public static partial class UsageEvent
             : !RoutingRules.IsAliasName(a.Alias) ? "alias is not valid."
             : !Ids.IsValid(a.DeploymentId) ? "deployment_id is not valid."
             : a.PriceVersion < 1 || a.PolicyVersion < 1 ? "price_version or policy_version is not valid."
-            : new[] { a.EstimatedInputTokens, a.EstimatedOutputTokens, r.InputTokens, r.OutputTokens }.Any(n => n is < 0 or > MostTokens) ? "A token count is out of range."
+            : new[] { a.EstimatedInputTokens, a.EstimatedOutputTokens, r.InputTokens, r.OutputTokens, r.CachedInputTokens, r.CacheWriteTokens }.Any(n => n is < 0 or > MostTokens) ? "A token count is out of range."
+            : r.CachedInputTokens + r.CacheWriteTokens > r.InputTokens ? "More input was cached than sent."
             : r.Kind is not (UsageEntry.Settlement or UsageEntry.UncertainHold) ? "kind is not valid."
             : r.Basis is not (UsageEntry.ProviderReported or UsageEntry.Estimated) ? "basis is not valid."
             : !Outcomes.Contains(r.Outcome) ? "outcome is not valid."
@@ -117,6 +119,9 @@ public static partial class UsageEvent
             EstimatedOutputTokens = adjusts ? 0 : a.EstimatedOutputTokens,
             InputTokens = adjusts ? r.InputTokens - a.EstimatedInputTokens : r.InputTokens,
             OutputTokens = adjusts ? r.OutputTokens - a.EstimatedOutputTokens : r.OutputTokens,
+            // The estimate says nothing about a cache, so for an adjustment these are the difference too.
+            CachedInputTokens = r.CachedInputTokens,
+            CacheWriteTokens = r.CacheWriteTokens,
             CostMicroUsd = negative ? -cost : cost,
             Month = Text("month"),
             OccurredAt = DateTimeOffset.FromUnixTimeMilliseconds(time),

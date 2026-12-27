@@ -25,7 +25,7 @@ func TestProviderFailuresBeforeAnyOutput(t *testing.T) {
 	}{
 		"rate limited":             {false, `{"status":429,"retry_after":"7"}`, "no_healthy_deployment", 503, false, "7"},
 		"overloaded":               {true, `{"status":529}`, "no_healthy_deployment", 503, false, ""},
-		"server error":             {false, `{"status":500}`, "provider_error", 502, false, ""},
+		"server error":             {false, `{"status":500}`, "provider_error", 502, true, ""},
 		"credential rejected":      {false, `{"status":401}`, "provider_error", 502, true, ""},
 		"request rejected":         {true, `{"status":400}`, "provider_error", 502, true, ""},
 		"redirect":                 {false, `{"status":302}`, "provider_error", 502, true, ""},

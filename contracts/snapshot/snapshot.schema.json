@@ -94,6 +94,7 @@
         "credential_ref": { "type": "string", "minLength": 1 },
         "retention": { "$ref": "#/$defs/retention" },
         "context_tokens": { "type": "integer", "minimum": 1 },
+        "answer_timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 600, "description": "The longest time for one attempt without streaming. Absent for no limit of its own. A gateway of v0.1.0 refuses this field." },
         "capabilities": {
           "type": "array",
           "uniqueItems": true,
@@ -112,7 +113,9 @@
           "properties": {
             "version": { "type": "integer", "minimum": 1 },
             "input_micro_usd_per_mtok": { "type": "integer", "minimum": 0 },
-            "output_micro_usd_per_mtok": { "type": "integer", "minimum": 0 }
+            "output_micro_usd_per_mtok": { "type": "integer", "minimum": 0 },
+            "cached_input_micro_usd_per_mtok": { "type": "integer", "minimum": 0, "description": "Input that the provider reads from its cache. Absent if it costs the input price. A gateway of v0.1.0 refuses this field." },
+            "cache_write_micro_usd_per_mtok": { "type": "integer", "minimum": 0, "description": "Input that the provider writes to its cache. Absent if it costs the input price. A gateway of v0.1.0 refuses this field." }
           }
         }
       }

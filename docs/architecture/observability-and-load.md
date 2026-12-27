@@ -84,6 +84,7 @@ By default a deployment keeps 10% of the traces, chosen by trace ID, set with th
 | Usage waits | More than 10,000 events, or 5 minutes old | Admission stops at 100,000 |
 | Revocation waits | Older than 30 seconds | A revoked key may still work |
 | Counters repaired | At any time without a correction by hand | Redis probably lost data |
+| Totals repaired | At any time | A sum of the ledger was wrong, which should never happen. Added in 10a |
 | Redis lost everything | At any time | Nobody was served until the counters were back |
 | Telemetry missing | Fewer gateways report than expected | We are blind |
 

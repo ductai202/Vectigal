@@ -507,6 +507,18 @@ namespace Tollgate.ControlPlane.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("basis");
 
+                    b.Property<long>("CacheWriteTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("cache_write_tokens");
+
+                    b.Property<long>("CachedInputTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("cached_input_tokens");
+
                     b.Property<long>("CostMicroUsd")
                         .HasColumnType("bigint")
                         .HasColumnName("cost_micro_usd");
@@ -601,6 +613,8 @@ namespace Tollgate.ControlPlane.Data.Migrations
                             t.HasCheckConstraint("ck_usage_entries_attempt", "attempt_no >= 1 AND sequence >= 0");
 
                             t.HasCheckConstraint("ck_usage_entries_basis", "basis IN ('estimated', 'provider_reported', 'reconciled')");
+
+                            t.HasCheckConstraint("ck_usage_entries_cache", "cached_input_tokens >= 0 AND cache_write_tokens >= 0 AND (kind = 'adjustment' OR cached_input_tokens + cache_write_tokens <= input_tokens)");
 
                             t.HasCheckConstraint("ck_usage_entries_kind", "kind IN ('settlement', 'uncertain_hold', 'adjustment')");
 

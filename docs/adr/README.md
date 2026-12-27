@@ -11,7 +11,7 @@ Every ADR has Advantages, Trade-offs, and Implementation sections. Accepted ADRs
 | [0001](0001-control-and-data-plane.md) | Separate control and data planes, joined by pulled snapshots | Accepted |
 | [0002](0002-revocation.md) | Revoke keys through the admission check | Accepted |
 | [0003](0003-admission-and-ledger.md) | Admission in Redis, ledger in PostgreSQL | Accepted |
-| [0004](0004-failover-commit-points.md) | Allow failover only before content commit | Accepted |
+| [0004](0004-failover-commit-points.md) | Allow failover only before content commit | Accepted, in part changed by 0023 |
 | [0005](0005-strict-compatibility.md) | Reject what cannot be honored | Accepted |
 | [0006](0006-gateway-foundations.md) | Standard library gateway, and a separate fake provider | Proposed |
 | [0007](0007-provider-adapters.md) | Provider adapters over plain HTTP | Proposed |
@@ -29,6 +29,8 @@ Every ADR has Advantages, Trade-offs, and Implementation sections. Accepted ADRs
 | [0019](0019-updates-and-network-rules.md) | Updates replace one pod at a time, and network rules are always on | Accepted |
 | [0020](0020-releases.md) | A tag publishes signed images and a chart, without a signing key | Accepted |
 | [0021](0021-budget-totals.md) | Keep the totals of the ledger with a trigger | Accepted |
+| [0022](0022-prices-with-four-numbers.md) | A price has up to four numbers | Accepted |
+| [0023](0023-server-errors-follow-the-provider.md) | Server errors cost what the provider says | Accepted |
 
 ## Backlog
 

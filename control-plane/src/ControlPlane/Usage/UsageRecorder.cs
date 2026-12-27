@@ -23,7 +23,8 @@ public sealed partial class UsageRecorder(IConfiguration configuration, ILogger<
 
     private const string Columns = """
         tenant_id, project_id, api_key_id, request_id, attempt_no, kind, sequence, basis, outcome, alias, deployment_id, price_version,
-        policy_version, estimated_input_tokens, estimated_output_tokens, input_tokens, output_tokens, cost_micro_usd, month, occurred_at, recorded_at
+        policy_version, estimated_input_tokens, estimated_output_tokens, input_tokens, output_tokens, cached_input_tokens, cache_write_tokens, cost_micro_usd,
+        month, occurred_at, recorded_at
         """;
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };

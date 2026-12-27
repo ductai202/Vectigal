@@ -240,7 +240,7 @@ func TestNoDecisionBreaksAHardRule(t *testing.T) {
 			switch strategy {
 			case "cost":
 				output := cmp.Or(need.Output, 100)
-				first = cmp.Compare(s.deployments[x.ID].Price.Cost(need.InputTokens, output), s.deployments[y.ID].Price.Cost(need.InputTokens, output))
+				first = cmp.Compare(s.deployments[x.ID].Price.Most(need.InputTokens, output), s.deployments[y.ID].Price.Most(need.InputTokens, output))
 			case "latency":
 				first = cmp.Compare(view[x.ID].Band, view[y.ID].Band)
 			}

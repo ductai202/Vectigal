@@ -325,6 +325,26 @@
           }
         ]
       }
+    },
+    {
+      "name": "negative price of cached input",
+      "path": "deployments/0/price/cached_input_micro_usd_per_mtok",
+      "value": -1
+    },
+    {
+      "name": "negative price of cache writes",
+      "path": "deployments/0/price/cache_write_micro_usd_per_mtok",
+      "value": -1
+    },
+    {
+      "name": "no time for an answer",
+      "path": "deployments/0/answer_timeout_seconds",
+      "value": 0
+    },
+    {
+      "name": "too much time for an answer",
+      "path": "deployments/0/answer_timeout_seconds",
+      "value": 601
     }
   ],
   "stricter_in_dotnet": [
@@ -332,6 +352,8 @@
     {"name": "no context window", "path": "deployments/0/context_tokens", "value": 0},
     {"name": "negative price", "path": "deployments/0/price/input_micro_usd_per_mtok", "value": -1},
     {"name": "impossible price", "path": "deployments/0/price/output_micro_usd_per_mtok", "value": 10000000001},
+    {"name": "impossible price of cached input", "path": "deployments/0/price/cached_input_micro_usd_per_mtok", "value": 10000000001},
+    {"name": "impossible price of cache writes", "path": "deployments/0/price/cache_write_micro_usd_per_mtok", "value": 10000000001},
     {"name": "unknown retention", "path": "deployments/0/retention", "value": "forever"},
     {"name": "one capability twice", "path": "deployments/0/capabilities", "value": ["tools", "tools"]},
     {"name": "uppercase id", "path": "deployments/0/id", "value": "D_1"},

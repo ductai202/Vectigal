@@ -102,39 +102,44 @@ func unfinished(committed bool) *api.Error {
 
 // refusal turns a provider's error response into the gateway's own error, and says
 // what may follow.
-func refusal(resp *http.Response, adapter provider.Adapter) *failure {
+func refusal(resp *http.Response, at *attempt) *failure {
 	const (
 		enough  = 64 << 10
 		patient = time.Second
 	)
-	var body []byte
-	var err error
-	if resp.StatusCode == http.StatusTooManyRequests { // the body tells a rate limit from a spending limit
-		impatience := time.AfterFunc(patient, func() { _ = resp.Body.Close() })
-		body, err = io.ReadAll(io.LimitReader(resp.Body, enough))
-		impatience.Stop()
+	at.unexecuted = refusedBeforeWork(resp.StatusCode)
+	impatience := time.AfterFunc(patient, func() { _ = resp.Body.Close() })
+	body, err := io.ReadAll(io.LimitReader(resp.Body, enough))
+	impatience.Stop()
+	var said provider.Failure
+	if err == nil {
+		said = at.adapter.Failure(resp.StatusCode, body)
 	}
-	outOfFunds := adapter.OutOfFunds(resp.StatusCode, body)
-	failed := afterStatus(resp.StatusCode, errFromResponse(resp.StatusCode, resp.Header, outOfFunds), outOfFunds)
-	failed.hopeless = outOfFunds || resp.StatusCode == http.StatusUnauthorized
-	if err != nil { // it can be a spending limit
+	at.providerError = said.Kind
+	at.unexecuted = at.unexecuted || said.Free
+	failed := afterStatus(resp.StatusCode, errFromResponse(resp.StatusCode, resp.Header, said.OutOfFunds), said.OutOfFunds, at.unexecuted)
+	failed.hopeless = said.OutOfFunds || resp.StatusCode == http.StatusUnauthorized
+	if err != nil && resp.StatusCode == http.StatusTooManyRequests { // it can be a spending limit
 		failed.again = elsewhere
 	}
 	return failed
 }
 
 func (ex *exchange) relay(ctx context.Context, at *attempt) *failure {
+	if limit := at.deployment.AnswerTimeout(); limit > 0 {
+		var release context.CancelFunc
+		ctx, release = context.WithTimeoutCause(ctx, limit, errAnswerLate)
+		defer release()
+	}
 	started := time.Now()
-	resp, sent, err := ex.server.send(ctx, at)
+	resp, err := ex.server.send(ctx, at)
 	if err != nil {
 		ex.waitedSince(started)
-		return ex.abort(ctx, at, err, sent, false)
+		return ex.abort(ctx, at, err, false)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	at.providerStatus = resp.StatusCode
 	if resp.StatusCode != http.StatusOK {
-		at.unexecuted = refusedBeforeWork(resp.StatusCode)
-		failed := refusal(resp, at.adapter)
+		failed := refusal(resp, at)
 		ex.waitedSince(started)
 		return failed
 	}
@@ -142,7 +147,7 @@ func (ex *exchange) relay(ctx context.Context, at *attempt) *failure {
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	ex.waitedSince(started)
 	if err != nil {
-		return ex.abort(ctx, at, err, true, false)
+		return ex.abort(ctx, at, err, false)
 	}
 	completion, err := at.adapter.Decode(raw)
 	if int64(len(raw)) > limit || err != nil {
@@ -169,13 +174,12 @@ type received struct {
 	err   error
 	// refused is set when the provider answered with an error status.
 	refused *failure
-	status  int
 }
 
 // receive runs the provider side of a stream. It hands over one event at a time,
-// so a slow client slows down reading from the provider. It sets unexecuted before
-// it hands over anything, because the handover itself can be interrupted.
-func (ex *exchange) receive(ctx context.Context, cancel context.CancelCauseFunc, at *attempt, unexecuted *bool, out chan<- received) {
+// so a slow client slows down reading from the provider. What it learns about the
+// attempt is set before, because the handover itself can be interrupted.
+func (ex *exchange) receive(ctx context.Context, cancel context.CancelCauseFunc, at *attempt, out chan<- received) {
 	defer close(out)
 	give := func(item received) bool {
 		select {
@@ -190,23 +194,21 @@ func (ex *exchange) receive(ctx context.Context, cancel context.CancelCauseFunc,
 	defer dog.stop()
 
 	dog.start()
-	resp, sent, err := ex.server.send(ctx, at)
+	resp, err := ex.server.send(ctx, at)
 	dog.stop()
 	if err != nil {
-		*unexecuted = !sent
 		give(received{err: err})
 		return
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		*unexecuted = refusedBeforeWork(resp.StatusCode)
-		give(received{status: resp.StatusCode, refused: refusal(resp, at.adapter)})
+		give(received{refused: refusal(resp, at)})
 		return
 	}
 	events := sse.NewReader(dog.reader(resp.Body), config.MaxEventBytes)
 	for {
 		event, err := events.Next()
-		if !give(received{event: event, err: err, status: resp.StatusCode}) || err != nil {
+		if !give(received{event: event, err: err}) || err != nil {
 			return
 		}
 	}
@@ -225,8 +227,8 @@ const keepAlive = ": keep-alive\n\n"
 // finish reason, it holds everything back, so that another attempt can still
 // replace this one. See ADR-0004.
 func (ex *exchange) relayStream(ctx context.Context, cancel context.CancelCauseFunc, at *attempt) *failure {
-	items, unexecuted := make(chan received), false
-	go ex.receive(ctx, cancel, at, &unexecuted, items)
+	items := make(chan received)
+	go ex.receive(ctx, cancel, at, items)
 	defer func() {
 		cancel(nil)
 		for range items { //nolint:revive // wait for the receiver to exit
@@ -251,22 +253,21 @@ func (ex *exchange) relayStream(ctx context.Context, cancel context.CancelCauseF
 			}
 			continue
 		}
-		if open && item.status != 0 {
-			at.providerStatus = item.status
-		}
 		switch {
 		case !open:
-			return ex.abort(ctx, at, context.Cause(ctx), !unexecuted, output)
+			return ex.abort(ctx, at, context.Cause(ctx), output)
 		case item.refused != nil:
-			at.unexecuted = unexecuted
 			return item.refused
 		case item.err != nil:
-			return ex.abort(ctx, at, item.err, !unexecuted, output)
+			return ex.abort(ctx, at, item.err, output)
 		}
 
 		chunks, done, err := stream.Translate(item.event)
 		if err != nil {
-			return ex.abort(ctx, at, nil, true, output)
+			if reported, ok := errors.AsType[*provider.ReportedError](err); ok {
+				at.providerError = reported.Kind
+			}
+			return ex.abort(ctx, at, nil, output)
 		}
 		for _, chunk := range chunks {
 			if chunk.HasOutput() {
@@ -297,7 +298,7 @@ func (ex *exchange) relayStream(ctx context.Context, cancel context.CancelCauseF
 			chunk.ID, chunk.Model = "chatcmpl-"+ex.requestID, ex.decision.Alias.Name
 			data, err := json.Marshal(chunk)
 			if err != nil {
-				return ex.abort(ctx, at, nil, true, output)
+				return ex.abort(ctx, at, nil, output)
 			}
 			heldBack += "data: " + string(data) + "\n\n"
 			if output = output || len(heldBack) > mostHeldBack; !output {

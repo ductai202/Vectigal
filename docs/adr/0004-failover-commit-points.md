@@ -1,6 +1,6 @@
 # 0004: Allow failover only before content commit
 
-- Status: Accepted on 2026-12-24
+- Status: Accepted on 2026-12-24. [ADR-0023](0023-server-errors-follow-the-provider.md) changes the rule for 5xx: it is repeated only if it is free, or if the alias opts in
 - Date: 2026-12-23
 
 ## Context

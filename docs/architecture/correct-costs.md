@@ -22,6 +22,7 @@ Read on 2026-12-27. Nothing here was tried with a real account. That is part 10b
 | OpenAI: for GPT-5.6 and later, writing to the cache costs 1.25 times the input price. Reading costs a tenth or less. Caching is on by default, from 1,024 tokens | [Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching) |
 | OpenAI: a token costs the normal, the cached, or the write price, never two of them | Same page |
 | OpenAI: some models have higher prices for the whole request above 272,000 input tokens | [Pricing](https://developers.openai.com/api/docs/pricing) |
+| Anthropic: Claude Haiku 5.5 costs five times as much for the whole request above 100,000 input tokens | [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) |
 | Anthropic: only successful calls are billed, and failed requests are not charged. A request is still charged if the **client** disconnects or times out | [Billing help](https://support.claude.com/en/articles/8977456-how-do-i-pay-for-my-claude-api-usage) |
 | OpenAI: no statement found about the cost of a 5xx | [Error codes](https://developers.openai.com/api/docs/guides/error-codes) |
 
@@ -53,7 +54,7 @@ A price gets two optional numbers, in micro-USD per million tokens:
 
 **Trade-off.** Two more numbers for the operator to look up. If the write price is missing, the cost is too low, as today, and nothing can notice it. The usage guide will show both fields in its example.
 
-**Not included:** the higher prices above 272,000 input tokens. Such a request is charged too low. Routing cannot avoid it, because it compares `context_tokens` only with the output. A limit of tokens per minute below 272,000 does refuse such a request, but also limits all others. It becomes a known limit, until somebody needs requests of that length.
+**Not included:** the higher prices for long inputs, above 100,000 or 272,000 tokens. Such a request is charged too low. Routing cannot avoid it, because it compares `context_tokens` only with the output. A limit of tokens per minute below that number does refuse such a request, but also limits all others. It becomes a known limit, until somebody needs requests of that length.
 
 ## 2. Running totals
 
@@ -96,7 +97,7 @@ A deployment gets an optional `answer_timeout_seconds`, from 1 to 600. Without i
 | B. The plan: full estimate, repeat only with `retry_uncertain` | At most one estimate, unless the operator allows more | Still charges Anthropic errors that are free. More clients see an error |
 | **C. Follow the provider** *(chosen)* | Free where the provider says so, and then a repeat is safe. Rule B for everything else | One rule for each adapter. It relies on a help page that can change |
 
-With C, the attempt is free only if the body is an error in Anthropic's own format. A 502 from a proxy on the way has another body, and stays charged. An error in the middle of a stream also stays charged, because output was already made.
+With C, the attempt is free only if the body is an error in Anthropic's own format, whatever its status. A 502 from a proxy on the way has another body, and stays charged. An error in the middle of a stream also stays charged, because output was already made.
 
 **For clients of OpenAI models this is a visible change:** a single 500 reaches them, with `x-should-retry: false`, unless the alias has `retry_uncertain`.
 
@@ -132,7 +133,7 @@ Each test is written first and must fail first. The mutation tests of Go and the
 
 ## Parts
 
-Each part is one pull request, and can be merged alone.
+The three parts were planned as three pull requests. The developer then asked for the whole phase in one go, so they are separate commits in one.
 
 | Part | Contents | Size |
 | --- | --- | --- |
@@ -140,7 +141,7 @@ Each part is one pull request, and can be merged alone.
 | 10a-2 | Prices for cached input, and errors 5xx | M |
 | 10a-3 | Time limit without streaming | S |
 
-New ADRs: running totals by a trigger, and prices with four numbers. [ADR-0004](../adr/0004-failover-commit-points.md) gets a change for point 4. Each states advantages, trade-offs, and implementation. The Go guide, the review guide, the evidence, and the known limits are updated with each part.
+New ADRs: running totals by a trigger, and prices with four numbers. Point 4 changes a decision of [ADR-0004](../adr/0004-failover-commit-points.md), so it has [its own](../adr/0023-server-errors-follow-the-provider.md). Each states advantages, trade-offs, and implementation. The Go guide, the review guide, the evidence, and the known limits are updated with each part.
 
 **Done when** the tests above pass, totals and ledger agree, the measurement is published, and the update and the way back were tried with the images of v0.1.0.
 

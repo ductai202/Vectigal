@@ -80,7 +80,7 @@ A stream may fall back after its headers are sent, so the final deployment and a
 | 503 | `policy_expired`, `admission_unavailable`, `no_healthy_deployment` | Retry later |
 | 504 | `deadline_exceeded` | Decide. The call may have been billed |
 
-OpenAI SDKs retry 408, 409, 429, and 5xx by themselves and honor `x-should-retry` (confirmed in the Python SDK source). The gateway sends `x-should-retry: false` with `budget_exceeded`, `provider_outcome_unknown`, and `deadline_exceeded`, so that an SDK does not silently repeat a call that may already have been billed. It also sends it with the three limit codes when the limit is 0, or when the request needs more tokens than one minute allows, and with `no_healthy_deployment` when waiting cannot help: the model is not set up on this gateway, or the provider account is out of funds.
+OpenAI SDKs retry 408, 409, 429, and 5xx by themselves and honor `x-should-retry` (confirmed in the Python SDK source). The gateway sends `x-should-retry: false` with `budget_exceeded`, `provider_outcome_unknown`, `deadline_exceeded`, and a `provider_error` after a server error that may cost something, so that an SDK does not silently repeat a call that may already have been billed. It also sends it with the three limit codes when the limit is 0, or when the request needs more tokens than one minute allows, and with `no_healthy_deployment` when waiting cannot help: the model is not set up on this gateway, or the provider account is out of funds.
 
 Provider error text is not passed through verbatim, because it can reveal account details.
 

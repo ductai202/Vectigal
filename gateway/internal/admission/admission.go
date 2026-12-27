@@ -94,7 +94,11 @@ type Result struct {
 	Outcome      string `json:"outcome"`
 	InputTokens  int64  `json:"input_tokens"`
 	OutputTokens int64  `json:"output_tokens"`
-	Cost         int64  `json:"-"` // in micro-USD. The script adds it to the event
+	// The parts of the input that were read from the provider's cache and written to
+	// it. Only for a price that has them: a control plane of v0.1.0 refuses them.
+	CachedInputTokens int64 `json:"cached_input_tokens,omitzero"`
+	CacheWriteTokens  int64 `json:"cache_write_tokens,omitzero"`
+	Cost              int64 `json:"-"` // in micro-USD. The script adds it to the event
 }
 
 // The kinds and bases of the ledger. See docs/architecture/data-model.md.

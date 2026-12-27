@@ -1,0 +1,18 @@
+sequenceDiagram
+  autonumber
+  participant C as Clients
+  participant S as Service
+  participant O as Old gateway
+  participant N as New gateway
+  participant R as Redis
+  Note over N: starts, loads the policy, is ready
+  S->>N: gets new requests from now on
+  Note over O: told to stop. Waits 5 s, still answers
+  S--xO: leaves the service
+  C->>S: new request
+  S->>N: goes to the new one
+  Note over O: takes nothing new. Up to 25 s for running streams
+  O-->>C: rest of the stream, [DONE]
+  O-->>C: still not finished: error stream_interrupted
+  O->>R: closes the last reservations
+  Note over O: ends by itself, before 45 s

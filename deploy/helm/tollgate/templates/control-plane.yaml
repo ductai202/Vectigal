@@ -5,6 +5,7 @@ metadata:
   labels: {{- include "tollgate.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.controlPlane.replicas }}
+  {{- include "tollgate.replacing" . | nindent 2 }}
   selector:
     matchLabels: {{- include "tollgate.selector" (list . "control-plane") | nindent 6 }}
   template:
@@ -14,6 +15,7 @@ spec:
         {{- include "tollgate.labels" . | nindent 8 }}
     spec:
       {{- include "tollgate.podSecurity" 1654 | nindent 6 }}
+      {{- include "tollgate.spreading" (list . "control-plane") | nindent 6 }}
       containers:
         - name: control-plane
           image: {{ include "tollgate.image" (list . .Values.controlPlane.image) }}
@@ -40,6 +42,7 @@ spec:
           startupProbe: { httpGet: { path: /livez, port: https, scheme: HTTPS }, periodSeconds: 1, failureThreshold: 60 }
           livenessProbe: { httpGet: { path: /livez, port: https, scheme: HTTPS }, periodSeconds: 10, timeoutSeconds: 3 }
           readinessProbe: { httpGet: { path: /readyz, port: https, scheme: HTTPS }, periodSeconds: 5, timeoutSeconds: 3 }
+          {{- include "tollgate.leaving" . | nindent 10 }}
           resources: {{- toYaml .Values.controlPlane.resources | nindent 12 }}
           volumeMounts:
             - { name: tls, mountPath: /secrets/tls, readOnly: true }
@@ -69,3 +72,5 @@ spec:
   selector: {{- include "tollgate.selector" (list . "control-plane") | nindent 4 }}
   ports:
     - { name: https, port: 8443, targetPort: https }
+---
+{{ include "tollgate.disruption" (list . "control-plane") }}

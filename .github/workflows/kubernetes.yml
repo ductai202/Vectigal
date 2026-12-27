@@ -16,7 +16,7 @@ jobs:
   # A new cluster, installed with the same command as in the guide.
   cluster:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
@@ -25,6 +25,7 @@ jobs:
       - run: python tests/helm/chart.py
       - run: python deploy/kind/up.py
       - run: python tests/e2e/cluster.py
+      - run: python tests/e2e/updates.py
       - if: failure()
         run: |
           export KUBECONFIG=deploy/kind/.kubeconfig

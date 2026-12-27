@@ -4,7 +4,10 @@ metadata:
   name: {{ .Release.Name }}-gateway
   labels: {{- include "tollgate.labels" . | nindent 4 }}
 spec:
+  {{- if not .Values.gateway.autoscaling.maxReplicas }}
   replicas: {{ .Values.gateway.replicas }}
+  {{- end }}
+  {{- include "tollgate.replacing" . | nindent 2 }}
   selector:
     matchLabels: {{- include "tollgate.selector" (list . "gateway") | nindent 6 }}
   template:
@@ -14,7 +17,8 @@ spec:
         {{- include "tollgate.labels" . | nindent 8 }}
     spec:
       {{- include "tollgate.podSecurity" 65532 | nindent 6 }}
-      # Running answers get 25 s to end, then an error, and the last reservations are closed.
+      {{- include "tollgate.spreading" (list . "gateway") | nindent 6 }}
+      # 5 s of "leaving", 25 s for running answers, then an error for the rest, and the last reservations are closed.
       terminationGracePeriodSeconds: 45
       containers:
         - name: gateway
@@ -42,6 +46,7 @@ spec:
           startupProbe: { httpGet: { path: /livez, port: ops }, periodSeconds: 1, failureThreshold: 30 }
           livenessProbe: { httpGet: { path: /livez, port: ops }, periodSeconds: 10 }
           readinessProbe: { httpGet: { path: /readyz, port: ops }, periodSeconds: 2 }
+          {{- include "tollgate.leaving" . | nindent 10 }}
           resources: {{- toYaml .Values.gateway.resources | nindent 12 }}
           volumeMounts:
             - { name: control-plane, mountPath: /secrets/control-plane, readOnly: true }
@@ -76,3 +81,23 @@ spec:
   selector: {{- include "tollgate.selector" (list . "gateway") | nindent 4 }}
   ports:
     - { name: http, port: {{ .Values.gateway.service.port }}, targetPort: http }
+---
+{{ include "tollgate.disruption" (list . "gateway") }}
+{{- if .Values.gateway.autoscaling.maxReplicas }}
+{{- if lt (int .Values.gateway.autoscaling.maxReplicas) (int .Values.gateway.replicas) }}
+{{- fail "gateway.autoscaling.maxReplicas must not be less than gateway.replicas" }}
+{{- end }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ .Release.Name }}-gateway
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ .Release.Name }}-gateway }
+  minReplicas: {{ .Values.gateway.replicas }}
+  maxReplicas: {{ .Values.gateway.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: AverageValue, averageValue: {{ .Values.gateway.autoscaling.cpu | quote }} } }
+{{- end }}

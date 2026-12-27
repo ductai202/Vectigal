@@ -1,0 +1,61 @@
+# Who may talk to whom. These rules know ports and not host names: the gateway itself checks the hosts of the providers.
+{{- define "tollgate.egress" -}}
+{{- /* Names (DNS), and the given ports. Never the address where a cloud keeps the credentials of its machines */ -}}
+- ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+- to:
+    - ipBlock: { cidr: 0.0.0.0/0, except: [169.254.0.0/16] }
+    - ipBlock: { cidr: "::/0", except: ["fd00:ec2::254/128"] }
+    - namespaceSelector: {} # some networks do not count pods as addresses
+  ports:
+    {{- range uniq . }}
+    - { port: {{ . }}, protocol: TCP }
+    {{- end }}
+{{- end }}
+{{- define "tollgate.port" -}}
+{{- /* Call with (list "host:port" 443) */ -}}
+{{ regexFind ":[0-9]+$" (index . 0) | trimPrefix ":" | default (index . 1) }}
+{{- end }}
+{{- $telemetry := list }}
+{{- range list .Values.telemetry.metricsEndpoint .Values.telemetry.tracesEndpoint }}
+{{- if . }}
+{{- $url := urlParse . }}
+{{- $telemetry = append $telemetry (include "tollgate.port" (list $url.host (ternary 443 80 (eq $url.scheme "https"))) | int) }}
+{{- end }}
+{{- end }}
+{{- $gateway := list (include "tollgate.port" (list (urlParse .Values.gateway.redis.url).host 6379) | int) }}
+{{- range .Values.gateway.providerHosts }}
+{{- $gateway = append $gateway (include "tollgate.port" (list . 443) | int) }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-gateway
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "tollgate.selector" (list . "gateway") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 8080, protocol: TCP }] # not 8081, which is only for the machine that runs the pod
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {{- include "tollgate.selector" (list . "control-plane") | nindent 14 }}
+      ports: [{ port: 8443, protocol: TCP }]
+    {{- include "tollgate.egress" (concat $gateway $telemetry) | nindent 4 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-control-plane
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/instance: {{ .Release.Name }} }
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [control-plane, migrate] }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ port: 8443, protocol: TCP }]
+  egress:
+    {{- include "tollgate.egress" (concat .Values.controlPlane.egressPorts $telemetry) | nindent 4 }}

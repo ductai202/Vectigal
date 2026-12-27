@@ -26,6 +26,7 @@ Every ADR has Advantages, Trade-offs, and Implementation sections. Accepted ADRs
 | [0016](0016-telemetry.md) | Send metrics and traces with OTLP, without a collector | Accepted |
 | [0017](0017-load-tests.md) | Measure on one machine, with a steady arrival rate and a small reference in ASP.NET Core | Accepted |
 | [0018](0018-helm-chart.md) | One Helm chart that takes only the names of Secrets, and always uses TLS | Accepted |
+| [0019](0019-updates-and-network-rules.md) | Updates replace one pod at a time, and network rules are always on | Accepted |
 
 ## Backlog
 

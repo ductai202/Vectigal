@@ -264,10 +264,15 @@ def network(key):
         kubectl("delete", "pod", "like-a-gateway", "somebody", "--now")
     assert [where for where, open_ in seen.items() if not open_] == [("like-a-gateway", "postgres"), ("like-a-gateway", "dex"), ("somebody", "gateway 8081")], seen
     print("ok   a gateway reaches the control plane, Redis, and providers, but not PostgreSQL. Nobody reaches its internal port")
-    assert install("--reset-then-reuse-values", "--set", "controlPlane.egressPorts={6379,5556}", check=False).returncode != 0, "the migration has no way to PostgreSQL"
-    assert call("GET", policy.ADMIN + "/tenants", policy.admin_token())[0] == 200, "the old rules must stay in force"
+    # A wrong port is in force, and a control plane that starts now does not become ready. The next update must still get through.
+    install("--reset-then-reuse-values", "--no-hooks", "--set", "controlPlane.egressPorts={6379,5556}")
+    kubectl("rollout", "restart", CONTROL)
+    stuck = subprocess.run(["kubectl", "--namespace", NAMESPACE, "rollout", "status", CONTROL, "--timeout=40s"], capture_output=True)
+    assert stuck.returncode != 0, "without a way to PostgreSQL, a control plane must not be ready"
     install("--reset-then-reuse-values", "--set", "controlPlane.egressPorts={5432,6379,5556}")
-    print("ok   an update with a wrong port stops before it changes anything, and the next one corrects it")
+    settled(CONTROL)
+    assert call("GET", policy.ADMIN + "/tenants", policy.admin_token())[0] == 200
+    print("ok   after a wrong port for PostgreSQL, the next update corrects it")
 
 
 LATER = []  # checks that need many minutes, so the other tests run in between

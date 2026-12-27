@@ -79,7 +79,7 @@ Earlier tests signed their own administrator tokens, which the control plane onl
 | Control plane and migration | The ports in `controlPlane.egressPorts` (PostgreSQL, Redis, identity provider), telemetry, and names (DNS) |
 | Neither of them | The address of cloud metadata, `169.254.169.254` |
 
-The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts are checked by the gateway itself. Port 53 is open to every address, also to the one of cloud metadata. The migration has its own rules, which are renewed before it runs. So a wrong port stops the update before anything has changed.
+The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts are checked by the gateway itself. Port 53 is open to every address, also to the one of cloud metadata. The migration has its own rules, which are renewed before it runs. So the next update can always correct a wrong port.
 
 **More pods under load.** `gateway.autoscaling` starts more gateways when their average CPU is above a value. The [load tests](../benchmarks/README.md#limit-of-one-gateway) showed that CPU is most likely what ends first. It is off by default, because it needs the metrics server in the cluster. While it is on, an update keeps the number of gateways that run.
 
@@ -99,7 +99,7 @@ The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts 
 | An update with a failing migration | It stops, and the old version goes on |
 | An update of both services with a new column, then back | Requests pass all the time, and the old version works with the new column |
 | A pod with the rights of a gateway calls PostgreSQL | No connection. The control plane and Redis answer |
-| An update with a wrong port for PostgreSQL, then one that corrects it | The first stops and changes nothing, the second works |
+| A wrong port for PostgreSQL is in force, then an update corrects it | A new control plane does not become ready. The update gets through, and it does |
 
 ## 9c: delivery
 

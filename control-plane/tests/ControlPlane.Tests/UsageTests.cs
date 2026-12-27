@@ -84,7 +84,8 @@ public sealed class UsageTests(PostgresServer server, RoutingDatabase database) 
               "tenant_id": "t_dev", "project_id": "p_dev", "api_key_id": "k_dev", "request_id": "req_example", "attempt_no": 1,
               "kind": "settlement", "sequence": 0, "basis": "provider_reported", "outcome": "completed", "alias": "chat-default",
               "deployment_id": "d_fake", "price_version": 3, "policy_version": 7, "estimated_input_tokens": 40, "estimated_output_tokens": 1024,
-              "input_tokens": 25, "output_tokens": 110, "cached_input_tokens": 0, "cache_write_tokens": 0, "cost_micro_usd": 1250, "month": "202612"
+              "input_tokens": 25, "output_tokens": 110, "cached_input_tokens": 0, "cache_write_tokens": 0, "cost_micro_usd": 1250, "month": "202612",
+              "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736"
             }
             """);
         Assert.True(JsonNode.DeepEquals(expected, row), row.ToJsonString());

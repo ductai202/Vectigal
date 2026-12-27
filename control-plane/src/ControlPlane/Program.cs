@@ -119,6 +119,7 @@ admin.MapLimits();
 admin.MapRouting();
 admin.MapAudit();
 admin.MapUsage();
+admin.MapRequests();
 admin.MapCorrections();
 admin.MapOverview();
 if (console is not null)

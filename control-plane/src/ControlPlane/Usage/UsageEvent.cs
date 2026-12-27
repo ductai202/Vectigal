@@ -123,6 +123,7 @@ public static partial class UsageEvent
             CachedInputTokens = r.CachedInputTokens,
             CacheWriteTokens = r.CacheWriteTokens,
             CostMicroUsd = negative ? -cost : cost,
+            TraceId = trace is { TraceFlags: ActivityTraceFlags.Recorded } kept ? kept.TraceId.ToString() : null,
             Month = Text("month"),
             OccurredAt = DateTimeOffset.FromUnixTimeMilliseconds(time),
             RecordedAt = now,

@@ -38,6 +38,8 @@ You need the .NET SDK 10.0.405 or a later patch, and Docker.
 
 `dotnet user-jwts` is for development. In any other environment the control plane refuses to start with local signing keys, and needs an `https` OIDC authority.
 
+Outside Development, both connection strings of PostgreSQL must have `SSL Mode=VerifyFull`. Otherwise the control plane and the migration refuse to start.
+
 ## Change the routing
 
 1. Read `GET /admin/v1/routing/draft`. The answer has an `ETag`.

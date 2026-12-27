@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["gateway", "controlPlane", "secrets"],
+  "definitions": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": { "type": "string", "pattern": "^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)*$" },
+        "tag": { "type": "string", "not": { "const": "latest" } },
+        "digest": { "type": "string", "pattern": "^(sha256:[0-9a-f]{64})?$" }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "type": "object", "required": ["cpu", "memory"] },
+        "limits": { "type": "object", "required": ["memory"], "properties": { "memory": { "type": ["string", "integer"] } } }
+      }
+    },
+    "name": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$" },
+    "optionalName": { "type": "string", "pattern": "^([a-z0-9]([-a-z0-9.]*[a-z0-9])?)?$" },
+    "address": { "type": "string", "pattern": "^(https?://[^@?#]+)?$" }
+  },
+  "properties": {
+    "global": { "type": "object" },
+    "gateway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providerHosts", "redis"],
+      "properties": {
+        "image": { "$ref": "#/definitions/image" },
+        "replicas": { "type": "integer", "minimum": 1 },
+        "providerHosts": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[A-Za-z0-9.-]+(:[0-9]+)?$" } },
+        "allowFakeProvider": { "type": "boolean" },
+        "redis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "properties": { "url": { "type": "string", "pattern": "^rediss://[A-Za-z0-9.-]+(:[0-9]+)?$" } }
+        },
+        "resources": { "$ref": "#/definitions/resources" },
+        "service": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        }
+      }
+    },
+    "controlPlane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signIn"],
+      "properties": {
+        "image": { "$ref": "#/definitions/image" },
+        "replicas": { "type": "integer", "minimum": 1 },
+        "signIn": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["authority", "audience"],
+          "properties": {
+            "authority": { "type": "string", "pattern": "^https://.+" },
+            "audience": { "type": "string", "minLength": 1 }
+          }
+        },
+        "platformAdministrators": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["issuer", "subject"],
+            "properties": { "issuer": { "type": "string", "minLength": 1 }, "subject": { "type": "string", "minLength": 1 } }
+          }
+        },
+        "resources": { "$ref": "#/definitions/resources" }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["database", "redis", "gatewayToken", "tls"],
+      "properties": {
+        "database": { "$ref": "#/definitions/name" },
+        "redis": { "$ref": "#/definitions/name" },
+        "gatewayToken": { "$ref": "#/definitions/name" },
+        "tls": { "$ref": "#/definitions/name" },
+        "providers": { "$ref": "#/definitions/optionalName" }
+      }
+    },
+    "trustedAuthority": { "$ref": "#/definitions/optionalName" },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "metricsEndpoint": { "$ref": "#/definitions/address" }, "tracesEndpoint": { "$ref": "#/definitions/address" } }
+    }
+  }
+}

@@ -22,7 +22,7 @@ public sealed class StartupTests(PostgresServer server)
 
     private static readonly Dictionary<string, string?> Production = new()
     {
-        ["ConnectionStrings:ControlPlane"] = "Host=db",
+        ["ConnectionStrings:ControlPlane"] = "Host=db;SSL Mode=VerifyFull",
         ["ConnectionStrings:Redis"] = "redis:6380,ssl=true,password=canary-secret",
         ["Authentication:Schemes:Bearer:Authority"] = "https://idp.example",
         ["Authentication:Schemes:Bearer:ValidAudiences:0"] = "tollgate-admin",
@@ -49,6 +49,8 @@ public sealed class StartupTests(PostgresServer server)
     [InlineData("Authentication:Schemes:Bearer:RequireHttpsMetadata", "false")]
     [InlineData("Authentication:Schemes:Bearer:ValidAudiences:0", null)]
     [InlineData("ConnectionStrings:ControlPlane", null)]
+    [InlineData("ConnectionStrings:ControlPlane", "Host=db")]
+    [InlineData("ConnectionStrings:ControlPlane", "Host=db;SSL Mode=Require")]
     [InlineData("Authentication:Schemes:Bearer:MetadataAddress", "https://other.example")]
     [InlineData("Authentication:Schemes:Bearer:ValidIssuer", "https://other.example")]
     [InlineData("Authentication:Schemes:Bearer:ValidIssuers:0", "https://other.example")]
@@ -71,6 +73,25 @@ public sealed class StartupTests(PostgresServer server)
         var error = Assert.Throws<InvalidOperationException>(() => Check("ConnectionStrings:Redis", "redis:6380,password=a,canary=b", development: true));
         Assert.DoesNotContain("canary", error.ToString(), StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("Host=db;Password=canary", false)]
+    [InlineData("Host=db;Password=canary;SSL Mode=VerifyCA", false)]
+    [InlineData("Host=db;Password=canary;SSL Mode=wrong", false)]
+    [InlineData("Host=db;canary=1", true)]
+    [InlineData(null, true)]
+    public void A_migration_without_a_checked_certificate_is_refused_without_showing_the_setting(string? owner, bool development)
+    {
+        var settings = new ConfigurationBuilder().AddInMemoryCollection([new("ConnectionStrings:Owner", owner)]).Build();
+        var error = Assert.Throws<InvalidOperationException>(() => StartupChecks.Database(settings, "Owner", development));
+        Assert.DoesNotContain("canary", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Host=db;SSL Mode=VerifyFull", false)]
+    [InlineData("Host=localhost", true)]
+    public void A_migration_with_a_safe_connection_runs(string owner, bool development) =>
+        Assert.Equal(owner, StartupChecks.Database(new ConfigurationBuilder().AddInMemoryCollection([new("ConnectionStrings:Owner", owner)]).Build(), "Owner", development));
 
     [Fact]
     public void A_file_without_a_long_token_is_refused_in_production() =>

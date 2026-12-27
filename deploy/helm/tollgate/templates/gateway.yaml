@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-gateway
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.gateway.replicas }}
+  selector:
+    matchLabels: {{- include "tollgate.selector" (list . "gateway") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tollgate.selector" (list . "gateway") | nindent 8 }}
+        {{- include "tollgate.labels" . | nindent 8 }}
+    spec:
+      {{- include "tollgate.podSecurity" 65532 | nindent 6 }}
+      # Running answers get 25 s to end, then an error, and the last reservations are closed.
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: gateway
+          image: {{ include "tollgate.image" (list . .Values.gateway.image) }}
+          {{- include "tollgate.containerSecurity" . | nindent 10 }}
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: ops, containerPort: 8081 }
+          env:
+            - { name: TOLLGATE_CONTROL_PLANE_URL, value: "https://{{ .Release.Name }}-control-plane:8443" }
+            - { name: TOLLGATE_CONTROL_PLANE_TOKEN_FILE, value: /secrets/control-plane/token }
+            - { name: TOLLGATE_REDIS_URL, value: {{ .Values.gateway.redis.url | quote }} }
+            - { name: TOLLGATE_REDIS_PASSWORD_FILE, value: /secrets/redis/password }
+            - { name: TOLLGATE_PROVIDER_HOSTS, value: {{ join "," .Values.gateway.providerHosts | quote }} }
+            {{- if .Values.gateway.allowFakeProvider }}
+            - { name: TOLLGATE_ALLOW_INSECURE_FAKE, value: "true" }
+            {{- end }}
+            {{- if .Values.secrets.providers }}
+            - { name: TOLLGATE_CREDENTIALS_DIR, value: /secrets/providers }
+            {{- end }}
+            {{- if .Values.trustedAuthority }}
+            - { name: SSL_CERT_FILE, value: /trusted/ca.crt } # in addition to the public ones
+            {{- end }}
+            {{- include "tollgate.telemetry" . | nindent 12 }}
+          startupProbe: { httpGet: { path: /livez, port: ops }, periodSeconds: 1, failureThreshold: 30 }
+          livenessProbe: { httpGet: { path: /livez, port: ops }, periodSeconds: 10 }
+          readinessProbe: { httpGet: { path: /readyz, port: ops }, periodSeconds: 2 }
+          resources: {{- toYaml .Values.gateway.resources | nindent 12 }}
+          volumeMounts:
+            - { name: control-plane, mountPath: /secrets/control-plane, readOnly: true }
+            - { name: redis, mountPath: /secrets/redis, readOnly: true }
+            {{- if .Values.secrets.providers }}
+            - { name: providers, mountPath: /secrets/providers, readOnly: true }
+            {{- end }}
+            {{- if .Values.trustedAuthority }}
+            - { name: trusted, mountPath: /trusted, readOnly: true }
+            {{- end }}
+      volumes:
+        - name: control-plane
+          secret: { secretName: {{ .Values.secrets.gatewayToken }}, items: [{ key: token, path: token }], defaultMode: 0440 }
+        - name: redis
+          secret: { secretName: {{ .Values.secrets.redis }}, items: [{ key: password, path: password }], defaultMode: 0440 }
+        {{- if .Values.secrets.providers }}
+        - name: providers
+          secret: { secretName: {{ .Values.secrets.providers }}, defaultMode: 0440 }
+        {{- end }}
+        {{- if .Values.trustedAuthority }}
+        - name: trusted
+          configMap: { name: {{ .Values.trustedAuthority }} }
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-gateway
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.gateway.service.type }}
+  selector: {{- include "tollgate.selector" (list . "gateway") | nindent 4 }}
+  ports:
+    - { name: http, port: {{ .Values.gateway.service.port }}, targetPort: http }

@@ -1,6 +1,53 @@
 # Deployment
 
-`compose/` holds the local environments: `compose.yaml` for the gateway, `control-plane.yaml` for the PostgreSQL of the control plane, and `full.yaml` for the whole system, which `tests/e2e/policy.py` starts. `postgres/` creates its database roles. `helm/` is for the Kubernetes charts of Phase 9.
+`compose/` holds the local environments: `compose.yaml` for the gateway, `control-plane.yaml` for the PostgreSQL of the control plane, and `full.yaml` for the whole system, which `tests/e2e/policy.py` starts. `postgres/` creates its database roles. `helm/tollgate` is the Kubernetes chart, `helm/development` has everything around it for a test, and `kind/` starts both on one machine.
+
+## Kubernetes on your machine
+
+You need Docker, Python, [kind](https://kind.sigs.k8s.io) 0.33, [Helm](https://helm.sh) 4, and kubectl 1.37. On Linux, `sh deploy/kind/tools.sh <folder>` downloads the last three and checks them.
+
+```sh
+python deploy/kind/up.py         # creates a cluster, builds the images, installs everything
+python tests/e2e/cluster.py      # checks it, from the sign-in to the ledger
+python deploy/kind/up.py --down  # deletes the cluster and its data
+```
+
+Your other clusters are not touched. To look around with kubectl, set `KUBECONFIG` to `deploy/kind/.kubeconfig`.
+
+| Address | What it is |
+| --- | --- |
+| `http://127.0.0.1:30080/v1` | Gateway |
+| `https://localhost:30443/admin/v1` | Control plane |
+| `https://localhost:30556` | Sign-in with Dex, as `admin@tollgate.example`. The password is in the Secret `sign-in` |
+
+## Kubernetes in a company
+
+The chart `helm/tollgate` needs PostgreSQL 18, Redis 8 with TLS, and an identity provider with OpenID Connect. First create the roles and the database, as in [`postgres/10-roles.sh`](postgres/10-roles.sh). Then create these objects in the namespace. The chart only gets their names.
+
+| Setting | Object | Keys |
+| --- | --- | --- |
+| `secrets.database` | Secret | `app` and `owner`: connection strings of [Npgsql](https://www.npgsql.org/doc/connection-string-parameters.html), with `SSL Mode=VerifyFull` |
+| `secrets.redis` | Secret | `connection`: `host:port,ssl=true,password=...` for the control plane. `password`: the same password for the gateways |
+| `secrets.gatewayToken` | Secret | `token`: at least 32 random characters, which the gateways show. `accepted`: the same token for the control plane, which can take several, one in each line |
+| `secrets.tls` | Secret | `tls.crt` and `tls.key`, for the name `<release>-control-plane` |
+| `secrets.providers` | Secret, optional | One key for each `credential_ref`, with the API key of the provider |
+| `trustedAuthority` | ConfigMap, optional | `ca.crt`, if your own authority signed the certificates |
+
+[`helm/tollgate/values.yaml`](helm/tollgate/values.yaml) explains all other settings, and [`kind/values.yaml`](kind/values.yaml) is a complete example. The gateway itself answers plain HTTP. Put a load balancer or an ingress with TLS in front of it.
+
+```sh
+helm install tollgate deploy/helm/tollgate --namespace tollgate --values my-values.yaml --wait --timeout 10m
+```
+
+- **Images:** they are not published yet. Until then, build them from `gateway/` and `control-plane/`, push them to your registry, and set `gateway.image` and `controlPlane.image`.
+- **Redis** must run with `maxmemory-policy noeviction` and with append-only persistence. If it threw away keys, limits would be lost.
+- **PostgreSQL** needs `SSL Mode=VerifyFull` in both connection strings, or nothing starts.
+- **Release name:** at most 45 characters and no dot. The certificate of the control plane needs the name `<release>-control-plane`.
+- **If the installation waits for minutes,** a Secret is probably missing or has another name. `kubectl --namespace tollgate get events` tells which one.
+
+After a change of a Secret, restart both services: `kubectl --namespace tollgate rollout restart deployment/tollgate-gateway deployment/tollgate-control-plane`.
+
+To replace the token of the gateways without a gap: write the old and the new token into `accepted` and restart the control plane, write the new one into `token` and restart the gateways, then remove the old line.
 
 ## Telemetry
 

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: development
+description: Everything around Tollgate that a company brings itself. For a laptop and CI, never for production
+type: application
+version: 0.1.0
+kubeVersion: ">=1.34.0-0"

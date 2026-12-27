@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-control-plane
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.controlPlane.replicas }}
+  selector:
+    matchLabels: {{- include "tollgate.selector" (list . "control-plane") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tollgate.selector" (list . "control-plane") | nindent 8 }}
+        {{- include "tollgate.labels" . | nindent 8 }}
+    spec:
+      {{- include "tollgate.podSecurity" 1654 | nindent 6 }}
+      containers:
+        - name: control-plane
+          image: {{ include "tollgate.image" (list . .Values.controlPlane.image) }}
+          {{- include "tollgate.containerSecurity" . | nindent 10 }}
+          ports:
+            - { name: https, containerPort: 8443 }
+          env:
+            - { name: Kestrel__Endpoints__Https__Url, value: "https://+:8443" }
+            - { name: Kestrel__Endpoints__Https__Certificate__Path, value: /secrets/tls/tls.crt }
+            - { name: Kestrel__Endpoints__Https__Certificate__KeyPath, value: /secrets/tls/tls.key }
+            - { name: ConnectionStrings__ControlPlane, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.database }}, key: app } } }
+            - { name: ConnectionStrings__Redis, valueFrom: { secretKeyRef: { name: {{ .Values.secrets.redis }}, key: connection } } }
+            - { name: Gateway__TokenFile, value: /secrets/gateway/token }
+            - { name: Authentication__Schemes__Bearer__Authority, value: {{ .Values.controlPlane.signIn.authority | quote }} }
+            - { name: Authentication__Schemes__Bearer__ValidAudiences__0, value: {{ .Values.controlPlane.signIn.audience | quote }} }
+            {{- range $i, $who := .Values.controlPlane.platformAdministrators }}
+            - { name: PlatformAdministrators__{{ $i }}__Issuer, value: {{ $who.issuer | quote }} }
+            - { name: PlatformAdministrators__{{ $i }}__Subject, value: {{ $who.subject | quote }} }
+            {{- end }}
+            {{- if .Values.trustedAuthority }}
+            - { name: SSL_CERT_FILE, value: /trusted/ca.crt }
+            {{- end }}
+            {{- include "tollgate.telemetry" . | nindent 12 }}
+          startupProbe: { httpGet: { path: /livez, port: https, scheme: HTTPS }, periodSeconds: 1, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /livez, port: https, scheme: HTTPS }, periodSeconds: 10, timeoutSeconds: 3 }
+          readinessProbe: { httpGet: { path: /readyz, port: https, scheme: HTTPS }, periodSeconds: 5, timeoutSeconds: 3 }
+          resources: {{- toYaml .Values.controlPlane.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tls, mountPath: /secrets/tls, readOnly: true }
+            - { name: gateway, mountPath: /secrets/gateway, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+            {{- if .Values.trustedAuthority }}
+            - { name: trusted, mountPath: /trusted, readOnly: true }
+            {{- end }}
+      volumes:
+        - name: tls
+          secret: { secretName: {{ .Values.secrets.tls }}, defaultMode: 0440 }
+        - name: gateway
+          secret: { secretName: {{ .Values.secrets.gatewayToken }}, items: [{ key: accepted, path: token }], defaultMode: 0440 }
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+        {{- if .Values.trustedAuthority }}
+        - name: trusted
+          configMap: { name: {{ .Values.trustedAuthority }} }
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-control-plane
+  labels: {{- include "tollgate.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "tollgate.selector" (list . "control-plane") | nindent 4 }}
+  ports:
+    - { name: https, port: 8443, targetPort: https }

@@ -25,6 +25,7 @@ Every ADR has Advantages, Trade-offs, and Implementation sections. Accepted ADRs
 | [0015](0015-circuits-and-retry-budget.md) | One circuit and one retry budget per deployment, in each gateway | Accepted |
 | [0016](0016-telemetry.md) | Send metrics and traces with OTLP, without a collector | Accepted |
 | [0017](0017-load-tests.md) | Measure on one machine, with a steady arrival rate and a small reference in ASP.NET Core | Accepted |
+| [0018](0018-helm-chart.md) | One Helm chart that takes only the names of Secrets, and always uses TLS | Accepted |
 
 ## Backlog
 
@@ -32,5 +33,4 @@ Each is written at the start of the phase that needs it.
 
 | Topic | Current leaning | Phase |
 | --- | --- | --- |
-| Secret delivery in Kubernetes | Mounted secrets, external store optional | 9 |
 | Response caching | None in v1 | 10 |

@@ -1,3 +1,4 @@
+using Npgsql;
 using Tollgate.ControlPlane.Revocation;
 using Tollgate.ControlPlane.Snapshots;
 
@@ -9,8 +10,7 @@ public static class StartupChecks
     public static void Verify(IConfiguration configuration, bool development)
     {
         var bearer = configuration.GetSection("Authentication:Schemes:Bearer");
-        Require(!string.IsNullOrEmpty(configuration.GetConnectionString("ControlPlane")),
-            "ConnectionStrings:ControlPlane is missing.");
+        Database(configuration, "ControlPlane", development);
         Require(bearer.GetSection("ValidAudiences").GetChildren().Any(a => !string.IsNullOrEmpty(a.Value)),
             "Authentication:Schemes:Bearer:ValidAudiences is missing.");
         Require(configuration.GetSection("PlatformAdministrators").GetChildren()
@@ -32,6 +32,24 @@ public static class StartupChecks
         Require(!bearer.GetSection("MetadataAddress").Exists() && !bearer.GetSection("ValidIssuer").Exists() && !bearer.GetSection("ValidIssuers").Exists(),
             "Outside Development, the issuer comes from the Authority only.");
         Require(bearer.GetValue("RequireHttpsMetadata", true), "RequireHttpsMetadata can be turned off only in Development.");
+    }
+
+    /// <summary>Returns the connection string. Without VerifyFull, Npgsql would also accept a wrong server, or no TLS at all.</summary>
+    public static string Database(IConfiguration configuration, string name, bool development)
+    {
+        var text = configuration.GetConnectionString(name);
+        Require(!string.IsNullOrEmpty(text), $"ConnectionStrings:{name} is missing.");
+        SslMode mode;
+        try
+        {
+            mode = new NpgsqlConnectionStringBuilder(text).SslMode;
+        }
+        catch (Exception wrong) when (wrong is ArgumentException or FormatException or InvalidCastException)
+        {
+            throw new InvalidOperationException($"ConnectionStrings:{name} is not valid."); // without the reason, which can show a password
+        }
+        Require(development || mode == SslMode.VerifyFull, $"ConnectionStrings:{name} must have SSL Mode=VerifyFull outside Development.");
+        return text!;
     }
 
     private static void Require(bool condition, string message)

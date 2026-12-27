@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant U as up.py
+  participant K as Kubernetes
+  participant M as Migration job
+  participant C as Control plane
+  participant G as Gateway
+  U->>K: create the cluster, load the images
+  U->>K: helm: development (passwords, certificates, PostgreSQL, Redis, Dex)
+  U->>K: helm: tollgate
+  K->>M: start first, with the owner's connection
+  alt the migration fails
+    M-->>K: error after 3 tries
+    K-->>U: stop. The old version goes on
+  else it succeeds
+    M-->>K: done
+    K->>C: start 2 pods
+    K->>G: start 3 pods
+    G->>C: ask for the policy (TLS, token)
+    C-->>G: the policy and its version
+    G-->>K: ready, only now it gets requests
+    K-->>U: installed
+  end

@@ -1,6 +1,6 @@
 # 0025: Let the gateway build messages from a prompt ID
 
-- Status: Proposed, as part of the [Phase 8 design](../architecture/console-and-prompts.md)
+- Status: Accepted by the developer on 2026-12-27, with the [Phase 8 design](../architecture/console-and-prompts.md)
 - Date: 2026-12-27
 
 ## Context

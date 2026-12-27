@@ -5,7 +5,7 @@ Needs kubectl and helm. All addresses use TLS, except the gateway itself: in pro
 load balancer or ingress in front of it ends TLS.
 """
 
-import base64, json, pathlib, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+import base64, html, http.cookiejar, json, pathlib, re, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 import policy
 from policy import ROOT, admin, call, chat, code, edit, publish, put_limits, wait
@@ -48,6 +48,33 @@ def connect():
         return signed["token"]
 
     policy.admin_token = token
+
+
+def session(password):
+    """Signs in to the console as a browser does. The two control planes must share what they know about it."""
+    class Outside(urllib.request.HTTPRedirectHandler):
+        """Inside the cluster Dex has another name."""
+        def redirect_request(self, request, file, code, message, headers, address):
+            return super().redirect_request(request, file, code, message, headers, address.replace("https://dex:5556", DEX))
+
+    handlers = [h for h in urllib.request._opener.handlers if isinstance(h, urllib.request.HTTPSHandler)]
+    cookies = http.cookiejar.CookieJar()
+    browser = urllib.request.build_opener(*handlers, Outside, urllib.request.HTTPCookieProcessor(cookies))
+    with browser.open(policy.ADMIN.removesuffix("/admin/v1") + "/signin", timeout=30) as page:
+        form = urllib.parse.urljoin(page.url, html.unescape(re.search(r'<form[^>]* action="([^"]+)"', page.read().decode())[1]))
+    with browser.open(form, urllib.parse.urlencode({"login": "admin@tollgate.example", "password": password}).encode(), timeout=30) as page:
+        assert '<app-root>' in page.read().decode() and "signin=" not in page.url, page.url
+    return next(f"{c.name}={c.value}" for c in cookies if c.name == "__Host-tollgate")
+
+
+def console():
+    for _ in range(5):
+        cookie = session(secret("sign-in", "password"))
+        for _ in range(10):  # each on a new connection, so on any control plane
+            request = urllib.request.Request(policy.ADMIN + "/me", headers={"Cookie": cookie, "X-Tollgate-Console": "1"})
+            with urllib.request.urlopen(request, timeout=10) as answer:
+                assert json.load(answer)["platform_administrator"] is True
+    print("ok   a person signs in to the console, whichever control plane answers")
 
 
 def everywhere(what, check, timeout=30):
@@ -141,6 +168,7 @@ def smoke():
 
 if __name__ == "__main__":
     connect()
+    console()
     smoke()
     a_failed_migration_installs_nothing()
     print("cluster test passed")

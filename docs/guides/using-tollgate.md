@@ -2,7 +2,7 @@
 
 From an empty system to a key that calls a model, stays within its budget, and is revoked in the end. It takes about 15 minutes and costs nothing, because a fake provider answers.
 
-There is no admin console yet, so an administrator uses the Admin API. You need Docker, Python, and a shell. On Windows, use Git Bash. In a [GitHub Codespace](https://codespaces.new/ductai202/tollgate-ai) all of this should be there, and step 1 has already run. That way was not tried yet. Run all commands from the repository root, in the same terminal.
+This guide uses the Admin API, because it can do everything. For projects and keys there is also a [web console](#the-same-in-a-browser). You need Docker, Python, and a shell. On Windows, use Git Bash. In a [GitHub Codespace](https://codespaces.new/ductai202/tollgate-ai) all of this should be there, and step 1 has already run. That way was not tried yet. Run all commands from the repository root, in the same terminal.
 
 | Who | Does what | Steps |
 | --- | --- | --- |
@@ -70,6 +70,10 @@ K=$P/keys/$(echo "$ISSUED" | field id)
 ```
 
 The token is shown only in this answer. The database keeps only a hash of it. A key can use the models in `aliases`, and nothing else.
+
+### The same in a browser
+
+Open `http://localhost:18090`, and sign in as `admin@tollgate.example`. The password is in `deploy/compose/.console-password`. Choose the tenant, then create a project and issue a key. The console shows the key once too.
 
 ## 5. Call a model
 

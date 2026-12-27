@@ -1,6 +1,6 @@
 # 0024: Keep the console's session on the server, and no tokens anywhere
 
-- Status: Proposed, as part of the [Phase 8 design](../architecture/console-and-prompts.md)
+- Status: Accepted by the developer on 2026-12-27, with the [Phase 8 design](../architecture/console-and-prompts.md)
 - Date: 2026-12-27
 
 ## Context
@@ -43,10 +43,17 @@ Costs that we accept:
 - The identity provider must give a person the same subject in the console and for API tokens.
 - A person who is disabled at the identity provider keeps access for up to 8 hours. Removing the member works at once.
 - The console and the API are released together.
+- Signing out does not sign the person out at the identity provider.
 
 ## Implementation
 
-Designed, not built. It is part 8a of the [design](../architecture/console-and-prompts.md#8a-sign-in-and-sessions).
+Built in part 8a of the [design](../architecture/console-and-prompts.md#8a-sign-in-and-sessions).
+
+- [`ConsoleSetup.cs`](../../control-plane/src/ControlPlane/Console/ConsoleSetup.cs) uses the OpenID Connect handler of ASP.NET Core for the code flow, and serves the files with a strict content security policy.
+- [`SessionHandler.cs`](../../control-plane/src/ControlPlane/Console/SessionHandler.cs) is an authentication scheme of our own. It makes, checks, and ends sessions. A second scheme chooses: a request with a token never looks at the cookie.
+- Row-level security opens one session at a time, by its hash. So even a faulty query cannot list the sessions of other people.
+- [`SessionCleaner.cs`](../../control-plane/src/ControlPlane/Console/SessionCleaner.cs) deletes expired sessions every hour.
+- When a session ends, the console keeps the open form, and asks the person to sign in again in a new tab.
 
 ## Consequences
 

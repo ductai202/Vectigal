@@ -1,6 +1,6 @@
 # Phase 8 Design: Console, Prompts, and Evaluation
 
-- Status: Proposed. No code before the developer approves it
+- Status: Approved on 2026-12-27. Part 8a is built. The other parts are designs
 - Date: 2026-12-27
 - Decided by the developer on 2026-12-27: all four parts, the gateway builds the messages, the design lives in this repository, Dex for development, Playwright on the developer's machine and in CI, English and Vietnamese, and a light, dark, and automatic look
 
@@ -55,11 +55,11 @@ The console is a set of static files that the control plane serves. It has no se
    The cookies for `state`, `nonce`, and PKCE live for 10 minutes, with `SameSite=Lax`, because the provider sends the browser back with a `GET` (`response_mode=query`).
 7. A request with an `Authorization` header is judged by its token alone. The API for scripts does not change.
 8. Roles are read from the database for each request, as before. Removing a member works at once, also in an open browser.
-9. Without the settings for sign-in there is no console, and its addresses give 404. Another setting is the public address, because a proxy may end TLS. An existing installation does not change by updating.
+9. Without the settings for sign-in there is no console, and its addresses give 401, like every unknown address. Another setting is the public address, because a proxy may end TLS. An existing installation does not change by updating.
 10. `GET /admin/v1/me` gives the caller's name, subject, platform right, and tenants. It needs a third kind of access rule, "own account".
 11. A person without a tenant sees their own subject, to send to an administrator.
 12. A new key lives only in the memory of one page. It is never in an address, in browser storage, or in a log.
-13. The page has a strict Content Security Policy: only own scripts, no frames, and styles with a nonce that is new for each answer. So the server writes the first page, and the other files are static. The font is served from the same address.
+13. The page has a strict Content Security Policy: only own files for scripts, styles, and fonts, and no frames. Nothing may stand in the page itself, so all styles are in one file, and no nonce is needed.
 
 ### Language and look
 
@@ -69,7 +69,7 @@ The console is a set of static files that the control plane serves. It has no se
 - Not translated: names that people chose, IDs, words of the API such as `production`, and the detailed messages of the server about a routing document.
 - **Light, dark, and automatic.** Automatic is the default and follows the device, also while the page is open. The page never flashes in the wrong look when it opens.
 - Both choices are kept in the browser. Nothing else is.
-- Every pair of text and background has at least the contrast of WCAG AA in both looks. The tokens in [`tokens.css`](../design/console/tokens.css) were checked with a calculation.
+- Every pair of text and background has at least the contrast of WCAG AA in both looks. The tokens in [`tokens.css`](../../console/src/tokens.css) were checked with a calculation.
 
 ### Endpoints
 
@@ -84,7 +84,7 @@ The console is a set of static files that the control plane serves. It has no se
 | Table | Written by | Row-level security | Removed |
 | --- | --- | --- | --- |
 | `sessions`: hash, issuer, subject, display name, created, last seen | The sign-in code, with plain SQL in its own short transaction. No audit event, because it changes no policy. "Last seen" is written at most once a minute | Only the row whose hash is in the setting `app.session` | On signing out, and by an hourly job, which may only delete expired rows |
-| `data_protection_keys` | The framework | None. The keys protect only the short-lived cookies of signing in, and open no session | By their age |
+| `data_protection_keys` | The framework | Only while the setting `app.data_protection` is on. The keys protect only the short-lived cookies of signing in, and open no session | Never. There is about one new row in 90 days |
 
 For `/me`, the setting `app.caller` opens `SELECT` on the memberships with this issuer and subject, and on the names of those tenants. Nothing else.
 
@@ -242,7 +242,7 @@ The table `evaluations` holds tenant, project, name and hash of the test set, mo
 | Choice | Why | Alternative not chosen |
 | --- | --- | --- |
 | Angular 22, served by the control plane | The brief asks for Angular. One address, so a strict cookie and no CORS | A separate web server: one more image, and cookies across addresses |
-| Angular CDK, own styles from the [tokens](../design/console/tokens.css) | Keyboard and screen-reader behavior are hard to write, looks are not | Angular Material: complete, but it looks like Angular Material |
+| The dialog of the browser, and own styles from the [tokens](../../console/src/tokens.css) | It keeps the focus inside by itself, and tests with the keyboard and axe check the rest | Angular CDK: was planned, but nothing needed it. Angular Material: complete, but it looks like Angular Material |
 | Own typed lists of texts, and `Intl` for dates and numbers | Two languages, changed while the page is open | Angular's own translation: one build for each language, and changing it loads the page again. A library: one more dependency for one small service |
 | Types generated from `admin.v1.json` | A changed API breaks the build | Types by hand |
 | Component tests, and Playwright **on this machine and in CI** | A broken flow in the browser stops a pull request | Only on this machine: CI would not notice |
@@ -264,7 +264,7 @@ One command starts the control plane, PostgreSQL, Redis, the gateway, the fake p
 5. Roll out a prompt to 20%, then roll back.
 6. Upload two evaluations and compare them.
 7. A viewer sees no button that would be refused, and the API refuses it too.
-8. Every screen: keyboard only, 375 pixels wide, and an accessibility scan with axe, in both languages and both looks.
+8. Every screen: keyboard only, 360 pixels wide, and an accessibility scan with axe, in both languages and both looks.
 
 ## Choices to check while reading
 
@@ -279,5 +279,6 @@ One command starts the control plane, PostgreSQL, Redis, the gateway, the fake p
 ## Known limits after Phase 8
 
 - A stolen session cookie works until the session ends.
+- Signing out ends the session here, and not at the identity provider. On a shared computer, the next person can get in with one click.
 - The first sign-in system is one for all tenants. That system has to connect the login of each company (FR-25).
 - Small test sets show clear mistakes, not small differences in quality.

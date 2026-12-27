@@ -1,3 +1,7 @@
+{{- $console := .Values.controlPlane.console.publicAddress }}
+{{- if ne (empty $console) (empty .Values.secrets.consoleClient) }}
+{{- fail "the console needs both controlPlane.console.publicAddress and secrets.consoleClient" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -36,6 +40,12 @@ spec:
             - { name: PlatformAdministrators__{{ $i }}__Issuer, value: {{ $who.issuer | quote }} }
             - { name: PlatformAdministrators__{{ $i }}__Subject, value: {{ $who.subject | quote }} }
             {{- end }}
+            {{- if $console }}
+            - { name: Console__Authority, value: {{ .Values.controlPlane.signIn.authority | quote }} }
+            - { name: Console__ClientId, value: {{ .Values.controlPlane.console.clientId | quote }} }
+            - { name: Console__PublicAddress, value: {{ $console | quote }} }
+            - { name: Console__ClientSecretFile, value: /secrets/console/secret }
+            {{- end }}
             {{- if .Values.trustedAuthority }}
             - { name: SSL_CERT_FILE, value: /trusted/ca.crt }
             {{- end }}
@@ -49,6 +59,9 @@ spec:
             - { name: tls, mountPath: /secrets/tls, readOnly: true }
             - { name: gateway, mountPath: /secrets/gateway, readOnly: true }
             - { name: tmp, mountPath: /tmp }
+            {{- if $console }}
+            - { name: console, mountPath: /secrets/console, readOnly: true }
+            {{- end }}
             {{- if .Values.trustedAuthority }}
             - { name: trusted, mountPath: /trusted, readOnly: true }
             {{- end }}
@@ -59,6 +72,10 @@ spec:
           secret: { secretName: {{ .Values.secrets.gatewayToken }}, items: [{ key: accepted, path: token }], defaultMode: 0440 }
         - name: tmp
           emptyDir: { sizeLimit: 64Mi }
+        {{- if $console }}
+        - name: console
+          secret: { secretName: {{ .Values.secrets.consoleClient }}, items: [{ key: secret, path: secret }], defaultMode: 0440 }
+        {{- end }}
         {{- if .Values.trustedAuthority }}
         - name: trusted
           configMap: { name: {{ .Values.trustedAuthority }} }

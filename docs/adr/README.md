@@ -31,9 +31,9 @@ Every ADR has Advantages, Trade-offs, and Implementation sections. Accepted ADRs
 | [0021](0021-budget-totals.md) | Keep the totals of the ledger with a trigger | Accepted |
 | [0022](0022-prices-with-four-numbers.md) | A price has up to four numbers | Accepted |
 | [0023](0023-server-errors-follow-the-provider.md) | Server errors cost what the provider says | Accepted |
-| [0024](0024-console-sign-in.md) | Keep the console's session on the server, and no tokens anywhere | Proposed |
-| [0025](0025-prompt-registry.md) | Let the gateway build messages from a prompt ID | Proposed |
-| [0026](0026-evaluation.md) | Evaluate through the gateway with a tool, and store only scores | Proposed |
+| [0024](0024-console-sign-in.md) | Keep the console's session on the server, and no tokens anywhere | Accepted |
+| [0025](0025-prompt-registry.md) | Let the gateway build messages from a prompt ID | Accepted |
+| [0026](0026-evaluation.md) | Evaluate through the gateway with a tool, and store only scores | Accepted |
 
 ## Backlog
 

@@ -12,6 +12,8 @@ Unit and integration tests live next to the code they cover, as is usual in Go a
 | Faults while requests run | `tests/e2e/faults.py` | Python | `python tests/e2e/faults.py` |
 | Recorded incidents, 12 to 30 minutes each | `tests/e2e/incidents.py` | Python | `python tests/e2e/incidents.py provider`, `redis`, or `control-plane` |
 | Helm chart, without a cluster | `tests/helm` | Python | `python tests/helm/chart.py` |
+| Unit and components, console | `console/src/**/*.spec.ts` | TypeScript (Vitest) | `npm test` in `console/` |
+| Whole system, used in a browser | `tests/console` | TypeScript (Playwright), Python | `npm ci` in `tests/console/`, then `python tests/console/run.py` |
 | Whole system in Kubernetes | `tests/e2e/cluster.py` | Python | See [`deploy/README.md`](../deploy/README.md#kubernetes-on-your-machine) |
 | Updates, scaling, and a killed gateway in Kubernetes | `tests/e2e/updates.py` | Python | As above, after `cluster.py` |
 | What must not be in an image | `tests/helm/images.py` | Python | `python tests/helm/images.py <image>` |

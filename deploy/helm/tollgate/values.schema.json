@@ -79,6 +79,16 @@
             "audience": { "type": "string", "minLength": 1 }
           }
         },
+        "console": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "clientId": { "type": "string" },
+            "publicAddress": { "type": "string", "pattern": "^(https://[A-Za-z0-9.-]+(:[0-9]+)?)?$" }
+          },
+          "if": { "properties": { "publicAddress": { "minLength": 1 } }, "required": ["publicAddress"] },
+          "then": { "properties": { "clientId": { "minLength": 1 } } }
+        },
         "egressPorts": { "allOf": [{ "$ref": "#/definitions/ports" }], "minItems": 1 },
         "platformAdministrators": {
           "type": "array",
@@ -101,7 +111,8 @@
         "redis": { "$ref": "#/definitions/name" },
         "gatewayToken": { "$ref": "#/definitions/name" },
         "tls": { "$ref": "#/definitions/name" },
-        "providers": { "$ref": "#/definitions/optionalName" }
+        "providers": { "$ref": "#/definitions/optionalName" },
+        "consoleClient": { "$ref": "#/definitions/optionalName" }
       }
     },
     "trustedAuthority": { "$ref": "#/definitions/optionalName" },

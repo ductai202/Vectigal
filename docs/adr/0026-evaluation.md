@@ -1,6 +1,6 @@
 # 0026: Evaluate through the gateway with a tool, and store only scores
 
-- Status: Proposed, as part of the [Phase 8 design](../architecture/console-and-prompts.md)
+- Status: Accepted by the developer on 2026-12-27, with the [Phase 8 design](../architecture/console-and-prompts.md)
 - Date: 2026-12-27
 
 ## Context

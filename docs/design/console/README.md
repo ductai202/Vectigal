@@ -1,9 +1,9 @@
 # Admin Console Design
 
-- Status: Draft. The screens are drawn, and nothing is built. The drawings of Phase 8 wait for approval
+- Status: Approved on 2026-12-27. Projects, project, and keys are built. The other screens are drawings
 - Date: 2026-12-24
 
-**These are design mockups, not screenshots of running software.** The console is part of [Phase 8](../../plans/phase-8.md), whose [design](../../architecture/console-and-prompts.md) waits for approval. All names and numbers are sample data.
+**These are design mockups, not screenshots of running software.** The console is part of [Phase 8](../../plans/phase-8.md), whose [design](../../architecture/console-and-prompts.md) is approved. All names and numbers are sample data.
 
 The visual idea is a toll road. A budget is a gate at the end of a lane, and each provider deployment is a lane with its own sign. Tenant administrators see green signs and platform administrators see blue ones, so the current level of access is always visible.
 
@@ -103,7 +103,7 @@ Every administrative change.
 
 ## New in Phase 8
 
-Part of the [proposed design](../../architecture/console-and-prompts.md). These are drawings too. Colors, type, and spacing come from [`tokens.css`](tokens.css), which the code will use directly.
+Part of the [design](../../architecture/console-and-prompts.md). These are drawings too. Colors, type, and spacing come from [`tokens.css`](../../../console/src/tokens.css), which the console uses too.
 
 ### Sign in
 

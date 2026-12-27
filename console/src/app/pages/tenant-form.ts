@@ -1,4 +1,4 @@
-import { Component, inject, input, output, resource, signal } from '@angular/core';
+import { Component, computed, inject, input, output, resource, signal } from '@angular/core';
 import { Api, Schema } from '../api/api';
 import { Language } from '../core/language';
 import { Saving } from '../core/saving';
@@ -88,7 +88,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
           <p id="tenant-retention-problem" class="err" role="alert">{{ problems().retention }}</p>
           <fieldset>
             <legend>{{ t().tenantForm.models }}</legend>
-            @for (alias of start.value().aliases; track alias) {
+            @for (alias of allAliases(); track alias) {
               <label class="check"
                 ><input
                   type="checkbox"
@@ -137,6 +137,8 @@ export class TenantForm {
 
   private etag = '';
   private before: Typed | null = null;
+  private readonly touched = new Set<keyof Typed>();
+  private readonly extraAliases = signal<readonly string[]>([]);
   protected readonly typed = signal<Typed>({
     name: '',
     status: 'active',
@@ -170,12 +172,23 @@ export class TenantForm {
       };
     },
   });
+  protected readonly allAliases = computed(() => [
+    ...new Set([...(this.start.hasValue() ? this.start.value().aliases : []), ...this.extraAliases()]),
+  ]);
   protected readonly saving = new Saving(
     this.language,
     async () => {
       const now = await this.read(this.tenant()!);
       this.etag = now.etag!;
       const b = now.body;
+      this.before = {
+        name: b.name,
+        status: b.status,
+        regions: b.allowed_regions.join(', '),
+        allowed_retention: b.allowed_retention,
+        allowed_aliases: b.allowed_aliases,
+      };
+      this.extraAliases.update((prev) => [...new Set([...prev, ...b.allowed_aliases])]);
       return [
         b.name,
         this.t().edit[b.status],
@@ -190,11 +203,14 @@ export class TenantForm {
   private read = (tenant: string) => this.api.read('/admin/v1/tenants/{tenant}', { path: { tenant } });
 
   protected set(change: Partial<Typed>) {
+    for (const key of Object.keys(change) as (keyof Typed)[]) {
+      this.touched.add(key);
+    }
     this.typed.update((typed) => ({ ...typed, ...change }));
   }
 
   protected toggle(list: 'allowed_retention' | 'allowed_aliases', item: string) {
-    const all: readonly string[] = list === 'allowed_retention' ? RETENTION : this.start.value()!.aliases;
+    const all: readonly string[] = list === 'allowed_retention' ? RETENTION : this.allAliases();
     const now = this.typed()[list];
     this.set({ [list]: all.filter((a) => (a === item ? !now.includes(a) : now.includes(a))) });
   }
@@ -225,8 +241,12 @@ export class TenantForm {
     }
     const before = this.before!;
     const old: Record<string, unknown> = { ...before, allowed_regions: asList(before.regions) };
+    const touchedKey = (field: string): keyof Typed =>
+      field === 'allowed_regions' ? 'regions' : (field as keyof Typed);
     const change = Object.fromEntries(
-      Object.entries({ ...wanted, status }).filter(([field, value]) => !same(value, old[field])),
+      Object.entries({ ...wanted, status }).filter(
+        ([field, value]) => this.touched.has(touchedKey(field)) && !same(value, old[field]),
+      ),
     ) as Schema['UpdateTenant'];
     const send = () => this.api.patch('/admin/v1/tenants/{tenant}', change, { path: { tenant }, ifMatch: this.etag });
     if (Object.keys(change).length === 0 || (await this.saving.run(send))) {

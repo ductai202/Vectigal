@@ -147,8 +147,30 @@ public sealed class UsageReportTests(PostgresServer server)
         Assert.Equal(JsonValueKind.Null, held.Json.GetProperty("trace_id").ValueKind);
 
         // The same answer for a request of another tenant and for one that never was.
-        Assert.Equal(HttpStatusCode.NotFound, (await server.Api.As(other.Viewer).GetAsync($"{other.TenantPath}/requests/{world.Tenant}_r1")).Status);
-        Assert.Equal(HttpStatusCode.NotFound, (await server.Api.As(world.Viewer).GetAsync($"{world.TenantPath}/requests/never")).Status);
+        var foreign = await server.Api.As(other.Viewer).GetAsync($"{other.TenantPath}/requests/{world.Tenant}_r1");
+        var unknown = await server.Api.As(world.Viewer).GetAsync($"{world.TenantPath}/requests/never");
+        Assert.Equal(HttpStatusCode.NotFound, foreign.Status);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.Status);
+        static string WithoutTrace(string text) => System.Text.RegularExpressions.Regex.Replace(text, "\"trace_id\":\"[^\"]*\"", "");
+        Assert.Equal(WithoutTrace(unknown.Text), WithoutTrace(foreign.Text));
+    }
+
+    [Theory]
+    [InlineData("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00")]
+    [InlineData("not-a-traceparent")]
+    [InlineData("00-00000000000000000000000000000000-00f067aa0ba902b7-01")]
+    [InlineData("")]
+    public void Trace_id_stays_null_for_unsampled_or_broken_trace_parent(string traceParent)
+    {
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Repository.PathTo("contracts/usage/examples/settled.json")))!.AsObject();
+        var attempt = System.Text.Json.Nodes.JsonNode.Parse((string)json["attempt"]!)!.AsObject();
+        attempt["trace_parent"] = traceParent;
+        json["attempt"] = attempt.ToJsonString();
+        StackExchange.Redis.NameValueEntry[] fields = [.. json.Select(p => new StackExchange.Redis.NameValueEntry(p.Key, (string)p.Value!))];
+        var entry = Tollgate.ControlPlane.Usage.UsageEvent.Read(fields, DateTimeOffset.UtcNow, out var reason, out _);
+        Assert.NotNull(entry);
+        Assert.Equal("", reason);
+        Assert.Null(entry.TraceId);
     }
 }
 

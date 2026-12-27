@@ -126,7 +126,7 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
                               type="button"
                               class="btn"
                               [attr.aria-label]="t().edit.modelsOf(key.name)"
-                              (click)="changing.set(key)"
+                              (click)="startChanging(key)"
                             >
                               {{ t().edit.models }}
                             </button>
@@ -185,7 +185,9 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
           [tenant]="tenant()"
           [project]="project()"
           [key]="key"
-          [aliases]="account.tenant.hasValue() ? account.tenant.value().allowed_aliases : []"
+          [aliases]="account.tenant.hasValue() ? account.tenant.value().allowed_aliases : null"
+          [failed]="account.tenant.error()"
+          (again)="account.tenant.reload()"
           (closed)="stopChanging()"
         />
       }
@@ -255,6 +257,7 @@ export class ProjectPage {
     return this.keys.items().map((key) => ({ ...key, state: keyState(key, now) }));
   });
 
+  private generation = 0;
   protected readonly editing = signal(false);
   protected readonly changing = signal<Schema['KeyView'] | null>(null);
   protected readonly issuing = signal(false);
@@ -268,11 +271,14 @@ export class ProjectPage {
     effect(() => {
       this.account.tenantId.set(this.tenant());
       this.project();
+      this.generation++;
       this.editing.set(false);
       this.changing.set(null);
       this.issuing.set(false);
       this.issued.set(null);
       this.question.set(null);
+      this.working.set(false);
+      this.problem.set('');
       void this.keys.restart();
     });
   }
@@ -292,6 +298,11 @@ export class ProjectPage {
   protected startIssuing() {
     this.account.tenant.reload(); // the allowed models may have changed
     this.issuing.set(true);
+  }
+
+  protected startChanging(key: Schema['KeyView']) {
+    this.account.tenant.reload(); // the allowed models may have changed
+    this.changing.set(key);
   }
 
   protected stopEditing() {
@@ -338,17 +349,32 @@ export class ProjectPage {
   protected async answer() {
     const { kind, key } = this.question()!;
     const options = { path: { ...this.path(), key: key.id } };
+    const gen = this.generation;
     this.problem.set('');
     this.working.set(true);
     try {
       if (kind === 'replace') {
-        this.show(await this.api.post('/admin/v1/tenants/{tenant}/projects/{project}/keys/{key}/rotate', {}, options));
+        const replaced = await this.api.post(
+          '/admin/v1/tenants/{tenant}/projects/{project}/keys/{key}/rotate',
+          {},
+          options,
+        );
+        if (gen !== this.generation) {
+          return;
+        }
+        this.show(replaced);
         return;
       }
       await this.api.post('/admin/v1/tenants/{tenant}/projects/{project}/keys/{key}/revoke', undefined, options);
+      if (gen !== this.generation) {
+        return;
+      }
       this.question.set(null);
       void this.keys.reload();
     } catch (error) {
+      if (gen !== this.generation) {
+        return;
+      }
       const taken = error instanceof ApiError && error.status === 409;
       this.problem.set(
         taken
@@ -358,7 +384,9 @@ export class ProjectPage {
             : this.language.problem(error),
       );
     } finally {
-      this.working.set(false);
+      if (gen === this.generation) {
+        this.working.set(false);
+      }
     }
   }
 }

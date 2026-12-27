@@ -92,7 +92,7 @@ import { Problem } from '../ui/problem';
                   </p>
                 </div>
               } @else {
-                <p>{{ t().request.missing }}</p>
+                <p>{{ request.trace_id ? t().request.missing : t().request.missingNoTrace }}</p>
               }
             </li>
           }

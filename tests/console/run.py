@@ -55,15 +55,18 @@ def data():
     support = project(acme, "Support assistant", 600)
     project(acme, "Quiet project")
     project(acme, "Closed project", 0)
+    shared = project(acme, "Shared limits")  # two people edit it in one test, and no other test looks at it
     key = admin("POST", support + "/keys", {"name": "Production", "aliases": ["chat"]})[0]["token"]
-    wait("the first key calls a model", lambda: chat(key)[0] == 200)
+    answers = []
+    wait("the first key calls a model", lambda: answers.append(chat(key)) or answers[-1][0] == 200)
+    request = answers[-1][1]["x-request-id"]
     wait("a project has used up its budget", lambda: chat(key)[0] == 429)
     other = tenant("Northwind", [("somebody", "tenant_admin")], budget=None)
     secret = project(other, "Secret project")
     wait("the cost is in the ledger", lambda: spent(acme) > 0)
     time.sleep(1)  # for the last event
     put_limits(support, monthly_budget_micro_usd=spent(acme) + 1)  # nearly used up
-    return {"ACME": acme, "SUPPORT": support, "NORTHWIND": other, "SECRET_PROJECT": secret}
+    return {"ACME": acme, "SUPPORT": support, "NORTHWIND": other, "SECRET_PROJECT": secret, "SHARED": shared, "REQUEST": request}
 
 
 if __name__ == "__main__":

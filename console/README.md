@@ -1,6 +1,6 @@
 # Web console
 
-Angular application for administrators, in English and Vietnamese, with a light, a dark, and an automatic look. So far it has tenants, projects, and keys. The other screens are [designed](../docs/architecture/console-and-prompts.md#8b-the-other-screens).
+Angular application for administrators, in English and Vietnamese, with a light, a dark, and an automatic look. It has tenants, projects, keys, limits, usage, members, routing with its versions, the audit log, and the lookup of one request ([design](../docs/architecture/console-and-prompts.md#8b-the-other-screens)). Prompts and evaluation are not built yet.
 
 It has no server of its own. The control plane serves its files and signs people in. No token ever reaches the browser ([ADR-0024](../docs/adr/0024-console-sign-in.md)).
 
@@ -41,6 +41,7 @@ You need the version of Node.js in [`package.json`](package.json).
 - **Every text is in [`texts.ts`](src/app/core/texts.ts),** in both languages. A missing one stops the build.
 - **Money is a whole number of micro-USD.** Only `Language.money` makes text of it.
 - **A request is never repeated by itself.** A lost answer does not mean that nothing happened.
+- **A conflict is shown.** After `412` the form keeps what was typed, and the person decides. New forms use [`Saving`](src/app/core/saving.ts) for this.
 - **Hidden buttons are only comfort.** The server checks each request.
 - **A new key is only in `KeyReady`,** and is gone with that dialog.
 

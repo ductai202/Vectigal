@@ -1,21 +1,25 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, Page, test as base } from '@playwright/test';
+import { expect, Locator, Page, test as base } from '@playwright/test';
 
-const { ACME, SUPPORT, NORTHWIND, SECRET_PROJECT, CONSOLE_PASSWORD } = process.env as Record<string, string>;
+const { ACME, SUPPORT, NORTHWIND, SECRET_PROJECT, SHARED, REQUEST, CONSOLE_PASSWORD } = process.env as Record<string, string>;
 const API = '**/admin/v1';
 
 // Every test fails if the browser refused something or a script broke, also if the screen looks right.
+function watch(page: Page, problems: string[]) {
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    // The browser itself writes a line for each answer that is an error.
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
+      problems.push(message.text());
+    }
+  });
+}
+
 const test = base.extend<{ quiet: string[] }>({
   quiet: [
     async ({ page }, use) => {
       const problems: string[] = [];
-      page.on('pageerror', (error) => problems.push(error.message));
-      page.on('console', (message) => {
-        // The browser itself writes a line for each answer that is an error.
-        if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
-          problems.push(message.text());
-        }
-      });
+      watch(page, problems);
       await use(problems);
       expect(problems).toEqual([]);
     },
@@ -99,7 +103,10 @@ test('a viewer looks, and changes nothing', async ({ page }) => {
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
 
   // The buttons are only comfort. The server refuses.
-  const refused = await page.request.post(`/admin/v1${SUPPORT}/keys`, { headers: { 'X-Tollgate-Console': '1' }, data: { name: 'Mine' } });
+  const refused = await page.request.post(`/admin/v1${SUPPORT}/keys`, {
+    headers: { 'X-Tollgate-Console': '1' },
+    data: { name: 'Mine' },
+  });
   expect(refused.status()).toBe(403);
 });
 
@@ -127,7 +134,14 @@ test('a link opens after signing in, and after loading it again', async ({ page,
   await expect(page.getByRole('heading', { name: 'Support assistant' })).toBeVisible();
 
   const [cookie] = await context.cookies();
-  expect(cookie).toMatchObject({ name: '__Host-tollgate', httpOnly: true, secure: true, sameSite: 'Strict', path: '/', expires: -1 });
+  expect(cookie).toMatchObject({
+    name: '__Host-tollgate',
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Strict',
+    path: '/',
+    expires: -1,
+  });
   expect(await context.cookies()).toHaveLength(1);
   expect(await page.evaluate(() => ({ ...localStorage, ...sessionStorage }))).toEqual({});
 
@@ -180,6 +194,8 @@ test('the keyboard is enough', async ({ page }) => {
   await page.keyboard.press('Enter'); // "Go to the content"
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Issue key' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Name')).toBeFocused();
@@ -187,9 +203,180 @@ test('the keyboard is enough', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Issue key' })).toBeFocused();
 });
 
+test('two people change the same limits, and the second one decides', async ({ page, browser, quiet }) => {
+  const second = await browser.newContext();
+  const other = await second.newPage();
+  watch(other, quiet);
+  await signIn(page, 'lan@acme.example', `${SHARED}/limits`);
+  await signIn(other, 'lan@acme.example', `${SHARED}/limits`);
+  const requests = (tab: Page) => tab.getByLabel('Requests', { exact: true });
+  await requests(page).fill('100');
+  await requests(other).fill('200');
+  await page.getByRole('button', { name: 'Save limits' }).click();
+  await expect(page.getByText('Saved. The gateways have it within seconds.')).toBeVisible();
+
+  await other.getByRole('button', { name: 'Save limits' }).click();
+  await expect(other.getByRole('heading', { name: 'These limits just changed' })).toBeVisible();
+  await expect(
+    other
+      .getByRole('row', { name: /^Requests (?!at)/ })
+      .first()
+      .getByRole('cell'),
+  ).toHaveText(['100 a minute', '200 a minute']);
+  await page.reload();
+  await expect(requests(page)).toHaveValue('100'); // nothing was sent again by itself
+
+  await other.getByRole('radio', { name: /^Yours/ }).check();
+  await other.getByRole('button', { name: 'Save my choice' }).click();
+  await expect(other.getByText('Saved. The gateways have it within seconds.')).toBeVisible();
+  await other.reload();
+  await expect(requests(other)).toHaveValue('200');
+  await second.close();
+});
+
+test('the platform publishes the routing, and rolls it back', async ({ page }) => {
+  await signIn(page, 'admin@tollgate.example', '/routing/draft');
+  const draft = page.getByLabel('Draft as JSON');
+  await expect(draft).toHaveValue(/"chat"/);
+  const routing = JSON.parse(await draft.inputValue());
+  routing.aliases.push({
+    ...routing.aliases.find((a: { name: string }) => a.name === 'chat'),
+    name: 'chat-two',
+  });
+  await draft.fill(JSON.stringify(routing, null, 2));
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByText('The draft is saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'Review changes' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Model chat-two New' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Publish' }).click();
+  const published = page.getByText(/Version \d+ is published/);
+  await expect(published).toBeVisible();
+  const version = Number((await published.textContent())!.match(/Version (\d+)/)![1]);
+
+  await page.getByRole('main').getByRole('link', { name: 'Routing versions' }).click();
+  const previousRow = page.getByRole('row').nth(2);
+  await expect(previousRow).toBeVisible();
+  const previous = Number((await previousRow.getByRole('rowheader').textContent())!.trim().match(/^\d+/)![0]);
+  await page.getByRole('button', { name: `Roll back to version ${previous}` }).click();
+  await expect(dialog.getByRole('heading', { name: 'Model chat-two Removed' })).toBeVisible();
+  await dialog.getByRole('button', { name: `Roll back to version ${previous}` }).click();
+  const newest = page.getByRole('row').nth(1);
+  await expect(newest.getByRole('rowheader')).toContainText(`${version + 1}`);
+  await expect(newest).toContainText(`Same routing as version ${previous}`);
+  await expect(newest).toContainText('In force');
+
+  // Alias "chat" must still work through the gateway after rollback.
+  const api = { 'X-Tollgate-Console': '1' };
+  const issued = await page.request.post(`/admin/v1${SHARED}/keys`, {
+    headers: api,
+    data: { name: `rollback-check-${Date.now()}`, aliases: ['chat'] },
+  });
+  expect(issued.status()).toBe(201);
+  const { id: keyId, token } = await issued.json();
+  try {
+    await expect.poll(() => chat(page, token), { timeout: 15_000 }).toBe(200);
+  } finally {
+    await page.request.post(`/admin/v1${SHARED}/keys/${keyId}/revoke`, { headers: api });
+  }
+});
+
+test('a viewer finds no button that the server would refuse', async ({ page }) => {
+  await signIn(page, 'minh@acme.example');
+  const menu = page.getByRole('navigation').getByRole('link');
+  await expect(menu).toHaveText(['Projects', 'Usage', 'Tenant limits', 'Request lookup']);
+  const main = page.getByRole('main');
+  const look = async (buttons: string[]) => {
+    await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(main.getByText('Loading…')).toHaveCount(0);
+    await expect(main.getByRole('button')).toHaveText(buttons);
+    await expect(main.getByRole('slider')).toHaveCount(0);
+  };
+  for (const [link, buttons] of [
+    ['Projects', []],
+    ['Usage', []],
+    ['Tenant limits', []],
+    ['Request lookup', ['Find']],
+  ] as const) {
+    await menu.filter({ hasText: link }).click();
+    await expect(
+      main.getByRole('heading', {
+        level: 1,
+        name: new RegExp(link === 'Tenant limits' ? 'limits' : link),
+      }),
+    ).toBeVisible();
+    await look([...buttons]);
+  }
+  for (const address of [SUPPORT, `${SUPPORT}/limits`]) {
+    await page.goto(address);
+    await look([]);
+  }
+  await page.getByRole('main').getByRole('link', { name: 'Support assistant' }).click();
+  await page
+    .getByRole('link', { name: /^Limits of / })
+    .first()
+    .click();
+  await look([]);
+});
+
+test('members come and go, and the audit log says who did it', async ({ page }) => {
+  await signIn(page, 'lan@acme.example', `${ACME}/members`);
+  const person = `guest-${Date.now()}`;
+  const dialog = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'Add member' }).click();
+  await dialog.getByLabel('ID', { exact: true }).fill(person);
+  await dialog.getByRole('button', { name: 'Add member' }).click();
+  const row = page.getByRole('row').filter({ hasText: person });
+  await expect(row).toContainText('Viewer');
+  await page.getByRole('button', { name: `Change role of ${person}` }).click();
+  await dialog.getByRole('radio', { name: /^Tenant administrator/ }).check();
+  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await expect(row).toContainText('Tenant administrator');
+  await page.getByRole('button', { name: `Remove ${person}` }).click();
+  await dialog.getByRole('button', { name: 'Remove member' }).click();
+  await expect(row).toHaveCount(0);
+
+  await page.getByRole('navigation').getByRole('link', { name: 'Audit log' }).click();
+  for (const action of ['added a member', 'changed a role', 'removed a member']) {
+    await expect(page.getByRole('article').filter({ hasText: action }).first()).toContainText(`You ${action}`);
+  }
+});
+
+test('one request can be looked up by its ID', async ({ page }) => {
+  await signIn(page, 'lan@acme.example', `${ACME}/requests`);
+  await page.getByLabel('Request ID').fill(REQUEST);
+  await page.getByRole('button', { name: 'Find' }).click();
+  await expect(page.getByRole('heading', { name: 'Attempt 1' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Attempt 1' })).toContainText(/Completed.*\$0\.\d+/s);
+  await expect(page.getByText('charged for this request')).toBeVisible();
+
+  await page.getByLabel('Request ID').fill('req_of_nobody');
+  await page.getByRole('button', { name: 'Find' }).click();
+  await expect(page.getByText('Nothing was charged, it is not recorded yet, or there is no such request in this tenant.')).toBeVisible();
+});
+
+test('a new tenant goes straight to its limits', async ({ page }) => {
+  await signIn(page, 'admin@tollgate.example', '/tenants');
+  await page.getByRole('button', { name: 'Create tenant' }).click();
+  const dialog = page.getByRole('dialog');
+  const name = `Globex ${Date.now()}`;
+  await dialog.getByLabel('Name').fill(name);
+  await dialog.getByLabel('Regions').fill('eu');
+  await dialog.getByLabel('No storage').check();
+  await dialog.getByLabel('chat', { exact: true }).check();
+  await dialog.getByRole('button', { name: 'Create tenant' }).click();
+  await expect(page).toHaveURL(/\/tenants\/[^/]+\/limits$/);
+  await expect(page.getByRole('heading', { name: `${name} limits` })).toBeVisible();
+  await page.getByLabel('Monthly budget').fill('500');
+  await page.getByRole('button', { name: 'Save limits' }).click();
+  await expect(page.getByText('Saved. The gateways have it within seconds.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Monthly budget')).toHaveValue('500');
+});
+
 for (const look of ['light', 'dark'] as const) {
   test(`every screen can be read in the ${look} look, in both languages, and on a phone`, async ({ page }, info) => {
-    test.slow();
+    test.setTimeout(8 * 60_000); // every screen, four times
     await page.emulateMedia({ colorScheme: look });
     await page.goto('/');
     await expect(page.getByRole('link', { name: 'Sign in with your company account' })).toBeVisible();
@@ -197,14 +384,61 @@ for (const look of ['light', 'dark'] as const) {
     await signIn(page, 'admin@tollgate.example');
     await expect(page.getByRole('heading', { name: 'Tenants' })).toBeVisible();
 
+    const main = page.getByRole('main');
+    const dialog = page.getByRole('dialog');
+    const see = (locator: Locator) => expect(locator.first()).toBeVisible({ timeout: 15_000 });
+    const open = async (button: Locator, then: Locator) => {
+      await button.first().click();
+      await see(then);
+    };
+    const api = { 'X-Tollgate-Console': '1' };
+    const { items } = await (await page.request.get(`/admin/v1${SUPPORT}/keys`, { headers: api })).json();
+    // Somebody else saves the limits between opening and saving, so the screen asks which should stay.
+    const conflict = async () => {
+      await see(page.locator('#limit-rpm'));
+      const now = await page.request.get(`/admin/v1${SHARED}/limits`, {
+        headers: api,
+      });
+      const current = await now.json();
+      const changed = await page.request.put(`/admin/v1${SHARED}/limits`, {
+        headers: { ...api, 'If-Match': now.headers()['etag'] },
+        data: { rpm: (current.rpm ?? 300) + 1, concurrency: 5 },
+      });
+      expect(changed.status()).toBe(200);
+      await open(main.locator('button[type=submit]'), page.locator('.choices'));
+    };
+
     const screens: [string, string, () => Promise<void>][] = [
-      ['tenants', '/tenants', () => expect(page.getByRole('link', { name: 'Northwind' })).toBeVisible()],
+      ['tenants', '/tenants', () => see(page.getByRole('link', { name: 'Northwind' }))],
+      ['tenant-create', '/tenants', () => open(main.locator('.road button.main'), dialog.locator('input'))],
+      ['tenant-edit', '/tenants', () => open(main.locator('tbody button'), dialog.locator('input'))],
       ['projects', `${ACME}/projects`, () => expect(page.locator('.tag.stop')).toHaveCount(1)],
-      ['no-budget', `${NORTHWIND}/projects`, () => expect(page.locator('.note')).toBeVisible()],
-      ['project', SUPPORT, () => expect(page.getByRole('row')).not.toHaveCount(0)],
+      ['no-budget', `${NORTHWIND}/projects`, () => see(page.locator('.note'))],
+      ['project', SUPPORT, () => see(page.locator('tbody tr'))],
+      ['project-edit', SUPPORT, () => open(main.locator('.road button:not(.main)'), dialog.locator('input'))],
+      ['key-models', SUPPORT, () => open(main.locator('tbody button'), dialog.locator('input'))],
+      ['tenant-limits', `${ACME}/limits`, () => see(page.locator('#limit-rpm'))],
+      ['project-limits', `${SUPPORT}/limits`, () => see(page.locator('#limit-rpm'))],
+      ['key-limits', `${SUPPORT}/keys/${items[0].id}/limits`, () => see(page.locator('#limit-rpm'))],
+      ['limits-conflict', `${SHARED}/limits`, conflict],
+      ['usage', `${ACME}/usage`, () => see(page.locator('table.figures'))],
+      ['members', `${ACME}/members`, () => see(page.locator('tbody tr'))],
+      ['member-add', `${ACME}/members`, () => open(main.locator('.road button.main'), dialog.locator('input'))],
+      ['request', `${ACME}/requests?id=${REQUEST}`, () => see(page.locator('.attempt'))],
+      ['request-unknown', `${ACME}/requests?id=nothing`, () => see(page.locator('.note'))],
+      ['audit', `${ACME}/audit`, () => see(page.locator('.event'))],
+      ['platform-audit', '/audit', () => see(page.locator('.event'))],
+      ['routing', '/routing/draft', () => see(page.locator('textarea'))],
+      // The draft still has the model of the version that was rolled back, so there is something to publish.
+      ['publish', '/routing/draft', () => open(main.locator('.road button.main'), dialog.locator('.changes'))],
+      ['versions', '/routing/versions', () => see(page.locator('tbody tr'))],
+      ['rollback', '/routing/versions', () => open(main.locator('tbody button'), dialog.locator('.changes'))],
     ];
     for (const language of ['English', 'Tiếng Việt']) {
       await page.setViewportSize({ width: 1280, height: 900 });
+      if (await dialog.isVisible()) {
+        await page.keyboard.press('Escape');
+      }
       await page.getByRole('button', { name: language }).click();
       for (const [name, address, ready] of screens) {
         for (const width of [1280, 360]) {
@@ -212,9 +446,15 @@ for (const look of ['light', 'dark'] as const) {
           await page.goto(address);
           await ready();
           await accessible(page);
-          const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          // Neither the page nor an open dialog scrolls sideways.
+          const wider = await page.evaluate(() =>
+            Math.max(...[document.documentElement, ...document.querySelectorAll('dialog[open]')].map((e) => e.scrollWidth - e.clientWidth)),
+          );
           expect(wider, `${name} at ${width} is too wide`).toBe(0);
-          await page.screenshot({ path: info.outputPath(`${name}-${look}-${language === 'English' ? 'en' : 'vi'}-${width}.png`), fullPage: true });
+          await page.screenshot({
+            path: info.outputPath(`${name}-${look}-${language === 'English' ? 'en' : 'vi'}-${width}.png`),
+            fullPage: true,
+          });
         }
       }
     }

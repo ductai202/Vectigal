@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Account } from '../core/account';
 import { me, Screen, TENANT } from '../../testing';
 import { ProjectsPage } from './projects';
@@ -90,5 +91,55 @@ describe('ProjectsPage', () => {
     document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!.click();
     await screen.settle();
     expect(screen.button('Cancel')!.disabled).toBe(true);
+  });
+
+  it('closes the create dialog when switching to another tenant', async () => {
+    const screen = await open([], 1);
+    await screen.press('Create project');
+    expect(document.querySelector('dialog')).not.toBeNull();
+    screen.fixture.componentRef.setInput('tenant', 'ten_2');
+    await screen.settle();
+    expect(document.querySelector('dialog')).toBeNull();
+  });
+
+  it('resets working and ignores a stale create reply after switching ten_1 -> ten_2 -> ten_1', async () => {
+    const screen = await open([], 1);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    await screen.press('Create project');
+    await screen.type('Name', 'Search');
+    document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!.click();
+    await screen.settle();
+    const stalePost = screen.server.expectOne(
+      (r) => r.method === 'POST' && r.urlWithParams.endsWith('/tenants/ten_1/projects'),
+    );
+
+    screen.fixture.componentRef.setInput('tenant', 'ten_2');
+    await screen.answer('/tenants/ten_2', { ...TENANT, id: 'ten_2', name: 'Northwind' });
+    await screen.answer('/tenants/ten_2/overview', { items: [], next_cursor: null });
+    await screen.answer('/tenants/ten_2/usage', {
+      month: '202612',
+      monthly_budget_micro_usd: 1,
+      total: { cost_micro_usd: 0 },
+      groups: [],
+    });
+
+    screen.fixture.componentRef.setInput('tenant', 'ten_1');
+    await screen.answer('/tenants/ten_1', TENANT);
+    await screen.answer(OVERVIEW, { items: [], next_cursor: null });
+    await screen.answer('/tenants/ten_1/usage', {
+      month: '202612',
+      monthly_budget_micro_usd: 1,
+      total: { cost_micro_usd: 0 },
+      groups: [],
+    });
+
+    await screen.press('Create project');
+    expect(screen.button('Cancel')!.disabled).toBe(false);
+
+    stalePost.flush({ id: 'prj_9', name: 'Search', status: 'active' }, { status: 201, statusText: '201' });
+    await screen.settle();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(document.querySelector('dialog')).not.toBeNull();
   });
 });

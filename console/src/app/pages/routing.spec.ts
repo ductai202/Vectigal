@@ -102,6 +102,23 @@ describe('DraftPage', () => {
     expect(screen.text).toContain('The draft is the same as the routing in force');
     expect(screen.button('Publish')).toBeUndefined();
   });
+
+  it('explains on 409 during publish that this attempt changed nothing rather than claiming nothing was published', async () => {
+    const screen = await open();
+    await screen.press('Review changes');
+    await screen.answer('/routing/draft/changes', CHANGES, 200, { ETag: '"3"' });
+    await screen.press('Publish');
+    await screen.answer('/routing/draft/publish', {}, 409);
+    await screen.answer('/routing/draft/changes', { ...CHANGES, current_version: 8 }, 200, { ETag: '"3"' });
+
+    const alerts = [...document.querySelectorAll('dialog [role="alert"]')]
+      .map((el) => el.textContent!.trim())
+      .join(' ');
+    expect(alerts).toContain(
+      'This attempt changed nothing because a version was published or the draft changed meanwhile. Look at the list again.',
+    );
+    expect(alerts).not.toContain('Nothing was published.');
+  });
 });
 
 describe('VersionsPage', () => {

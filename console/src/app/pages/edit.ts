@@ -32,7 +32,7 @@ const badName = (name: string) => name.length === 0 || name.trim() !== name;
               autocomplete="off"
               aria-describedby="edit-name-problem"
               [attr.aria-invalid]="!!bad()"
-              [value]="first.value().body.name"
+              [value]="name() ?? first.value().body.name"
               (input)="name.set(field.value)"
             />
           </label>
@@ -83,10 +83,12 @@ export class EditProject {
     loader: async () => {
       const read = await this.read();
       this.etag = read.etag!;
+      this.base = read.body;
       return read;
     },
   });
   private etag = '';
+  private base: Project | null = null;
   protected readonly name = signal<string | null>(null);
   protected readonly status = signal<Status | null>(null);
   protected readonly bad = signal('');
@@ -95,6 +97,7 @@ export class EditProject {
     async () => {
       const now = await this.read();
       this.etag = now.etag!;
+      this.base = now.body;
       return this.describe(now.body);
     },
     (error) => (error.status === 409 ? this.t().projects.taken : undefined),
@@ -105,7 +108,7 @@ export class EditProject {
 
   protected async save(event: Event) {
     event.preventDefault();
-    const before = this.first.value()!.body;
+    const before = this.base!;
     const [name, status] = [this.name(), this.status()];
     this.bad.set(name !== null && badName(name) ? this.t().projects.badName : '');
     if (this.bad()) {
@@ -129,20 +132,26 @@ export class EditProject {
 /** Changes which models a key can use. */
 @Component({
   selector: 'app-edit-key',
-  imports: [Changed, Dialog],
+  imports: [Changed, Dialog, Problem],
   template: `
     <app-dialog [title]="t().edit.modelsOf(key().name)" [locked]="saving.working()" (closed)="closed.emit()">
       <form class="stack" (submit)="save($event)">
         <fieldset>
           <legend>{{ t().keys.modelsLegend }}</legend>
-          @for (alias of choices(); track alias) {
-            <label class="check"
-              ><input type="checkbox" [checked]="chosen.has(alias)" (change)="toggle(alias)" /><span class="mono">{{
-                alias
-              }}</span></label
-            >
-          } @empty {
-            <p class="quiet">{{ t().keys.noAliases }}</p>
+          @if (failed(); as error) {
+            <app-problem [error]="error" (again)="again.emit()" />
+          } @else if (aliases() === null) {
+            <p role="status">{{ t().common.loading }}</p>
+          } @else {
+            @for (alias of choices(); track alias) {
+              <label class="check"
+                ><input type="checkbox" [checked]="chosen.has(alias)" (change)="toggle(alias)" /><span class="mono">{{
+                  alias
+                }}</span></label
+              >
+            } @empty {
+              <p class="quiet">{{ t().keys.noAliases }}</p>
+            }
           }
         </fieldset>
         <app-changed [now]="saving.changed()" />
@@ -151,7 +160,7 @@ export class EditProject {
           <button type="button" class="btn" [disabled]="saving.working()" (click)="closed.emit()">
             {{ t().common.cancel }}
           </button>
-          <button type="submit" class="btn main" [disabled]="saving.working()">
+          <button type="submit" class="btn main" [disabled]="saving.working() || aliases() === null">
             {{
               saving.working()
                 ? t().common.working
@@ -169,7 +178,10 @@ export class EditKey {
   readonly tenant = input.required<string>();
   readonly project = input.required<string>();
   readonly key = input.required<Schema['KeyView']>();
-  readonly aliases = input.required<readonly string[]>();
+  /** Null as long as nobody knows them. */
+  readonly aliases = input.required<readonly string[] | null>();
+  readonly failed = input<unknown>();
+  readonly again = output<void>();
   readonly closed = output<void>();
 
   private readonly api = inject(Api);
@@ -177,11 +189,14 @@ export class EditKey {
   protected readonly t = this.language.texts;
   private etag: string | null = null;
   private picked: Set<string> | null = null;
+  private readonly extraAliases = signal<readonly string[]>([]);
   protected get chosen(): Set<string> {
     return (this.picked ??= new Set(this.key().aliases));
   }
-  /** Also a model that the tenant has lost. It may stay on the key, and can be taken off. */
-  protected readonly choices = computed(() => [...new Set([...this.aliases(), ...this.key().aliases])]);
+  /** Also a model that the tenant has lost, or one added by another person. It may stay on the key, and can be taken off. */
+  protected readonly choices = computed(() => [
+    ...new Set([...(this.aliases() ?? []), ...this.key().aliases, ...this.extraAliases()]),
+  ]);
   protected readonly saving = new Saving(
     this.language,
     async () => {
@@ -194,6 +209,9 @@ export class EditKey {
         (k) => k.id === this.key().id,
       );
       this.etag = now?.etag ?? null;
+      if (now) {
+        this.extraAliases.update((prev) => [...new Set([...prev, ...now.aliases])]);
+      }
       return now?.aliases.join(', ') || this.t().keys.noModels;
     },
     (error: ApiError) => (error.status === 409 ? this.t().edit.ended : undefined),

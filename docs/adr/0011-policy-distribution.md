@@ -53,4 +53,4 @@ We accept that an administrator sees a published version, while one gateway cann
 
 - After a restore from a backup, the version may be lower than what gateways have. They refuse it, and stop after 15 minutes. The operator must raise `policy_counter` or restart the gateways.
 - With a snapshot file, the old strict rule stays: a model that cannot work stops startup, because nobody can correct a file while the gateway runs.
-- "Alert" means an error in the log and the page `/policy` today. Metrics and real alerts come in Phase 7.
+- "Alert" means an error in the log and the page `/policy` in Phase 4. Since Phase 7, the metric `tollgate.policy.age` and the alert [PolicyOld](../runbooks/policy-old.md) exist too.

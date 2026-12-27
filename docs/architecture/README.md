@@ -5,7 +5,7 @@
 
 Related: [API contract](api-contract.md) · [Data model](data-model.md) · [Invariants and failures](invariants-and-failures.md) · [Threat model](../security/threat-model.md) · [ADRs](../adr/README.md)
 
-All durations and sizes below are proposed defaults. They become configuration, and tests exercise them with shorter values.
+This page is the overview that was approved first. Everything in it is built except the console. The details, and what changed since, are in the design of each part: [control plane](control-plane.md), [limits and ledger](limits-and-ledger.md), [routing](routing-and-resilience.md), [telemetry, faults, and load](observability-and-load.md), and [Kubernetes](kubernetes.md).
 
 ## System context (C4 level 1)
 
@@ -38,7 +38,7 @@ flowchart TB
     subgraph tollgate["Tollgate AI"]
         gw["<b>Gateway</b> (Go)<br/>Stateless replicas<br/>Auth, admission, routing,<br/>streaming, adapters"]
         cp["<b>Control plane</b> (ASP.NET Core)<br/>Admin API, snapshot compiler,<br/>ledger consumer, reservation sweeper"]
-        console["<b>Console</b> (Angular)<br/>Phase 8"]
+        console["<b>Console</b> (Angular)<br/>Not built, Phase 8"]
         redis[("<b>Redis</b><br/>Limits, budget counters,<br/>revocations, usage stream")]
         pg[("<b>PostgreSQL</b><br/>Configuration, ledger, audit")]
         otel["<b>Prometheus, Jaeger, Grafana</b><br/>Metrics, traces, dashboards"]
@@ -193,7 +193,7 @@ Each stream copies synchronously from provider to client through a buffer of at 
 
 ### Shutdown
 
-On `SIGTERM` the gateway reports not ready, stops accepting connections, and gives active requests a drain window. Streams still open at the end of it get a terminal error, and their reservations are settled as partial.
+On `SIGTERM` the gateway reports not ready, stops accepting connections, and gives active requests 25 seconds. Streams still open at the end of it get a terminal error, and their reservations are settled as partial.
 
 ## Admission and budgets
 
@@ -232,7 +232,7 @@ An uncertain attempt keeps its full reserved amount counted as spent until it is
 - settlements lost in a Redis failover before they were replicated;
 - price changes not yet in a snapshot.
 
-The first is measured in Phase 5 and published. The second depends on Redis replication settings and is tested in Phase 7.
+The first was [measured with one model](../adr/0012-token-estimation.md#measured). The second happened in a [real failover](../incidents/2026-12-26-redis-failover.md), and the control plane repaired the counter within 12 seconds.
 
 ### When Redis fails
 

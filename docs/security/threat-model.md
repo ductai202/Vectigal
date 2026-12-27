@@ -3,7 +3,7 @@
 - Status: Approved on 2026-12-24
 - Date: 2026-12-23
 
-Method: STRIDE per trust boundary, cross-checked against the OWASP API Security Top 10 (2023) and the OWASP Top 10 for LLM Applications (2025). This is a design review. No control here has been implemented or tested yet.
+Method: STRIDE per trust boundary, cross-checked against the OWASP API Security Top 10 (2023) and the OWASP Top 10 for LLM Applications (2025). This is a design review by the project itself. Nobody has tested the system from outside. What is built is in [State of the controls](#state-of-the-controls).
 
 ## Assets
 
@@ -41,6 +41,29 @@ Method: STRIDE per trust boundary, cross-checked against the OWASP API Security 
 | T-14 | Model output triggers harmful actions (LLM05, LLM06) | Elevation of privilege | The gateway never executes tools. Clients must validate tool calls, and the documentation says so | 3 |
 | T-15 | Compromised dependency or image | Tampering | Pinned versions and actions, dependency and image scanning, minimal non-root images | 2, 9 |
 | T-16 | Key probing through differing errors or timing | Information disclosure | One identical 401. Constant-time hash comparison | 2 |
+
+## State of the controls
+
+Checked against the code on 2026-12-27. "Built" means that the control exists and that the named tests cover it.
+
+| ID | State | Where it is tested |
+| --- | --- | --- |
+| T-01 | Built | `KeyTests`, `RevocationTests`, `LimitTests`, `TestAuthenticate`. Scopes are the models that a key may use |
+| T-02 | Built | `The_secret_is_shown_once_and_only_its_hash_is_stored` |
+| T-03 | Built | `Another_tenant_looks_like_nothing`, `DatabaseTests` |
+| T-04 | Built | `Each_role_can_do_what_the_design_says`. `Every_endpoint_has_a_case` fails for a new endpoint without a case |
+| T-05 | Built | `TestParseBlocksOnlyTheDeploymentThatThisGatewayMayNotCall`, `TestRedirectsAreNotFollowed`. In Kubernetes, network rules also block the address of cloud metadata |
+| T-06 | Built | `SnapshotEndpointTests`, `TestParseRejectsUnsafeSnapshots`, `TestNewRefusesUnsafeAddresses` |
+| T-07 | Built | `admission_test.go`, `TestRequestBodyLimit`, `TestAClientCannotReserveMoreThanTheModelCanProduce` |
+| T-08 | Built | `TestAcceptance05StalledClientIsBoundedAndDisconnected`, `TestSlowRequestBodyTimesOut`, and the [benchmarks](../benchmarks/README.md) |
+| T-09 | Built | `TestAcceptance09TelemetryHoldsNoSecretsOrContent`, `Secrets_and_tokens_never_reach_logs_or_audit`, and the search in `tests/e2e/telemetry.py` |
+| T-10 | Built | `TestConformanceNothingPrivateLeaks` |
+| T-11 | Built | `TestNoDecisionBreaksAHardRule` |
+| T-12 | Built | `If_the_event_cannot_be_written_the_change_is_undone`, `History_and_ownership_cannot_be_changed` |
+| T-13 | **Partly** | TLS, network rules, and the comparison with the ledger exist. **Redis accounts for each service do not:** the gateway can only send a password and no user name, so in every setup here both services use the default account, which has all rights. A stolen password can change every counter. The comparison repairs budgets within about a minute, but not a removed revocation: that key then stops with the next snapshot |
+| T-14 | Built | The gateway has no code that runs a tool. The [API contract](../architecture/api-contract.md#provider-differences) tells clients to check tool calls |
+| T-15 | **Partly** | Both services, images, and packages are scanned in CI, and images are minimal and not root. Only the release workflow pins its actions to a commit. The other workflows use version tags |
+| T-16 | Built | `TestAcceptance06InvalidKeysLookTheSame`. The comparison takes constant time in the code, but the timing was not measured |
 
 ## Accepted risks in v1
 

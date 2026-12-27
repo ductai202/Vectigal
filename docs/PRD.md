@@ -36,38 +36,38 @@ Teams that call LLM providers directly each solve the same problems separately: 
 
 Priority: **P0** is needed for the portfolio-complete release, **P1** follows it, **P2** is optional. Phases refer to the [roadmap](ROADMAP.md).
 
-| ID | Requirement | Priority | Phase |
-| --- | --- | --- | --- |
-| FR-01 | Non-streaming chat completions through a versioned API | P0 | 2 |
-| FR-02 | SSE streaming with an explicit terminal state | P0 | 2–3 |
-| FR-03 | Model aliases that hide the provider and upstream model | P0 | 2 |
-| FR-04 | Structured errors, request IDs, and trace correlation | P0 | 2 |
-| FR-05 | Client cancellation propagated to the provider | P0 | 2 |
-| FR-06 | Deterministic fake provider with scripted failures | P0 | 2 |
-| FR-07 | OpenAI and Anthropic adapters that pass one conformance suite | P0 | 3 |
-| FR-08 | Tool-call requests, responses, and streamed deltas | P0 | 3 |
-| FR-09 | Tenant, project, and API-key lifecycle, including rotation and revocation | P0 | 4 |
-| FR-10 | Versioned policy snapshots with validation and rollback | P0 | 4 |
-| FR-11 | RBAC for administrators, and scoped API keys | P0 | 4 |
-| FR-12 | Audit event for every privileged change | P0 | 4 |
-| FR-13 | Request, concurrency, and token limits shared across replicas | P0 | 5 |
-| FR-14 | Monthly budgets with reservation and settlement | P0 | 5 |
-| FR-15 | Append-only usage ledger with reconciliation | P0 | 5 |
-| FR-16 | Static, priority, cost-aware, and latency-aware routing | P0 | 6 |
-| FR-17 | Region and residency as hard routing constraints | P0 | 6 |
-| FR-18 | Bounded retries, policy-constrained fallback, and circuit breakers | P0 | 6 |
-| FR-19 | Route-decision trace without credentials or prompt content | P0 | 6 |
-| FR-20 | Metrics, traces, dashboards, and alert examples | P0 | 2–7 |
-| FR-21 | Multi-replica Kubernetes deployment through Helm | P0 | 9 |
-| FR-22 | Admin console | P1 | 8 |
-| FR-23 | Prompt registry with versions, rollout percentage, and rollback | P1 | 8 |
-| FR-24 | Evaluation runs over golden datasets | P1 | 8 |
-| FR-25 | Per-tenant enterprise SSO | P1 | 8 |
-| FR-26 | MCP proxy, semantic cache, PII detection, SAML | P2 | 10 |
+| ID | Requirement | Priority | Phase | Evidence |
+| --- | --- | --- | --- | --- |
+| FR-01 | Non-streaming chat completions through a versioned API | P0 | 2 | [2](evidence/phase-2.md) |
+| FR-02 | SSE streaming with an explicit terminal state | P0 | 2–3 | [2](evidence/phase-2.md), [3](evidence/phase-3.md) |
+| FR-03 | Model aliases that hide the provider and upstream model | P0 | 2 | [2](evidence/phase-2.md), [6a](evidence/phase-6a.md) |
+| FR-04 | Structured errors, request IDs, and trace correlation | P0 | 2 | [2](evidence/phase-2.md), [7a](evidence/phase-7a.md) |
+| FR-05 | Client cancellation propagated to the provider | P0 | 2 | [2](evidence/phase-2.md) |
+| FR-06 | Deterministic fake provider with scripted failures | P0 | 2 | [2](evidence/phase-2.md) |
+| FR-07 | OpenAI and Anthropic adapters that pass one conformance suite | P0 | 3 | **Partly:** [3](evidence/phase-3.md). Never run against the real APIs |
+| FR-08 | Tool-call requests, responses, and streamed deltas | P0 | 3 | [3](evidence/phase-3.md) |
+| FR-09 | Tenant, project, and API-key lifecycle, including rotation and revocation | P0 | 4 | [4a](evidence/phase-4a.md), [5a](evidence/phase-5a.md) |
+| FR-10 | Versioned policy snapshots with validation and rollback | P0 | 4 | [4b](evidence/phase-4b.md), [4c](evidence/phase-4c.md) |
+| FR-11 | RBAC for administrators, and scoped API keys | P0 | 4 | [4a](evidence/phase-4a.md), [4b](evidence/phase-4b.md) |
+| FR-12 | Audit event for every privileged change | P0 | 4 | [4a](evidence/phase-4a.md), [4b](evidence/phase-4b.md) |
+| FR-13 | Request, concurrency, and token limits shared across replicas | P0 | 5 | [5a](evidence/phase-5a.md), [9b](evidence/phase-9b.md) |
+| FR-14 | Monthly budgets with reservation and settlement | P0 | 5 | [5b](evidence/phase-5b.md), [5c](evidence/phase-5c.md) |
+| FR-15 | Append-only usage ledger with reconciliation | P0 | 5 | [5b](evidence/phase-5b.md), [5c](evidence/phase-5c.md) |
+| FR-16 | Static, priority, cost-aware, and latency-aware routing | P0 | 6 | [6a](evidence/phase-6a.md) |
+| FR-17 | Region and residency as hard routing constraints | P0 | 6 | [6a](evidence/phase-6a.md) |
+| FR-18 | Bounded retries, policy-constrained fallback, and circuit breakers | P0 | 6 | [6b](evidence/phase-6b.md), [6c](evidence/phase-6c.md) |
+| FR-19 | Route-decision trace without credentials or prompt content | P0 | 6 | [6a](evidence/phase-6a.md), [7a](evidence/phase-7a.md) |
+| FR-20 | Metrics, traces, dashboards, and alert examples | P0 | 2–7 | [7a](evidence/phase-7a.md), [7b](evidence/phase-7b.md) |
+| FR-21 | Multi-replica Kubernetes deployment through Helm | P0 | 9 | [9a](evidence/phase-9a.md), [9b](evidence/phase-9b.md), [9c](evidence/phase-9c.md) |
+| FR-22 | Admin console | P1 | 8 | Not built |
+| FR-23 | Prompt registry with versions, rollout percentage, and rollback | P1 | 8 | Not built |
+| FR-24 | Evaluation runs over golden datasets | P1 | 8 | Not built |
+| FR-25 | Per-tenant enterprise SSO | P1 | 8 | Not built |
+| FR-26 | MCP proxy, semantic cache, PII detection, SAML | P2 | 10 | Not built |
 
 ## Quality targets
 
-These are **targets, not results**. The first measurement on a recorded environment may show that a target is wrong. If so, the target is revised in the open, with the reason.
+These are **targets, not results**. The [benchmark report](benchmarks/README.md#results-against-the-targets) has the results: all eight were met, on one laptop. The first measurement on a recorded environment may show that a target is wrong. If so, the target is revised in the open, with the reason.
 
 | ID | Target | Verified by |
 | --- | --- | --- |

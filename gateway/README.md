@@ -183,3 +183,4 @@ New to Go? [Reading the gateway code as a C# developer](../docs/guides/go-for-cs
 | `internal/provider` | Translation to and from each provider's format |
 | `internal/sse` | Bounded event-stream reader |
 | `internal/fakeprovider` | Scripted provider |
+| `internal/redistest` | Redis for the tests |

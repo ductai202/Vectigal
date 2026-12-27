@@ -1,6 +1,6 @@
 # Phase 9 Plan: Kubernetes and Delivery
 
-- Status: **Approved** by the developer on 2026-12-27, with all recommendations. The details are in the [design](../architecture/kubernetes.md)
+- Status: **Done** on 2026-12-27, and waits for the developer's review. Approved on the same day, with all recommendations. Evidence: [9a](../evidence/phase-9a.md), [9b](../evidence/phase-9b.md), [9c](../evidence/phase-9c.md). This page is the plan as it was. The details are in the [design](../architecture/kubernetes.md)
 - Date: 2026-12-27
 - Order: before Phase 8, as the [approved roadmap](../ROADMAP.md#changes-proposed-to-the-original-plan) says
 

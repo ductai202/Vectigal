@@ -3,7 +3,7 @@
 - Status: Approved on 2026-12-24
 - Date: 2026-12-23
 
-The [OpenAPI document](../../contracts/openapi/gateway.v1.yaml) is the source of truth for what the gateway accepts and returns today. Tests keep its field list and error codes identical to the code. This page explains the reasoning, and describes later phases too.
+The [OpenAPI document](../../contracts/openapi/gateway.v1.yaml) is the source of truth for what the gateway accepts and returns today. Tests keep its field list and error codes identical to the code. This page explains the reasoning, and what differs between providers.
 
 The surface is a **subset of OpenAI chat completions**. Compatibility is claimed only for behavior covered by conformance tests, which run the official OpenAI Python and TypeScript SDKs against the gateway.
 
@@ -112,7 +112,7 @@ The gateway always requests usage from the provider for accounting, and forwards
 | Streaming usage | Final chunk, only if requested. May be missing if interrupted | Cumulative counts in `message_delta` | Last cumulative value is used, never a sum |
 | Mid-stream errors | Error object | `error` event after a 200 | Mapped to `stream_interrupted` |
 | Overload | 429 `slow_down`, 503 `server_is_overloaded` | 429 or 529 | Mapped to one retryable class |
-| Account spend limit | 429 with a code such as `credit_balance_exhausted`, or type `insufficient_quota` | 429 with `error_code: enforced_spend_limit_reached`, or a plain 400 that cannot be told apart from a bad request | 503 with `x-should-retry: false`. A plain 400 is handled as a bad request. Opening the circuit is Phase 6 |
+| Account spend limit | 429 with a code such as `credit_balance_exhausted`, or type `insufficient_quota` | 429 with `error_code: enforced_spend_limit_reached`, or a plain 400 that cannot be told apart from a bad request | 503 with `x-should-retry: false`. The circuit of the deployment opens at once. A plain 400 is handled as a bad request |
 | Sampling parameters | Model-dependent | `temperature` and `top_p` refused by every model from API version `2026-10-21` | Capability per deployment. Policy refuses to declare them for Anthropic |
 | Forced tool choice | Supported | Rejected by several current models | Capability per deployment |
 | Stop reasons | `finish_reason` | `stop_reason` | `end_turn` and `stop_sequence` to `stop`, `max_tokens` and `model_context_window_exceeded` to `length`, `tool_use` to `tool_calls`, `refusal` to `content_filter`. Anything else is an error |
@@ -120,6 +120,10 @@ The gateway always requests usage from the provider for accounting, and forwards
 | Conversation ending with an assistant message | Sent as is | Would continue that text, or refuse | Refused for Anthropic |
 | JSON schema output | Strict only if asked | Always enforced | For Anthropic, `strict: false` is refused. If `strict` is absent, the schema is enforced, and the provider may refuse a schema that uses unsupported keywords |
 | JSON mode | `json_object` | No equivalent for `json_object` | Policy refuses to declare it for Anthropic |
+
+### Tool calls
+
+The gateway never runs a tool, and does not judge whether a call is safe. **Check the name and the arguments before you run anything,** because the text of a model can be influenced by whoever wrote its input.
 
 ### Reasoning across tool calls
 

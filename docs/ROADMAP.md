@@ -5,6 +5,29 @@
 
 A phase is done when its acceptance tests pass in CI, its documentation is current, and its evidence is recorded. A phase starts only after the previous one is accepted.
 
+## Progress
+
+As of 2026-12-27. The next one is Phase 8, which starts when the developer has approved its detailed design.
+
+| Phase | State | Evidence | Still open |
+| --- | --- | --- | --- |
+| 2 | Merged | [2](evidence/phase-2.md) | |
+| 3 | Merged, not accepted | [3](evidence/phase-3.md) | A live test for each provider, and recorded instead of hand-written answers |
+| 4 | Merged | [4a](evidence/phase-4a.md), [4b](evidence/phase-4b.md), [4c](evidence/phase-4c.md) | |
+| 5 | Merged | [5a](evidence/phase-5a.md), [5b](evidence/phase-5b.md), [5c](evidence/phase-5c.md) | The error of the estimate was measured with one free model, not with OpenAI or Anthropic |
+| 6 | Merged | [6a](evidence/phase-6a.md), [6b](evidence/phase-6b.md), [6c](evidence/phase-6c.md) | |
+| 7 | Merged, waits for the developer's review | [7a](evidence/phase-7a.md), [7b](evidence/phase-7b.md), [7c](evidence/phase-7c.md), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
+| 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9a.md), [9b](evidence/phase-9b.md), [9c](evidence/phase-9c.md) | The autoscaler under real load |
+| 8 | Not started | | [Plan](plans/phase-8.md) |
+| 10 | Not started | | |
+
+### Decisions for the developer
+
+1. How long to wait for a silent stream. Today it is 60 seconds ([incident](incidents/2026-12-26-provider-silent.md#still-open)).
+2. What to do about requests without streaming, which notice a silent provider only after 10 minutes.
+3. The numbers of the circuit, the retry budget, and the alerts. They are first values, and the [benchmark report](benchmarks/README.md) proposes one change.
+4. ADRs [0006](adr/0006-gateway-foundations.md), [0007](adr/0007-provider-adapters.md), and [0012](adr/0012-token-estimation.md) are built and merged, but still have the status "Proposed".
+
 ## Changes proposed to the original plan
 
 1. **Kubernetes before the console.** Phase 9 runs before Phase 8. Multi-replica behavior is core evidence. The console is not.

@@ -1,6 +1,6 @@
 # Phase 8 Plan: Console, Prompts, and Evaluation
 
-- Status: **Proposed.** The developer made three decisions on 2026-12-27, marked below. The rest waits for approval. No code is written
+- Status: **Direction agreed, not started.** On 2026-12-27 the developer made three decisions, and agreed to the recommended answers for the others. The detailed design, with the new screens, needs approval before any code
 - Date: 2026-12-27
 - Order: after Phase 9. The project is presentable without this phase
 
@@ -84,10 +84,10 @@ Angular 22 needs Node.js 22.22, 24.15, or 26. This machine has 23.9, so the buil
 ## Decisions for the developer
 
 1. **Where the design lives. Decided: tokens and a component catalogue in the repository.** Nothing leaves the machine before a push, and the code uses the tokens directly. The other choice was Figma, which designers expect, but which stores the design outside.
-2. **Identity provider for development.**
+2. **Identity provider for development. Decided: A.** It already runs in the local cluster of Phase 9.
    - A (recommended): Dex. The image is about 50 MB. It proves real OIDC, but has no user management.
    - B: Keycloak. Better known and complete, but plan for about 1.25 GB of memory.
-3. **Separate login systems per tenant (FR-25).**
+3. **Separate login systems per tenant (FR-25). Decided: A.**
    - A (recommended): one trusted issuer, and that system connects the login of each company. Tollgate stays as it is.
    - B: Tollgate trusts several issuers. More control, but more security code and tests.
 4. **How an application uses a prompt. Decided: it sends the prompt ID and the variables, and the gateway builds the messages.** Rollout and rollback need no change in the application. The cost is a field that OpenAI does not have in chat completions. The other choice was to fetch the prompt from the control plane, which applications would then need to run.

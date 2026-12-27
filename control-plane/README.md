@@ -2,7 +2,7 @@
 
 C#/.NET service for administrators. It manages tenants, members, projects, API keys, limits, the routing to models with its versions, the usage ledger, and the audit log. Gateways fetch the result from `/internal/v1/snapshot`.
 
-[Design](../docs/architecture/control-plane.md) · [API contract](../contracts/openapi/admin.v1.json) · Review guides: [4a](../docs/guides/phase-4a-review.md), [4b](../docs/guides/phase-4b-review.md), [4c](../docs/guides/phase-4c-review.md)
+Design: [identity, routing, and policy](../docs/architecture/control-plane.md), [limits and ledger](../docs/architecture/limits-and-ledger.md) · [API contract](../contracts/openapi/admin.v1.json) · Review guides: [4a](../docs/guides/phase-4a-review.md), [4b](../docs/guides/phase-4b-review.md), [4c](../docs/guides/phase-4c-review.md), [5a](../docs/guides/phase-5a-review.md), [5b](../docs/guides/phase-5b-review.md), [5c](../docs/guides/phase-5c-review.md), [7a](../docs/guides/phase-7a-review.md)
 
 ## Run it on your machine
 

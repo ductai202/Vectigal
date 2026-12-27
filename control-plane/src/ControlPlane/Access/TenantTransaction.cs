@@ -62,6 +62,11 @@ public sealed partial class TenantTransaction(
         {
             return Answers.Forbidden();
         }
+        if (rule.OwnAccount)
+        {
+            await db.UseCallerAsync(caller.Issuer, caller.Subject, http.RequestAborted);
+            return null;
+        }
         if (http.Request.RouteValues.Values.Any(value => !Ids.IsValid(value as string)))
         {
             return Answers.NotFound();

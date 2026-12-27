@@ -164,6 +164,26 @@ namespace Tollgate.ControlPlane.Data.Migrations
                     b.ToTable("budget_totals", (string)null);
                 });
 
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.DataProtectionKey", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Xml")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("xml");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("data_protection_keys", (string)null);
+                });
+
             modelBuilder.Entity("Tollgate.ControlPlane.Data.Limit", b =>
                 {
                     b.Property<string>("ScopeType")
@@ -252,6 +272,8 @@ namespace Tollgate.ControlPlane.Data.Migrations
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Issuer", "Subject");
 
                     b.HasIndex("TenantId", "Issuer", "Subject")
                         .IsUnique();
@@ -425,6 +447,42 @@ namespace Tollgate.ControlPlane.Data.Migrations
                     b.ToTable("routing_draft", null, t =>
                         {
                             t.HasCheckConstraint("ck_routing_draft_one_row", "id = 'draft'");
+                        });
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.Session", b =>
+                {
+                    b.Property<string>("IdSha256")
+                        .HasColumnType("text")
+                        .HasColumnName("id_sha256");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DisplayName")
+                        .HasColumnType("text")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("Issuer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("issuer");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("subject");
+
+                    b.HasKey("IdSha256");
+
+                    b.ToTable("sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sessions_hash", "id_sha256 ~ '^[0-9a-f]{64}$'");
                         });
                 });
 

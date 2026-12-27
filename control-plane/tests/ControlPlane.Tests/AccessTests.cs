@@ -15,9 +15,11 @@ public sealed class AccessTests(PostgresServer server)
     /// <summary>The table of the design. Lowest caller allowed: platform, admin, or viewer.</summary>
     private static readonly Dictionary<string, (string Lowest, object? Body)> Operations = new()
     {
+        ["GET /me"] = ("viewer", null),
         ["GET /tenants"] = ("platform", null),
         ["POST /tenants"] = ("platform", new { name = "?", allowed_regions = new[] { "eu" }, allowed_retention = new[] { "zero" } }),
         [$"GET {T}"] = ("viewer", null),
+        [$"GET {T}/overview"] = ("viewer", null),
         [$"PATCH {T}"] = ("platform", new { status = "disabled" }),
         [$"GET {T}/members"] = ("admin", null),
         [$"POST {T}/members"] = ("admin", new { issuer = "https://idp.test/realm", subject = "someone", role = "tenant_viewer" }),

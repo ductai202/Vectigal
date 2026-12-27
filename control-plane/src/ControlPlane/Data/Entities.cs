@@ -203,3 +203,23 @@ public sealed class PolicyCounter
     public required long Version { get; init; }
     public required DateTimeOffset ChangedAt { get; init; }
 }
+
+/// <summary>A browser in which a person signed in to the console. Written with SQL, because it is no change that an audit needs.</summary>
+public sealed class Session
+{
+    /// <summary>Whoever reads the table has no usable ID.</summary>
+    public required string IdSha256 { get; init; }
+    public required string Issuer { get; init; }
+    public required string Subject { get; init; }
+    public string? DisplayName { get; init; }
+    public required DateTimeOffset CreatedAt { get; init; }
+    public required DateTimeOffset LastSeenAt { get; init; }
+}
+
+/// <summary>A key of the framework, for the cookies that exist only while a person signs in.</summary>
+public sealed class DataProtectionKey
+{
+    public required string Name { get; init; }
+    public required string Xml { get; init; }
+    public required DateTimeOffset CreatedAt { get; init; }
+}

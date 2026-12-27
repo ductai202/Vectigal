@@ -11,7 +11,11 @@ public sealed record PageRequest(int? Limit, string? Cursor)
     public const int Default = 50, Most = 200;
 
     /// <summary>The caller has already sorted the rows by ID and skipped to the cursor.</summary>
-    public async Task<IResult> ReadAsync<TRow, T>(IQueryable<TRow> rows, Func<TRow, string> id, Func<TRow, T> show, CancellationToken cancel)
+    public Task<IResult> ReadAsync<TRow, T>(IQueryable<TRow> rows, Func<TRow, string> id, Func<TRow, T> show, CancellationToken cancel) =>
+        ReadAsync(rows, id, page => Task.FromResult(page.ConvertAll(row => show(row))), cancel);
+
+    /// <summary>For rows that need more data, which is then read once for the whole page.</summary>
+    public async Task<IResult> ReadAsync<TRow, T>(IQueryable<TRow> rows, Func<TRow, string> id, Func<List<TRow>, Task<List<T>>> show, CancellationToken cancel)
     {
         var size = Limit ?? Default;
         var input = new Input()
@@ -23,6 +27,6 @@ public sealed record PageRequest(int? Limit, string? Cursor)
         }
         var found = await rows.Take(size + 1).ToListAsync(cancel);
         var page = found.Take(size).ToList();
-        return TypedResults.Ok(new Page<T>(page.ConvertAll(row => show(row)), found.Count > size ? id(page[^1]) : null));
+        return TypedResults.Ok(new Page<T>(await show(page), found.Count > size ? id(page[^1]) : null));
     }
 }

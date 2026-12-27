@@ -21,7 +21,7 @@ public static class PublishedContract
                     Type = SecuritySchemeType.Http,
                     Scheme = "bearer",
                     BearerFormat = "JWT",
-                    Description = "An access token of the configured OIDC issuer.",
+                    Description = "An access token of the configured OIDC issuer. The console uses the cookie of its session instead, together with the header X-Tollgate-Console.",
                 },
             };
             return Task.CompletedTask;

@@ -11,15 +11,13 @@ erDiagram
     PROJECTS ||--o{ API_KEYS : owns
     TENANTS ||--o{ MEMBERSHIPS : has
     TENANTS ||--o{ LIMITS : "limited by"
-    PROVIDERS ||--o{ DEPLOYMENTS : hosts
-    DEPLOYMENTS ||--o{ PRICE_VERSIONS : "priced by"
-    MODEL_ALIASES ||--o{ ALIAS_TARGETS : "routes to"
-    DEPLOYMENTS ||--o{ ALIAS_TARGETS : "used by"
-    PROJECTS ||--o{ RESERVATIONS : holds
-    RESERVATIONS ||--o{ USAGE_ENTRIES : "accounted by"
-    PRICE_VERSIONS ||--o{ USAGE_ENTRIES : prices
-    TENANTS ||--o{ AUDIT_EVENTS : records
+    ROUTING_DRAFT ||--o{ POLICY_VERSIONS : "published as"
+    POLICY_VERSIONS ||..o{ USAGE_ENTRIES : "named in"
+    API_KEYS ||..o{ USAGE_ENTRIES : "named in"
+    TENANTS ||..o{ AUDIT_EVENTS : "named in"
 ```
+
+A dotted line is an ID without a foreign key.
 
 ## Tables
 
@@ -75,7 +73,7 @@ Open reservations exist only in Redis.
 - **Transactions.** A configuration change and its audit event commit together. From Phase 5, a revocation, its audit event, and its outbox row commit together. A usage event is deleted from Redis only after its ledger entry is committed.
 - **Duplicates** from the usage stream hit the unique constraint and change nothing.
 - **Migrations** are backward-compatible for one release (expand, then contract) and run as a separate job, never at application startup.
-- **Retention defaults:** ledger 13 months, audit 12 months, operational rows 30 days. Prompts and responses are not stored.
+- **Retention:** sent rows of the `outbox` are deleted after 30 days. The plan for the ledger is 13 months, and for the audit log 12 months, but **nothing deletes them yet**. Prompts and responses are not stored.
 - **Partitioning** `usage_entries` by month is deferred until measured volume needs it. Partitioning would force the partition column into the unique constraint that prevents double charging, so it is not a free change.
 
 ## Why there is no `organizations` table

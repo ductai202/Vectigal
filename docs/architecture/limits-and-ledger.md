@@ -154,7 +154,7 @@ Between 5b and 5c, replace the control plane first too. A 5c gateway admits nobo
 
 ## Known limits
 
-- The comparison reads all entries of the month, every minute. A million took 0.5 to 0.7 seconds. While it runs, new events wait in Redis. After 5 minutes it gives up, and if Redis was emptied, admission then stays closed. No index or partition helps it yet. Phase 7 measures how large the ledger may become.
+- The comparison reads all entries of the month, every minute. A million took 0.5 to 0.7 seconds. While it runs, new events wait in Redis. After 5 minutes it gives up, and if Redis was emptied, admission then stays closed. No index or partition helps it yet. How large the ledger may become was not measured.
 - Redis answers nobody else while the script of the comparison runs. With 10,000 counters that was about 50 ms, once a minute. More tenants and keys take longer.
 - The comparison repairs only counters that have an entry in the ledger this month, or a waiting event. If the only event of a new key was refused, its counter stays too high until the month ends.
 - After a correction by hand, the log also says that counters did not match. So look for a correction first.
@@ -171,4 +171,5 @@ Between 5b and 5c, replace the control plane first too. A 5c gateway admits nobo
 - `GET /v1/models` checks the key against the snapshot only. So a revoked key can still read the names of its models for some seconds, but it cannot call one.
 - In an outage of Redis, each gateway keeps at most 1,000 finished requests that wait to be closed. The rest are swept like those of a crashed gateway, so they are charged at their full estimate.
 - Estimates can be too low for some text. The bucket then goes below zero, and a budget can be passed by that error. ADR-0012 has the measurement.
+- Cached input tokens are charged at the price of new input, because a price has only two numbers. The entry still says `provider_reported`, since the token counts are real. [Phase 10](../plans/phase-10.md) proposes a correction.
 - Redis must be one primary. The scripts use keys that Redis Cluster would spread over several servers.

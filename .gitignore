@@ -42,3 +42,6 @@ Thumbs.db
 # Private project brief
 /docs/MASTER_INSTRUCTION.md
 deploy/kind/.kubeconfig
+
+# Written by deploy/compose/up.py
+deploy/compose/.admin-token

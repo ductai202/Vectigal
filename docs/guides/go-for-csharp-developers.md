@@ -183,7 +183,7 @@ func For(name string) Adapter {
 
 ### Generics
 
-They work as in C#, with square brackets. `index` builds a dictionary for four different types and rejects empty or duplicate names:
+They work as in C#, with square brackets. `index` builds a dictionary for five different types and rejects empty or duplicate names:
 
 ```go
 func index[T any](kind string, items []T, name func(*T) string) (map[string]*T, error) {
@@ -218,7 +218,7 @@ func run(ctx context.Context, getenv func(string) string, output io.Writer) erro
 
 `main` only calls `run` with the real environment. Tests call `run` with a fake `getenv` and an in-memory output. **Passing a function is the simplest form of dependency injection**: in C# you might define `IEnvironment`, while here a `Func<string, string>` is enough.
 
-There is no DI container. `server.New(config, store, credentials, gate, logger, tracers)` is an ordinary call, so a missing dependency is a compile error and not a runtime one.
+There is no DI container. `server.New(config, store, credentials, gate, logger, tracers, meters)` is an ordinary call, so a missing dependency is a compile error and not a runtime one.
 
 ### Middleware
 
@@ -246,7 +246,7 @@ It also remembers whether the headers were sent, in `committed`. After that poin
 
 `policy.Parse` either returns a snapshot that is fully valid, or an error. After that nothing changes it, so all requests read it without locks. The C# equivalent is a singleton built from `ImmutableDictionary`, validated in its factory.
 
-`Parse` also **fails fast**: if the policy contains something this version cannot enforce, such as limits, the gateway refuses the whole snapshot. Ignoring it would let an administrator believe that a limit is active.
+`Parse` also **fails fast**: if the policy contains something this version cannot enforce, such as limits without a Redis, the gateway refuses the whole snapshot. Ignoring it would let an administrator believe that a limit is active.
 
 New policy does not change the snapshot. It replaces it:
 
@@ -609,7 +609,7 @@ When a provider answers 429, `refusal` reads the body to learn whether the accou
 
 ```go
 impatience := time.AfterFunc(patient, func() { _ = resp.Body.Close() })
-body, _ = io.ReadAll(io.LimitReader(resp.Body, enough)) // the status alone still gives a safe answer
+body, err = io.ReadAll(io.LimitReader(resp.Body, enough))
 impatience.Stop()
 ```
 

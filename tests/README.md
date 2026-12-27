@@ -8,6 +8,8 @@ Unit and integration tests live next to the code they cover, as is usual in Go a
 | Unit and integration, control plane | `control-plane/tests/ControlPlane.Tests` | C# (xUnit) | `dotnet test` in `control-plane/` |
 | Contract between both services | The tests above, which read the same files in `contracts/` | Go, C# | As above |
 | Whole system (end to end) | `tests/e2e` | Python, shell | `python tests/e2e/policy.py`, `python tests/e2e/telemetry.py`, `sh tests/e2e/smoke.sh` |
+| Faults while requests run | `tests/e2e/faults.py` | Python | `python tests/e2e/faults.py` |
+| Recorded incidents, 12 to 30 minutes each | `tests/e2e/incidents.py` | Python | `python tests/e2e/incidents.py provider`, `redis`, or `control-plane` |
 | Helm chart, without a cluster | `tests/helm` | Python | `python tests/helm/chart.py` |
 | Whole system in Kubernetes | `tests/e2e/cluster.py` | Python | See [`deploy/README.md`](../deploy/README.md#kubernetes-on-your-machine) |
 | Updates, scaling, and a killed gateway in Kubernetes | `tests/e2e/updates.py` | Python | As above, after `cluster.py` |
@@ -19,4 +21,4 @@ Unit and integration tests live next to the code they cover, as is usual in Go a
 
 - Integration tests use a real PostgreSQL and a real Redis. The gateway tests also use a real HTTP server that plays the provider.
 - Tests of the tests break the Go code on purpose, one change at a time, and check that a Go test fails. They are Python because they only start `go test` again and again.
-- All of them run in CI for each pull request, except the load tests.
+- All of them run in CI for each pull request, except the load tests and the recorded incidents.

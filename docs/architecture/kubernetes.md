@@ -132,4 +132,4 @@ The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts 
 - One laptop has one real machine. The loss of a machine is only simulated.
 - Network policies depend on the network of the cluster. They are tested with the one of kind.
 - A new certificate is only used after a restart of the control plane.
-- The autoscaler itself was not seen working. Only what the chart produces is tested, because the metrics server is not part of the local cluster.
+- The autoscaler was not seen reacting to load, because the metrics server is not part of the local cluster. Its lowest number, and an update while it is on, are tested.

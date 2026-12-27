@@ -1,16 +1,37 @@
 # Failure Tests
 
-Which automated test covers each [failure scenario](invariants-and-failures.md#failure-scenarios). The links were made by reading the test code. The [evidence of Phase 7b](../evidence/phase-7b.md) says which of them were run.
+Which automated test covers each [invariant](#invariants) and each [failure scenario](invariants-and-failures.md#failure-scenarios). The links were made by reading the test code. The evidence of [Phase 7b](../evidence/phase-7b.md), and of [Phase 9b](../evidence/phase-9b.md) for Kubernetes, says which of them were run.
 
 **Full** means the tests check the expected behavior. **Partial** means a part of it is not checked.
 
 Where the tests are:
 
-- Go tests: under `gateway/`, named here as `package.Test`. `server`, `sse`, `admission`, and `distribution` are in `gateway/internal/`.
+- Go tests: under `gateway/`, named here as `package.Test`. `server`, `sse`, `admission`, `api`, `policy`, `provider`, and `distribution` are in `gateway/internal/`.
 - .NET tests: [`control-plane/tests/ControlPlane.Tests`](../../control-plane/tests/ControlPlane.Tests), named as `Class.Method`.
-- End to end: [`tests/e2e/policy.py`](../../tests/e2e/policy.py) and [`tests/e2e/faults.py`](../../tests/e2e/faults.py).
+- End to end: [`policy.py`](../../tests/e2e/policy.py), [`telemetry.py`](../../tests/e2e/telemetry.py), [`faults.py`](../../tests/e2e/faults.py), and, in Kubernetes, [`updates.py`](../../tests/e2e/updates.py).
 - Recorded by hand: the [incidents](../incidents/README.md).
 - Alert rules: [`alerts_test.yml`](../../deploy/observability/alerts_test.yml), named by the case.
+
+## Invariants
+
+The main tests for each [invariant](invariants-and-failures.md#invariants), not all of them.
+
+| ID | Tests |
+| --- | --- |
+| INV-01 | `AccessTests.Another_tenant_looks_like_nothing`, `DatabaseTests.A_query_without_a_filter_sees_only_its_tenant`, `DatabaseTests.A_row_cannot_be_written_into_another_tenant` |
+| INV-02 | `policy.TestNoDecisionBreaksAHardRule` |
+| INV-03 | `policy.TestAuthenticate`, `server.TestAcceptance06InvalidKeysLookTheSame`, `admission.TestAMarkerRevokesAtEveryScope`. The time is in the [benchmarks](../benchmarks/README.md) |
+| INV-04 | `admission.TestGatewaysTogetherNeverPassALimit`, `server.TestGatewaysShareOneConcurrencyLimit`, `updates.py` (`one_limit`) |
+| INV-05 | `admission.TestClosingChargesOnceAndWritesOneEvent`, `UsageTests.Every_attempt_is_charged_once_however_often_and_in_whatever_order_events_arrive` |
+| INV-06 | `server.TestAcceptance03InterruptedStreamIsNeverComplete`, `server.TestConformanceCutAtEveryEventBoundary` |
+| INV-07 | `server.TestOutputOfTwoAttemptsNeverMixes` |
+| INV-08 | `server.TestChargesWhatWasReallyUsed`, `admission.TestSweepChargesWhatNobodyClosed`, `updates.py` (`killed`) |
+| INV-09 | `distribution.TestFreshnessDuringAnOutage`, `distribution.TestTheExactLimits` |
+| INV-10 | `server.TestAcceptance09TelemetryHoldsNoSecretsOrContent`, `AuditTests.Secrets_and_tokens_never_reach_logs_or_audit`, `telemetry.py` |
+| INV-11 | `api.TestEveryOpenAIFieldIsHonoredOrRejected`, `provider.TestAnthropicHonorsOrRefusesEveryField` |
+| INV-12 | `server.TestEveryAttemptHasItsOwnReservation`, `policy.py` |
+| INV-13 | `server.TestEveryRequestRecordsPolicyVersion`, `server.TestOneRequestUsesOneSnapshot` |
+| INV-14 | `server.TestOutputOfTwoAttemptsNeverMixes`, which includes tool calls. The gateway has no code that runs a tool |
 
 ## Provider and stream
 
@@ -38,7 +59,7 @@ Where the tests are:
 
 | ID | Tests | Coverage | Remark |
 | --- | --- | --- | --- |
-| FS-13 | `admission.TestSweepChargesWhatNobodyClosed`, `tests/e2e/policy.py` (`failures`: kills the gateway) | Full | |
+| FS-13 | `admission.TestSweepChargesWhatNobodyClosed`, `tests/e2e/policy.py` (`failures`: kills the gateway), and in Kubernetes `tests/e2e/updates.py` (`killed`) | Full | |
 | FS-14 | `server.TestARefusedAdmissionNeverReachesTheProvider`, `admission.TestWithoutRedis`, `server.TestSettlementIsTriedAgain`, `server.TestShutdownMakesOneLastAttemptAndSaysWhatIsLeft`, `tests/e2e/policy.py` (`failures`: stops Redis), `tests/e2e/faults.py` (`slow`: a stream ends while Redis is silent, and is charged later) | Full | |
 | FS-15 | `admission.TestNobodyIsAdmittedUntilCountersAreRebuilt`, `BudgetCounterTests.After_a_loss_the_counters_are_rebuilt_at_every_scope_and_then_marked`, `BudgetCounterTests.When_redis_is_emptied_under_traffic_the_counters_are_right_again`, `BudgetCounterTests.After_a_loss_nobody_is_admitted_before_the_markers_of_the_last_day_are_back`, `tests/e2e/policy.py` (`failures`) | Full | |
 | FS-16 | `tests/e2e/faults.py` (`failover`: a copy that is behind takes over during traffic), `BudgetCounterTests.A_wrong_counter_is_repaired_and_reported_without_its_name`, [incident](../incidents/2026-12-26-redis-failover.md) | Full | Only charges that were not yet in the ledger are lost, so those of about the last second |
@@ -46,7 +67,7 @@ Where the tests are:
 | FS-18 | `distribution.TestKeepsThePolicyInForceWhenAnUpdateIsRefused`, `distribution.TestRefusedUpdatesLetThePolicyExpire`, alert case "one of two gateways has an old policy: fires" | Full | The alert comes when the policy is 5 minutes old, not at once. The log has an error at once |
 | FS-19 | `admission.TestTooManyWaitingEventsStopAdmission`, `BudgetCounterTests.Too_many_waiting_events_are_reported_also_without_postgresql`, `TelemetryTests.Waiting_events_and_their_age_are_known_while_the_ledger_is_away`, alert cases "more than 10,000 events: fires" and "oldest event more than 5 minutes: fires" | Full | The cap is tested with a small value, not 100,000 |
 | FS-20 | `admission.TestALateCloseCorrectsTheSweep`, `BudgetCounterTests.Events_that_wait_count_once` | Full | |
-| FS-21 | `server.TestAcceptance08ShutdownDrainsActiveStreams`, `server.TestAcceptance08ShutdownEndsLongStreamsExplicitly`, `tests/e2e/faults.py` (`rolling`: two gateways are replaced under streaming load) | Full | Kubernetes follows in Phase 9 |
+| FS-21 | `server.TestAcceptance08ShutdownDrainsActiveStreams`, `server.TestAcceptance08ShutdownEndsLongStreamsExplicitly`, `tests/e2e/faults.py` (`rolling`: two gateways are replaced under streaming load), and in Kubernetes `tests/e2e/updates.py` (`rolling`) | Full | |
 | FS-22 | `UsageTests.While_postgresql_is_away_events_wait_and_none_is_lost`, `StartupTests.Without_a_database_the_api_answers_503`, `tests/e2e/policy.py` (`failures`: pauses PostgreSQL, and tries a change) | Full | A change can wait 60 seconds for its 503 |
 
 ## Slow Redis

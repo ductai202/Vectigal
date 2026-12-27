@@ -51,7 +51,7 @@ Built in Phase 4a:
 - The [first migration](../../control-plane/src/ControlPlane/Data/Migrations) creates the policies and grants.
 - [10-roles.sh](../../deploy/postgres/10-roles.sh) creates one role that owns the tables and one that serves requests. `/readyz` reports not ready if the application runs as a role that bypasses the policies.
 
-Designed, not built: a read-only role for the snapshot compiler, which must read all tenants (Phase 4b).
+The snapshot compiler must read all tenants. It has no role of its own: it sets a value in its transaction, and a policy of the database then lets it read, but not write (Phase 4b).
 
 ## Consequences
 

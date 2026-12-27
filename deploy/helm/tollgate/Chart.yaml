@@ -1,8 +1,12 @@
 apiVersion: v2
 name: tollgate
-description: Gateway for language models, with tenants, limits, budgets, and failover
+description: Tollgate, a gateway between applications and LLM providers. Installs the gateways and the control plane, with tenants, limits, budgets, fallback, and a usage ledger. Needs PostgreSQL, Redis, and an OpenID Connect provider
 type: application
 version: 0.1.0
 appVersion: 0.1.0
 kubeVersion: ">=1.34.0-0"
 home: https://github.com/ductai202/tollgate-ai
+sources: [https://github.com/ductai202/tollgate-ai]
+keywords: [llm, ai-gateway, openai, anthropic, rate-limiting, budget]
+annotations:
+  org.opencontainers.image.licenses: Apache-2.0

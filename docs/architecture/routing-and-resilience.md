@@ -144,4 +144,4 @@ The order is the opposite of Phase 5: **replace all gateways first.** An old gat
 
 ## Not in this phase
 
-Hedged requests, weighted traffic, shared health, routing by a model, and quality scores. Metrics, dashboards, and alerts come in Phase 7.
+Hedged requests, weighted traffic, shared health, routing by a model, and quality scores. Metrics, dashboards, and alerts came later, in [Phase 7](observability-and-load.md).

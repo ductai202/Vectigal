@@ -1,9 +1,9 @@
 # Admin Console Design
 
-- Status: Draft
+- Status: Draft. The screens are drawn, and nothing is built
 - Date: 2026-12-24
 
-**These are design mockups, not screenshots of running software.** The console is planned for [Phase 8](../../ROADMAP.md). All names and numbers are sample data.
+**These are design mockups, not screenshots of running software.** The console is part of [Phase 8](../../plans/phase-8.md), which has not started. Its first part turns these mockups into design tokens and components in this repository. All names and numbers are sample data.
 
 The visual idea is a toll road. A budget is a gate at the end of a lane, and each provider deployment is a lane with its own sign. Tenant administrators see green signs and platform administrators see blue ones, so the current level of access is always visible.
 
@@ -101,16 +101,14 @@ Every administrative change.
 
 ![Audit log mockup](screens/AuditLog.png)
 
-## Open questions
+## Questions that the screens raised
 
-Drawing the screens raised four points that the [approved architecture](../../architecture/README.md) does not settle. They need a decision before Phase 4.
-
-1. **Rollback and revoked keys.** A snapshot contains the key list, so republishing an old one could restore a revoked key after its Redis marker expires. The mockup assumes that rollback never changes keys.
-2. **Key names.** `api_keys` has no name column, but administrators need one to know what a key is for.
-3. **Source of routing decisions.** Request lookup needs the reasons for each routing decision. Today they exist only in traces.
-4. **When policy is published.** The mockups assume that every saved change creates a new version.
-
-All four are decided except the third. Rollback copies routing only, and keys have names. Routing changes go into a draft and are published on request ([ADR-0010](../../adr/0010-policy-versions.md)), so the screens for routing need a draft and a publish step before Phase 8.
+| Question | Answer |
+| --- | --- |
+| Can a rollback restore a revoked key? | No. It copies routing only |
+| Do keys have names? | Yes, since Phase 4 |
+| When is a change in force? | Routing changes go into a draft and are published on request ([ADR-0010](../../adr/0010-policy-versions.md)). **The mockups do not show this yet.** The draft and publish steps are drawn in Phase 8 |
+| Where does the request lookup get the reasons for a routing decision? | The log and the trace have them, the API does not. The [plan of Phase 8](../../plans/phase-8.md#gaps-between-the-mockups-and-the-api) is to show attempts and cost, and the ID of the trace |
 
 ## Files
 

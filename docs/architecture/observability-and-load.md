@@ -99,7 +99,7 @@ First, a table links each of the 22 failure scenarios to its test. Most have one
 | --- | --- | --- |
 | FS-16: Redis fails over and loses recent writes | The repair of wrong counters is tested, a real failover is not | A primary with a replica. The replica stops copying, the primary dies, the replica takes over |
 | FS-17: control plane away for 20 minutes | Tested with a fake clock | One recorded run in real time |
-| FS-21: a gateway stops under streaming load | Tested in one process | Two gateways, one is replaced under load. Kubernetes follows in Phase 9 |
+| FS-21: a gateway stops under streaming load | Tested in one process | Two gateways, one is replaced under load. [Phase 9b](kubernetes.md#9b-behavior-under-change) does the same in Kubernetes |
 | Slow Redis | Only a stopped Redis | Redis stands still for short moments, during traffic |
 
 Faults use the scripts of the fake provider, and Docker and Redis commands. No new tool is needed.
@@ -153,7 +153,7 @@ Everything runs on the developer's laptop **(developer)**: 8 CPUs and 7.6 GB for
 
 | Failure | Defence | Test |
 | --- | --- | --- |
-| Too many label values fill Prometheus | Labels only from fixed lists and from the snapshot | A client sends 1,000 unknown models, and the number of series does not grow |
+| Too many label values fill Prometheus | Labels only from fixed lists and from the snapshot | A client sends 100 unknown models, and the number of series does not grow |
 | A prompt or key reaches telemetry | Fixed fields | Search all metrics, traces, and logs for canary strings |
 | Prometheus or Jaeger is away | Sending happens in the background, with a full queue dropping data | Stop both during traffic |
 | Telemetry makes requests slow | Measured | Overhead with telemetry on and off |
@@ -168,7 +168,7 @@ Everything runs on the developer's laptop **(developer)**: 8 CPUs and 7.6 GB for
 
 - Everything shares one laptop. The results show the order of magnitude, and are no promise for a server.
 - A stop of Redis is not the same as a slow network.
-- Prometheus does not collect the CPU use of containers. The load tests record it with Docker. In a cluster, Phase 9 adds it.
+- Prometheus does not collect the CPU use of containers. The load tests record it with Docker. The Helm chart brings no monitoring of its own, so a cluster needs one.
 - Metrics do not say which tenant is affected. The logs and the ledger do.
 - Alerts are shown in Prometheus and Grafana. Nobody is called, because no on-call service is connected.
 

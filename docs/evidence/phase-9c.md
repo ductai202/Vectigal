@@ -13,7 +13,7 @@
 | An image made for this check, with a hidden shell, a private key, a Docker login, settings for Staging, and the Development mode | `python tests/helm/images.py tollgate-bad-image` | Refused, and all five are named. The first version of the check let all of them pass |
 | Whole system, now without that file in the image | `python tests/e2e/policy.py` | Pass |
 | The chart gets a version and two digests | `python deploy/helm/release.py 0.2.0 <digest> <digest>`, then `helm template` | The packaged chart names both images by these digests. A wrong digest is refused |
-| Demo, twice in a row | `python deploy/kind/demo.py --fast` | 71 and 75 seconds, without the time to explain. Three to five minutes with it is an estimate |
+| Demo | `python deploy/kind/demo.py --fast` | 71, 75, and, after the last change, 73 seconds, without the time to explain. Three to five minutes with it is an estimate |
 
 In the demo, an update cut none of 24 streams. A killed gateway cut 4, and refused 8 until it was back, while 20 went on.
 

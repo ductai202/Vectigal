@@ -47,9 +47,9 @@ helm install tollgate oci://ghcr.io/ductai202/charts/tollgate --version 0.1.0 --
 - **Release name:** at most 45 characters and no dot. The certificate of the control plane needs the name `<release>-control-plane`.
 - **If the installation waits for minutes,** a Secret is probably missing or has another name. `kubectl --namespace tollgate get events` tells which one.
 - **Network policies** are always created. Check that the network of your cluster enforces them, because Kubernetes gives no warning if it does not. If PostgreSQL, Redis, or the identity provider use other ports than 5432, 6379, and 443, set `controlPlane.egressPorts`. The gateway opens the ports in its addresses, and those in `gateway.egressPorts`. For a service inside the cluster, the port of its pods counts.
-- **More gateways under load:** set `gateway.autoscaling.maxReplicas`. The cluster needs the metrics server. To switch it off again, add `--force-conflicts` to that one `helm upgrade`, because the number of gateways belongs to the autoscaler until then.
+- **More gateways under load:** set `gateway.autoscaling.maxReplicas`. The cluster needs the metrics server. To switch it off again, add `--force-conflicts` to that one `helm upgrade`, because the number of gateways belongs to the autoscaler until then. A rollback needs it too, and starts with the number of gateways of that revision, until the autoscaler corrects it. If an update stops with a conflict over `replicas`, the autoscaler was at work at that moment: run it again.
 
-An update is `helm upgrade` with the same values. To go back, use `helm rollback tollgate`. It leaves the database as it is, and the old version can work with that. [How this works](../docs/architecture/kubernetes.md#9b-behavior-under-change).
+An update is `helm upgrade` with the same values. To go back, find the number of the good revision with `helm history tollgate`, and use `helm rollback tollgate <revision>`. Always name the revision: after a rollback that failed, the default is the version that you wanted to leave. The database stays as it is, and the old version can work with that. [How this works](../docs/architecture/kubernetes.md#9b-behavior-under-change).
 
 After a change of a Secret, restart both services: `kubectl --namespace tollgate rollout restart deployment/tollgate-gateway deployment/tollgate-control-plane`.
 

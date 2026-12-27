@@ -25,7 +25,9 @@ The roadmap had four optional features for this phase. A review of the whole pro
 
 ## 10a: Correct costs (M)
 
-1. **Price of cached input.** A price gets a third number. Without it, cached input costs as much as new input, as today. The reservation still uses the full price, because nobody knows in advance what is cached.
+The [design](../architecture/correct-costs.md) has the details. It corrects point 1, and proposes another answer for point 4.
+
+1. **Price of cached input.** A price gets two more numbers, for reading from a cache and for writing to it. Writing can cost more than new input, so the reservation uses the highest of the three prices.
 2. **Running totals.** A table holds the sum for each month and each tenant, project, and key. It changes in the same transaction as the ledger entry. The full sum runs rarely, as a check. Measure both ways with 1 and 10 million entries.
 3. **Silent provider without streaming.** Today a call waits up to 10 minutes. Each model gets its own time limit, because a long answer without streaming is silent too.
 4. **Errors 500, 502, and 504, and cancelled streams.** Decide again what they cost, see below.
@@ -86,5 +88,5 @@ Before any code: requirements, a full threat review, and a new look at the curre
 
 1. **Order.** *Recommended:* 10a, 10b, Phase 8, 10c. 10d only for a job in AI platforms.
 2. **Size of Phase 8.** *Recommended:* first login, keys, limits, usage, and the evaluation tool. The prompt registry later. This changes the decision of 2026-12-27 to build all four parts.
-3. **What a 500, 502, or 504 costs.** *Recommended:* keep the full estimate for safety, but repeat such a call only if the model allows it with `retry_uncertain`. Today it is always repeated, so one request can hold up to three estimates. This changes the decision of 2026-12-26.
+3. **What a 500, 502, or 504 costs.** *Recommended:* nothing, if the provider says so, as Anthropic does. Otherwise keep the full estimate, and repeat only if the model allows it with `retry_uncertain`. Today it is always repeated, so one request can hold up to three estimates. This changes the decision of 2026-12-26.
 4. **Accounts for 10b.** Up to 1 USD at each provider.

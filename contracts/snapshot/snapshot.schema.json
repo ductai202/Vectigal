@@ -14,11 +14,69 @@
     "limits": { "type": "array", "items": { "$ref": "#/$defs/limit" } },
     "tenants": { "type": "array", "items": { "$ref": "#/$defs/tenant" } },
     "aliases": { "type": "array", "items": { "$ref": "#/$defs/alias" } },
-    "deployments": { "type": "array", "items": { "$ref": "#/$defs/deployment" } }
+    "deployments": { "type": "array", "items": { "$ref": "#/$defs/deployment" } },
+    "prompts": { "type": "array", "items": { "$ref": "#/$defs/prompt" }, "description": "Only prompts that are in use. Absent if there are none, because a gateway of v0.1.0 refuses this field. A gateway that cannot read one prompt switches off only that one." }
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" },
     "retention": { "enum": ["zero", "30d"] },
+    "version": { "type": "integer", "minimum": 1 },
+    "prompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tenant_id", "project_id", "name", "environments", "versions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "tenant_id": { "$ref": "#/$defs/id" },
+        "project_id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$", "description": "What a request sends as `prompt.id`. Unique in its project." },
+        "environments": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "description": "Only environments that are in use, each at most once.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "stable_version"],
+            "properties": {
+              "name": { "enum": ["development", "staging", "production"] },
+              "stable_version": { "$ref": "#/$defs/version" },
+              "new_version": { "$ref": "#/$defs/version", "description": "Present during a rollout. It is not the stable one." },
+              "percent": { "type": "integer", "minimum": 0, "maximum": 99, "description": "The share of the new version. Present together with `new_version`." }
+            },
+            "dependentRequired": { "new_version": ["percent"], "percent": ["new_version"] }
+          }
+        },
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Exactly the versions that the environments name, each once.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "messages"],
+            "properties": {
+              "version": { "$ref": "#/$defs/version" },
+              "messages": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["role", "content"],
+                  "properties": {
+                    "role": { "enum": ["system", "developer", "user", "assistant"] },
+                    "content": { "type": "string", "minLength": 1, "description": "A template. contracts/prompts/templates.json shows how it is read." }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "key": {
       "type": "object",
       "additionalProperties": false,

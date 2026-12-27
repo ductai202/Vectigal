@@ -82,4 +82,13 @@ describe('ProjectsPage', () => {
     expect(screen.text).toContain('A project with this name exists already');
     expect(screen.field('Name').value).toBe('Search');
   });
+
+  it('cannot be cancelled while a project is being created', async () => {
+    const screen = await open([], 1);
+    await screen.press('Create project');
+    await screen.type('Name', 'Search');
+    document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!.click();
+    await screen.settle();
+    expect(screen.button('Cancel')!.disabled).toBe(true);
+  });
 });

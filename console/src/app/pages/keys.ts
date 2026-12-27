@@ -3,6 +3,7 @@ import { Api, ApiError, Schema } from '../api/api';
 import { Language } from '../core/language';
 import { CopyButton } from '../ui/copy-button';
 import { Dialog } from '../ui/dialog';
+import { Problem } from '../ui/problem';
 
 const DAY = 24 * 60 * 60 * 1000;
 const day = (fromNow: number) => new Date(Date.now() + fromNow * DAY).toISOString().slice(0, 10);
@@ -51,9 +52,9 @@ export class KeyReady {
 
 @Component({
   selector: 'app-issue-key',
-  imports: [Dialog],
+  imports: [Dialog, Problem],
   template: `
-    <app-dialog [title]="t().keys.issueTitle(projectName())" (closed)="closed.emit()">
+    <app-dialog [title]="t().keys.issueTitle(projectName())" [locked]="working()" (closed)="closed.emit()">
       <form class="stack" (submit)="issue($event, name.value, date.value)">
         <label>
           {{ t().common.name }}
@@ -70,11 +71,19 @@ export class KeyReady {
 
         <fieldset>
           <legend>{{ t().keys.modelsLegend }}</legend>
+          @if (failed(); as error) {
+            <app-problem [error]="error" (again)="again.emit()" />
+          } @else if (aliases() === null) {
+            <p role="status">{{ t().common.loading }}</p>
+          }
           @for (alias of aliases(); track alias) {
             <label class="check"
-              ><input type="checkbox" (change)="toggle(alias)" /><span class="mono">{{ alias }}</span></label
+              ><input type="checkbox" [checked]="chosen.has(alias)" (change)="toggle(alias)" /><span class="mono">{{
+                alias
+              }}</span></label
             >
-          } @empty {
+          }
+          @if (aliases()?.length === 0) {
             <p class="quiet">{{ t().keys.noAliases }}</p>
           }
         </fieldset>
@@ -96,8 +105,10 @@ export class KeyReady {
 
         <p class="err" role="alert">{{ problem() }}</p>
         <div class="actions">
-          <button type="button" class="btn" (click)="closed.emit()">{{ t().common.cancel }}</button>
-          <button type="submit" class="btn main" [disabled]="working()">
+          <button type="button" class="btn" [disabled]="working()" (click)="closed.emit()">
+            {{ t().common.cancel }}
+          </button>
+          <button type="submit" class="btn main" [disabled]="working() || aliases() === null">
             {{ working() ? t().common.working : t().keys.issue }}
           </button>
         </div>
@@ -109,7 +120,10 @@ export class IssueKey {
   readonly tenant = input.required<string>();
   readonly project = input.required<string>();
   readonly projectName = input.required<string>();
-  readonly aliases = input.required<readonly string[]>();
+  /** Null as long as nobody knows them. */
+  readonly aliases = input.required<readonly string[] | null>();
+  readonly failed = input<unknown>();
+  readonly again = output<void>();
   readonly issued = output<Schema['IssuedKey']>();
   readonly closed = output<void>();
 
@@ -119,11 +133,11 @@ export class IssueKey {
   protected readonly first = day(1);
   protected readonly usual = day(90);
   protected readonly last = day(365);
-  protected readonly working = signal(false);
+  readonly working = signal(false);
   protected readonly nameProblem = signal('');
   protected readonly dateProblem = signal('');
   protected readonly problem = signal('');
-  private readonly chosen = new Set<string>();
+  protected readonly chosen = new Set<string>();
 
   protected toggle(alias: string) {
     if (!this.chosen.delete(alias)) {
@@ -142,7 +156,11 @@ export class IssueKey {
     }
     this.working.set(true);
     try {
-      const body = { name, aliases: [...this.chosen], expires_at: `${date}T00:00:00Z` };
+      const body = {
+        name,
+        aliases: this.aliases()!.filter((a) => this.chosen.has(a)),
+        expires_at: `${date}T00:00:00Z`,
+      };
       this.issued.emit(
         await this.api.post('/admin/v1/tenants/{tenant}/projects/{project}/keys', body, {
           path: { tenant: this.tenant(), project: this.project() },

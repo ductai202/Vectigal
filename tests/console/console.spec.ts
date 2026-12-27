@@ -66,7 +66,12 @@ test('a key from its creation to its revocation', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Your key is ready' })).toBeVisible();
   const key = (await page.locator('.secret').textContent())!.trim();
   await accessible(page);
-  await page.keyboard.press('Escape'); // too easy to press, so it must not lose the key
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('Escape'); // too easy to press, so it must not lose the key
+  }
+  await expect(page.locator('.secret')).toBeVisible();
+  page.once('dialog', (question) => question.dismiss());
+  await page.goBack(); // asks first
   await expect(page.locator('.secret')).toBeVisible();
   await page.getByRole('button', { name: 'I have saved the key' }).click();
   await expect(page.getByRole('cell', { name: 'Active' })).toBeVisible();

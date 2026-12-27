@@ -54,6 +54,8 @@ export class Language {
         return t.network;
       case 400:
         return t.invalid;
+      case 401:
+        return t.signedOut;
       case 403:
         return t.forbidden;
       case 404:

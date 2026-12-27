@@ -101,7 +101,7 @@ const NEARLY = 80;
     </div>
 
     @if (creating()) {
-      <app-dialog [title]="t().projects.createTitle" (closed)="creating.set(false)">
+      <app-dialog [title]="t().projects.createTitle" [locked]="working()" (closed)="creating.set(false)">
         <form class="stack" (submit)="create($event, name.value)">
           <label>
             {{ t().common.name }}
@@ -116,7 +116,9 @@ const NEARLY = 80;
           <p id="project-hint" class="quiet small">{{ t().projects.nameHint }}</p>
           <p id="project-problem" class="err" role="alert">{{ problem() }}</p>
           <div class="actions">
-            <button type="button" class="btn" (click)="creating.set(false)">{{ t().common.cancel }}</button>
+            <button type="button" class="btn" [disabled]="working()" (click)="creating.set(false)">
+              {{ t().common.cancel }}
+            </button>
             <button type="submit" class="btn main" [disabled]="working()">
               {{ working() ? t().common.working : t().projects.create }}
             </button>
@@ -166,7 +168,7 @@ export class ProjectsPage {
   constructor() {
     effect(() => {
       this.account.tenantId.set(this.tenant());
-      void this.list.reload();
+      void this.list.restart();
     });
   }
 

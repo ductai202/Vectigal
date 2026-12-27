@@ -49,7 +49,15 @@ describe('App', () => {
     expect(screen.text).toContain('Acme Health');
 
     await screen.press('I have signed in again');
+    await screen.answer('/me', null, 503);
+    expect(screen.text).not.toContain('You are not signed in yet');
+    expect(screen.text).toContain('The server is not available for a moment');
+    await screen.press('I have signed in again');
+    await screen.answer('/me', null, 401);
+    expect(screen.text).toContain('You are not signed in yet');
+    await screen.press('I have signed in again');
     await screen.answer('/me', me('tenant_admin'));
+    await screen.answer('/tenants/ten_1', TENANT); // it may have failed because the session was over
     expect(screen.text).not.toContain('Your session has ended');
   });
 

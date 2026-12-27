@@ -41,6 +41,14 @@ async function open(role: 'tenant_viewer' | 'tenant_admin') {
   return screen;
 }
 
+/** The allowed models can have changed since the page was opened, so the form asks again. */
+async function startIssuing(screen: Awaited<ReturnType<typeof open>>, status = 200) {
+  await screen.press('Issue key');
+  await screen.answer('/tenants/ten_1', TENANT, status);
+}
+
+const submit = () => document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!;
+
 describe('ProjectPage', () => {
   it('shows the budget and the keys', async () => {
     const screen = await open('tenant_admin');
@@ -59,7 +67,7 @@ describe('ProjectPage', () => {
 
   it('shows a new key once, and forgets it', async () => {
     const screen = await open('tenant_admin');
-    await screen.press('Issue key');
+    await startIssuing(screen);
     await screen.type('Name', 'Batch jobs');
     screen.field('chat-fast').click();
     await screen.type('Expires on', '2027-03-01');
@@ -78,7 +86,7 @@ describe('ProjectPage', () => {
 
   it('says what to do when the answer with the key is lost', async () => {
     const screen = await open('tenant_admin');
-    await screen.press('Issue key');
+    await startIssuing(screen);
     await screen.type('Name', 'Batch jobs');
     document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!.click();
     await screen.lose(PROJECT + '/keys');
@@ -99,5 +107,73 @@ describe('ProjectPage', () => {
     });
     expect(screen.text).toContain('Revoked');
     expect(screen.button('Revoke')).toBeUndefined();
+  });
+
+  it('cannot be cancelled while a key is on its way', async () => {
+    const screen = await open('tenant_admin');
+    await startIssuing(screen);
+    await screen.type('Name', 'Batch jobs');
+    submit().click();
+    await screen.settle();
+    expect(screen.button('Cancel')!.disabled).toBe(true);
+    document.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await screen.answer(PROJECT + '/keys', ISSUED, 201);
+    expect(screen.text).toContain(TOKEN);
+  });
+
+  it('cannot be cancelled while a key is being revoked', async () => {
+    const screen = await open('tenant_admin');
+    await screen.press('Revoke');
+    await screen.press('Revoke key');
+    expect(screen.button('Cancel')!.disabled).toBe(true);
+  });
+
+  for (const [name, button, address] of [
+    ['Replace', 'Issue the new key', '/keys/key_1/rotate'],
+    ['Revoke', 'Revoke key', '/keys/key_1/revoke'],
+  ]) {
+    it(`shows the list again after a lost answer to "${name}"`, async () => {
+      const screen = await open('tenant_admin');
+      await screen.press(name);
+      await screen.press(button);
+      await screen.lose(PROJECT + address);
+      await screen.press('Cancel');
+      await screen.answer(PROJECT + '/keys', {
+        items: [KEY, { ...KEY, id: 'key_2', name: 'New one' }],
+        next_cursor: null,
+      });
+      expect(screen.text).toContain('New one');
+    });
+  }
+
+  it('does not say that no model is allowed when it does not know', async () => {
+    const screen = await open('tenant_admin');
+    await startIssuing(screen, 503);
+    expect(screen.text).not.toContain('may not use any model');
+    expect(submit().disabled).toBe(true);
+    await screen.press('Try again');
+    await screen.answer('/tenants/ten_1', TENANT);
+    expect(screen.field('chat-fast')).toBeDefined();
+    expect(submit().disabled).toBe(false);
+  });
+
+  it('asks before leaving with a key that nobody has saved', async () => {
+    const screen = await open('tenant_admin');
+    const page = screen.fixture.componentInstance;
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    expect(page.mayLeave()).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
+
+    await startIssuing(screen);
+    await screen.type('Name', 'Batch jobs');
+    submit().click();
+    await screen.settle();
+    expect(page.mayLeave()).toBe(false);
+    await screen.answer(PROJECT + '/keys', ISSUED, 201);
+    expect(page.mayLeave()).toBe(false);
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+    ask.mockRestore();
   });
 });

@@ -26,7 +26,9 @@ export const en = {
     copyFailed: 'Your browser did not allow copying. Select the text and copy it yourself.',
   },
   problem: {
-    network: 'The console could not reach the server. Check your connection.',
+    network:
+      'The server did not answer. Check your connection. A change may or may not have been saved. Look before you repeat it.',
+    signedOut: 'Your session had ended, so nothing was changed. Try it again.',
     unavailable:
       'The server is not available for a moment. A change may or may not have been saved. Look before you repeat it.',
     forbidden: 'Your role does not allow this.',
@@ -84,7 +86,7 @@ export const en = {
     refusing: 'Refusing requests',
     paused: 'Paused',
     keys: (count: number) => (count === 0 ? 'No active key' : count === 1 ? '1 active key' : `${count} active keys`),
-    utc: 'The gate also closes for a request that could cost more than what is left. Budgets follow UTC. Every gate opens again on the first day of the next month at 00:00. The cost appears here a few seconds after a request.',
+    utc: 'The gate also closes for a request that could cost more than what is left. Budgets follow UTC. A gate that closed because the budget is used up opens again on the first day of the next month at 00:00. The cost appears here a few seconds after a request.',
     emptyTitle: 'No projects yet',
     empty: 'A project holds keys and a budget. Create one for your first application.',
   },
@@ -136,6 +138,7 @@ export const en = {
     replaceAbout:
       'You get a new key with the same name, models, and limits. The old one goes on working for 24 hours, so your application has no downtime.',
     replaceButton: 'Issue the new key',
+    leave: 'The secret of the new key is shown only here. If you leave now, it is lost. Leave anyway?',
     replacedAlready: 'The key is revoked, expired, or replaced already.',
   },
 };
@@ -169,7 +172,9 @@ export const vi: Texts = {
     copyFailed: 'Trình duyệt không cho phép sao chép. Bạn hãy bôi đen và tự sao chép.',
   },
   problem: {
-    network: 'Không kết nối được với máy chủ. Bạn hãy kiểm tra mạng.',
+    network:
+      'Máy chủ không trả lời. Bạn hãy kiểm tra mạng. Thay đổi có thể đã được lưu hoặc chưa. Hãy kiểm tra trước khi làm lại.',
+    signedOut: 'Phiên đăng nhập đã hết nên chưa có gì thay đổi. Bạn hãy thử lại.',
     unavailable:
       'Máy chủ tạm thời không sẵn sàng. Thay đổi có thể đã được lưu hoặc chưa. Hãy kiểm tra trước khi làm lại.',
     forbidden: 'Vai trò của bạn không được làm việc này.',
@@ -227,7 +232,7 @@ export const vi: Texts = {
     refusing: 'Đang từ chối yêu cầu',
     paused: 'Tạm dừng',
     keys: (count) => (count === 0 ? 'Không có khóa hoạt động' : `${count} khóa hoạt động`),
-    utc: 'Cổng cũng đóng với yêu cầu có thể tốn hơn phần còn lại. Ngân sách tính theo giờ UTC. Mọi cổng mở lại vào 00:00 ngày đầu tháng sau. Chi phí hiện ở đây sau mỗi yêu cầu vài giây.',
+    utc: 'Cổng cũng đóng với yêu cầu có thể tốn hơn phần còn lại. Ngân sách tính theo giờ UTC. Cổng đóng vì hết ngân sách sẽ mở lại vào 00:00 ngày đầu tháng sau. Chi phí hiện ở đây sau mỗi yêu cầu vài giây.',
     emptyTitle: 'Chưa có dự án',
     empty: 'Mỗi dự án có khóa và ngân sách riêng. Hãy tạo một dự án cho ứng dụng đầu tiên của bạn.',
   },
@@ -279,6 +284,7 @@ export const vi: Texts = {
     replaceAbout:
       'Bạn nhận khóa mới có cùng tên, mô hình và hạn mức. Khóa cũ còn dùng được 24 giờ, nên ứng dụng không bị gián đoạn.',
     replaceButton: 'Cấp khóa mới',
+    leave: 'Mã bí mật của khóa mới chỉ hiện ở đây. Nếu rời đi bây giờ, bạn sẽ mất nó. Vẫn rời đi?',
     replacedAlready: 'Khóa đã bị thu hồi, hết hạn, hoặc đã được thay.',
   },
 };

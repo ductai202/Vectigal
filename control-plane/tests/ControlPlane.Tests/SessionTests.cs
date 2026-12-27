@@ -48,7 +48,7 @@ public sealed class Browser(HttpClient http, IdentityProvider idp)
 {
     public const string Header = "X-Tollgate-Console";
 
-    public async Task<HttpResponseMessage> SendAsync(string method, string path, object? body = null, bool header = true, string? bearer = null, string? cookie = null)
+    public async Task<HttpResponseMessage> SendAsync(string method, string path, object? body = null, bool header = true, string? bearer = null, string? cookie = null, string? origin = null)
     {
         using var request = new HttpRequestMessage(new HttpMethod(method), path);
         if (header)
@@ -62,6 +62,15 @@ public sealed class Browser(HttpClient http, IdentityProvider idp)
         if (cookie is not null)
         {
             request.Headers.Add("Cookie", cookie);
+        }
+        if (origin is not null)
+        {
+            request.Headers.Add("Origin", origin);
+            if (method == "OPTIONS")
+            {
+                request.Headers.Add("Access-Control-Request-Method", "POST");
+                request.Headers.Add("Access-Control-Request-Headers", Header.ToLowerInvariant());
+            }
         }
         if (body is not null)
         {
@@ -267,6 +276,19 @@ public sealed class SessionTests(PostgresServer server)
         var back = await second.Open().SendAsync("GET", idp.Approve(start.Headers.Location!, subject), header: false, cookie: cookies);
         var session = Browser.SessionCookie(back)!.Split(';')[0];
         Assert.Equal(HttpStatusCode.OK, await first.Open().StatusAsync(cookie: session));
+    }
+
+    /// <summary>A browser first asks if a foreign page may send the header. Without a permission in the answer, it does not.</summary>
+    [Theory]
+    [InlineData("OPTIONS")]
+    [InlineData("GET")]
+    public async Task No_other_site_gets_permission_to_call(string method)
+    {
+        await using var api = Console();
+        var browser = api.Open();
+        await browser.SignInAsync(World.Unique("person"));
+        var answer = await browser.SendAsync(method, "/admin/v1/me", origin: "https://evil.example");
+        Assert.DoesNotContain(answer.Headers, h => h.Key.StartsWith("Access-Control-Allow", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

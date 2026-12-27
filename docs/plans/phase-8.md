@@ -1,6 +1,6 @@
 # Phase 8 Plan: Console, Prompts, and Evaluation
 
-- Status: **Direction agreed. The [detailed design](../architecture/console-and-prompts.md) waits for approval.** Where it differs from this plan, the design counts
+- Status: **Direction agreed. The [detailed design](../architecture/console-and-prompts.md) was approved on 2026-12-27.** Where it differs from this plan, the design counts
 - Date: 2026-12-27
 - Order: after Phase 9. The project is presentable without this phase
 

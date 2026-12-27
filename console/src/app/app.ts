@@ -2,7 +2,7 @@ import { Component, computed, effect, ElementRef, inject, signal, viewChild } fr
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { Api } from './api/api';
+import { Api, ApiError } from './api/api';
 import { Account } from './core/account';
 import { Language } from './core/language';
 import { NoAccess, SignIn } from './pages/entry';
@@ -77,7 +77,7 @@ import { Problem } from './ui/problem';
         @if (api.signedOut()) {
           <app-dialog [title]="t().sessionOver.title" [locked]="true">
             <p>{{ t().sessionOver.about }}</p>
-            <p class="err" role="alert">{{ notYet() ? t().sessionOver.notYet : '' }}</p>
+            <p class="err" role="alert">{{ notYet() }}</p>
             <div class="actions">
               <a class="btn" href="/signin" target="_blank" rel="noopener">{{ t().sessionOver.open }}</a>
               <button type="button" class="btn main" (click)="resume()">{{ t().sessionOver.done }}</button>
@@ -96,11 +96,12 @@ import { Problem } from './ui/problem';
 export class App {
   protected readonly api = inject(Api);
   protected readonly account = inject(Account);
-  protected readonly t = inject(Language).texts;
+  private readonly language = inject(Language);
+  protected readonly t = this.language.texts;
   private readonly router = inject(Router);
 
   protected readonly menu = signal(false);
-  protected readonly notYet = signal(false);
+  protected readonly notYet = signal('');
   private readonly content = viewChild<ElementRef<HTMLElement>>('content');
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -151,6 +152,12 @@ export class App {
   }
 
   protected async resume() {
-    this.notYet.set(!(await this.account.resume()));
+    this.notYet.set('');
+    try {
+      await this.account.resume();
+    } catch (error) {
+      const still = error instanceof ApiError && error.status === 401;
+      this.notYet.set(still ? this.t().sessionOver.notYet : this.language.problem(error));
+    }
   }
 }

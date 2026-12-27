@@ -8,7 +8,11 @@ import { TenantsPage } from './pages/tenants';
 export const routes: Routes = [
   { path: 'tenants', component: TenantsPage },
   { path: 'tenants/:tenant/projects', component: ProjectsPage },
-  { path: 'tenants/:tenant/projects/:project', component: ProjectPage },
+  {
+    path: 'tenants/:tenant/projects/:project',
+    component: ProjectPage,
+    canDeactivate: [(page: ProjectPage) => page.mayLeave()],
+  },
   { path: 'tenants/:tenant', redirectTo: 'tenants/:tenant/projects' },
   { path: '', pathMatch: 'full', children: [] }, // App opens the right screen when it knows the person
   { path: '**', redirectTo: () => inject(Router).createUrlTree(['/']) },

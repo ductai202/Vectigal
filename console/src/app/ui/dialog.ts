@@ -6,7 +6,14 @@ let count = 0;
 @Component({
   selector: 'app-dialog',
   template: `
-    <dialog #dialog class="dialog" [attr.aria-labelledby]="id" (cancel)="cancelled($event)">
+    <dialog
+      #dialog
+      class="dialog"
+      [attr.aria-labelledby]="id"
+      [attr.closedby]="locked() ? 'none' : null"
+      (cancel)="cancelled($event)"
+      (close)="gone()"
+    >
       <h1 [id]="id" tabindex="-1">{{ title() }}</h1>
       <ng-content />
     </dialog>
@@ -35,6 +42,15 @@ export class Dialog implements OnDestroy {
   protected cancelled(event: Event) {
     event.preventDefault(); // whoever opened it decides
     if (!this.locked()) {
+      this.closed.emit();
+    }
+  }
+
+  /** After a few presses of Escape, a browser may close the dialog without asking. */
+  protected gone() {
+    if (this.locked()) {
+      this.dialog().nativeElement.showModal();
+    } else {
       this.closed.emit();
     }
   }

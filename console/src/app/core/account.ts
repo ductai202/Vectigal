@@ -53,20 +53,15 @@ export class Account {
     location.assign('/');
   }
 
-  /** After signing in again in another tab. False if there is still no session. */
-  async resume(): Promise<boolean> {
-    let me;
-    try {
-      me = await this.api.get('/admin/v1/me', { path: {} });
-    } catch {
-      return false;
-    }
+  /** After signing in again in another tab. It throws if there is still no session. */
+  async resume() {
+    const me = await this.api.get('/admin/v1/me', { path: {} });
     if (me.subject !== this.me()?.subject || me.issuer !== this.me()?.issuer) {
       location.assign('/'); // another person must not go on with this one's work
-      return true;
+      return;
     }
     this.me.set(me);
     this.api.signedOut.set(false);
-    return true;
+    this.tenant.reload(); // it may have failed while there was no session
   }
 }

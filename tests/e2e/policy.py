@@ -373,7 +373,7 @@ def system(*more_files):
             if "console.yaml" in more_files:
                 prepare_console()
             compose("up", "--build", "--detach", "--quiet-pull")
-            yield compose, [token.read_text(), password.read_text(), env["TOLLGATE_OWNER_PASSWORD"], env["TOLLGATE_APP_PASSWORD"], env["TOLLGATE_SIGNING_KEY"]]
+            yield compose, [token.read_text(), password.read_text(), env["TOLLGATE_OWNER_PASSWORD"], env["TOLLGATE_APP_PASSWORD"], env["TOLLGATE_SIGNING_KEY"], *filter(None, [env.get("TOLLGATE_CONSOLE_CLIENT")])]
         except BaseException:
             compose("logs", "--no-color", "--tail", "40")
             raise

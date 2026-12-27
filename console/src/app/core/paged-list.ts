@@ -11,6 +11,13 @@ export class PagedList<T> {
   constructor(private readonly read: (cursor: string | null) => Promise<{ items: T[]; next_cursor: string | null }>) {}
 
   reload = () => this.load(null);
+  /** For another tenant or project. Its page must not show rows of the one before. */
+  restart = () => {
+    this.items.set([]);
+    this.next.set(null);
+    this.state.set('loading');
+    return this.load(null);
+  };
   more = () => this.load(this.next());
 
   private async load(cursor: string | null) {

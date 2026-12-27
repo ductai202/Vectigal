@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, resource, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, ApiError, Schema } from '../api/api';
 import { Account } from '../core/account';
@@ -14,6 +14,7 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
 
 @Component({
   selector: 'app-project',
+  host: { '(window:beforeunload)': 'leaving($event)' },
   imports: [BudgetLane, Dialog, IssueKey, KeyReady, Problem, RouterLink],
   template: `
     @if (overview.error(); as error) {
@@ -31,7 +32,7 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
             <h1>{{ data.project.name }}</h1>
           </div>
           @if (account.mayEdit()) {
-            <button type="button" class="btn main" (click)="issuing.set(true)">{{ t().keys.issue }}</button>
+            <button type="button" class="btn main" (click)="startIssuing()">{{ t().keys.issue }}</button>
           }
         </div>
         <p class="headline">
@@ -145,7 +146,9 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
           [tenant]="tenant()"
           [project]="project()"
           [projectName]="data.project.name"
-          [aliases]="account.tenant.hasValue() ? account.tenant.value().allowed_aliases : []"
+          [aliases]="account.tenant.hasValue() ? account.tenant.value().allowed_aliases : null"
+          [failed]="account.tenant.error()"
+          (again)="account.tenant.reload()"
           (issued)="show($event)"
           (closed)="stopIssuing()"
         />
@@ -159,13 +162,16 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
       @let revoke = q.kind === 'revoke';
       <app-dialog
         [title]="revoke ? t().keys.revokeTitle(q.key.name) : t().keys.replaceTitle(q.key.name)"
-        (closed)="question.set(null)"
+        [locked]="working()"
+        (closed)="stopAsking()"
       >
         <p>{{ revoke ? t().keys.revokeAbout : t().keys.replaceAbout }}</p>
         <p class="mono">{{ q.key.id }}</p>
         <p class="err" role="alert">{{ problem() }}</p>
         <div class="actions">
-          <button type="button" class="btn" (click)="question.set(null)">{{ t().common.cancel }}</button>
+          <button type="button" class="btn" [disabled]="working()" (click)="stopAsking()">
+            {{ t().common.cancel }}
+          </button>
           <button
             type="button"
             class="btn"
@@ -214,6 +220,7 @@ export class ProjectPage {
   });
 
   protected readonly issuing = signal(false);
+  private readonly form = viewChild(IssueKey);
   protected readonly issued = signal<Schema['IssuedKey'] | null>(null);
   protected readonly question = signal<{ kind: 'revoke' | 'replace'; key: Schema['KeyView'] } | null>(null);
   protected readonly working = signal(false);
@@ -223,7 +230,10 @@ export class ProjectPage {
     effect(() => {
       this.account.tenantId.set(this.tenant());
       this.project();
-      void this.keys.reload();
+      this.issuing.set(false);
+      this.issued.set(null);
+      this.question.set(null);
+      void this.keys.restart();
     });
   }
 
@@ -239,10 +249,36 @@ export class ProjectPage {
     void this.keys.reload();
   }
 
+  protected startIssuing() {
+    this.account.tenant.reload(); // the allowed models may have changed
+    this.issuing.set(true);
+  }
+
+  protected stopAsking() {
+    this.question.set(null);
+    if (this.problem()) {
+      void this.keys.reload(); // the change may have been saved
+    }
+  }
+
   protected stopIssuing() {
     this.issuing.set(false);
     void this.keys.reload(); // an answer may have been lost, and the list shows it
   }
+
+  /** The secret of a new key exists nowhere else. */
+  mayLeave(): boolean {
+    return !this.holdsKey() || confirm(this.t().keys.leave);
+  }
+
+  protected leaving(event: Event) {
+    if (this.holdsKey()) {
+      event.preventDefault(); // the browser asks with its own words
+    }
+  }
+
+  private holdsKey = () =>
+    !!this.issued() || !!this.form()?.working() || (this.working() && this.question()?.kind === 'replace');
 
   protected ask(kind: 'revoke' | 'replace', key: Schema['KeyView']) {
     this.problem.set('');

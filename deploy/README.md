@@ -57,7 +57,7 @@ To replace the token of the gateways without a gap: write the old and the new to
 
 ### Check who made it
 
-Each release is signed by the workflow of this repository. With [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), before you install:
+Each release is signed by the workflow of this repository. With [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3, before you install:
 
 ```sh
 for part in tollgate-gateway tollgate-control-plane charts/tollgate; do
@@ -74,7 +74,9 @@ The list of the parts of an image: `docker buildx imagetools inspect ghcr.io/duc
 1. Merge the change, and wait until all workflows of that commit on `main` have passed.
 2. `git tag v0.1.0 <commit> && git push origin v0.1.0`. The [release workflow](../.github/workflows/release.yml) does the rest.
 
-Never move a tag. If a release fails halfway, correct the reason and use the next number.
+If only the job `check` fails after the first release, the packages are still private. Make the three packages public in their settings on GitHub, which cannot be undone, and run that job again.
+
+Never move a tag. If the job `publish` fails halfway, correct the reason and use the next number.
 
 ## Telemetry
 

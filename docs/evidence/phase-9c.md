@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | What must not be in an image | `python tests/helm/images.py tollgate-gateway tollgate-control-plane` | Both clean. Before the change, it found `appsettings.Development.json` in the control plane |
 | The same check with an image that is not clean | `python tests/helm/images.py redis:8-alpine` | Refused: runs as root, has a shell |
+| An image made for this check, with a hidden shell, a private key, a Docker login, settings for Staging, and the Development mode | `python tests/helm/images.py tollgate-bad-image` | Refused, and all five are named. The first version of the check let all of them pass |
 | Whole system, now without that file in the image | `python tests/e2e/policy.py` | Pass |
 | The chart gets a version and two digests | `python deploy/helm/release.py 0.2.0 <digest> <digest>`, then `helm template` | The packaged chart names both images by these digests. A wrong digest is refused |
 | Demo, twice in a row | `python deploy/kind/demo.py --fast` | 71 and 75 seconds, without the time to explain. Three to five minutes with it is an estimate |

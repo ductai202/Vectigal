@@ -12,7 +12,7 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-# Actions are pinned to a commit here, because this job can publish in the name of the project.
+# Actions are pinned to a commit here, because these jobs run in the name of the project.
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -26,11 +26,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REGISTRY: ghcr.io/${{ github.repository_owner }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
 
       - name: Only a commit of main whose tests all passed
         run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then echo "This version is published already. Use the next number."; exit 1; fi
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
           for workflow in gateway control-plane kubernetes; do
             passed=$(gh run list --workflow "$workflow.yml" --commit "$GITHUB_SHA" --branch main --status success --json databaseId --jq length)
@@ -72,6 +73,7 @@ jobs:
           publish tollgate-control-plane control-plane
 
       - name: Publish and sign the chart, which names the images by their digests
+        shell: bash # this one also stops if a command before a pipe fails
         run: |
           python3 deploy/helm/release.py "$VERSION" "$(cat "$RUNNER_TEMP/tollgate-gateway.digest")" "$(cat "$RUNNER_TEMP/tollgate-control-plane.digest")"
           helm package deploy/helm/tollgate --destination "$RUNNER_TEMP"
@@ -79,14 +81,6 @@ jobs:
           digest=$(grep -o 'sha256:[0-9a-f]*' "$RUNNER_TEMP/push.txt" | tail -1)
           cosign sign --yes "$REGISTRY/charts/tollgate@$digest"
           echo "$digest" > "$RUNNER_TEMP/chart.digest"
-
-      - name: Check the signatures as a user would
-        run: |
-          for image in tollgate-gateway:$VERSION tollgate-control-plane:$VERSION "charts/tollgate:$VERSION"; do
-            cosign verify "$REGISTRY/$image" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-              --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_WORKFLOW_REF" > /dev/null
-            echo "signed: $image"
-          done
 
       - name: Create the release
         run: |
@@ -98,3 +92,20 @@ jobs:
             echo; echo "How to install and how to check the signatures: [deployment guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/deploy/README.md)"
           } > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/tollgate-$VERSION.tgz"
+
+  # Without a login, so it also shows that everybody can get them. If this fails after the first
+  # release, make the three packages public on GitHub, and run only this job again.
+  check:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - run: |
+          for part in tollgate-gateway tollgate-control-plane charts/tollgate; do
+            cosign verify "ghcr.io/$GITHUB_REPOSITORY_OWNER/$part:${GITHUB_REF_NAME#v}" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-identity "$GITHUB_SERVER_URL/$GITHUB_WORKFLOW_REF" > /dev/null
+            echo "signed and public: $part"
+          done

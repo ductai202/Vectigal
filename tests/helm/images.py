@@ -5,9 +5,9 @@ Usage: python tests/helm/images.py <image> ...
 
 import json, re, subprocess, sys, tarfile, tempfile
 
-FORBIDDEN = re.compile(r"(^|/)(\.env[^/]*|appsettings\.Development\.json|secrets\.json|id_[a-z0-9]+|[^/]+\.(pem|key|pfx|p12|cs|go))$")
-PUBLIC = re.compile(r"^(etc/ssl|usr/share/ca-certificates|usr/lib/ssl)/")  # certificates that everybody has
-SHELLS = {"bin/sh", "bin/bash", "bin/busybox", "usr/bin/sh", "usr/bin/bash", "usr/bin/dash", "bin/dash"}
+FORBIDDEN = re.compile(r"(^|/)(\.env[^/]*|appsettings\.[^/]+\.json|secrets\.json|\.docker/config\.json|\.aws/.+|id_[a-z0-9]+|[^/]+\.(pem|key|pfx|p12|cs|go))$")
+PUBLIC = re.compile(r"^(etc/ssl/certs|usr/share/ca-certificates)/")  # certificates that everybody has
+SHELLS = {"sh", "bash", "dash", "ash", "zsh", "busybox"}
 
 
 def problems(image):
@@ -19,6 +19,8 @@ def problems(image):
         name = setting.split("=")[0]
         if re.search(r"PASSWORD|SECRET|TOKEN|API_?KEY", name, re.IGNORECASE):
             yield f"the setting {name}"
+        if setting in ("ASPNETCORE_ENVIRONMENT=Development", "DOTNET_ENVIRONMENT=Development"):
+            yield "it starts in Development mode"
     container = subprocess.run(["docker", "create", image], check=True, capture_output=True, text=True).stdout.strip()
     try:
         with tempfile.TemporaryFile() as file:
@@ -26,7 +28,7 @@ def problems(image):
             file.seek(0)
             with tarfile.open(fileobj=file) as files:
                 for entry in files:
-                    if entry.name in SHELLS:
+                    if entry.name.rsplit("/", 1)[-1] in SHELLS and not entry.isdir():
                         yield f"a shell: {entry.name}"
                     if entry.isfile() and FORBIDDEN.search(entry.name) and not PUBLIC.match(entry.name):
                         yield entry.name

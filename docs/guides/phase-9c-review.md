@@ -4,7 +4,7 @@ Phase 9c is about getting Tollgate to others: tested, scanned, signed, and publi
 
 ## Workflow
 
-![A tag must be on main with all tests passed. Then both images are built and scanned, published and signed. The chart names both images, and the signatures are checked before the release](../architecture/images/phase-9c-release.png)
+![A tag must be on main with all tests passed. Then both images are built and scanned, published and signed. The chart names both images. After the release, the signatures are checked without a login](../architecture/images/phase-9c-release.png)
 
 The architecture is still the [picture of Phase 9a](phase-9a-review.md#architecture).
 

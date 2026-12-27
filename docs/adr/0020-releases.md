@@ -42,7 +42,7 @@ The signature names the repository and the workflow in a public log. That is fin
 
 ## Implementation
 
-- [`release.yml`](../../.github/workflows/release.yml): the whole way. Its actions from others are pinned to a commit, because this job can publish.
+- [`release.yml`](../../.github/workflows/release.yml): the whole way. Its actions are pinned to a commit, because this job can publish.
 - [`images.py`](../../tests/helm/images.py): what must not be in an image. Each pull request runs it too.
 - [`release.py`](../../deploy/helm/release.py) writes the version and the digests into the chart.
 - The [deployment guide](../../deploy/README.md#check-who-made-it) tells how to check a signature.

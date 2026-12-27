@@ -3,11 +3,10 @@
 Usage: python deploy/kind/demo.py [--fast]. Without --fast it waits for Enter before each step, so that you can explain it.
 """
 
-import json, pathlib, subprocess, sys, threading, time
+import json, pathlib, subprocess, sys, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tests/e2e"))
-import policy  # noqa: E402
-from cluster import connect, customer, everywhere, route  # noqa: E402
+from cluster import REQUESTS, connect, customer, everywhere, route  # noqa: E402
 from faults import request  # noqa: E402
 from policy import admin, chat, code, put_limits, wait  # noqa: E402
 from up import CLUSTER, kubectl  # noqa: E402
@@ -33,14 +32,14 @@ def main():
     print(f"   The key is shown once: {key[:12]}... Only its hash is stored.")
     everywhere("the key works", lambda: chat(key)[0] == 200)
 
-    step("2. The API of OpenAI", "Any client for OpenAI works. Only the address and the key change.")
+    step("2. The API of OpenAI", "Any client for the chat completions of OpenAI works. Only the address and the key change.")
     answer = chat(key, text="Hello")[2]
     print("   " + json.dumps(answer["choices"][0]["message"]), json.dumps(answer["usage"]))
 
     step("3. A provider is down", "The first provider of the model `support` always answers 503. The client does not notice.")
     print("   answers:", [code(chat(key, "support"))[0] for _ in range(5)])
 
-    step("4. Limits over all gateways", "Three gateways share one limit of 60 requests a minute, and at most 5 at once.")
+    step("4. Limits over all gateways", "Three gateways share one limit of 60 requests a minute, with a burst of 5. The test updates.py proves that they share it.")
     own = f"{project}/keys/{issued['id']}"
     put_limits(own, rpm=60, burst=5)
     wait("the limit applies", lambda: code(chat(key)) == (429, "rate_limited"))
@@ -54,7 +53,7 @@ def main():
         settled()
     print("   streams:", dict(traffic.count()))
 
-    step("6. A gateway is killed", "No warning. Its own streams break, and a client can see that. The others go on.")
+    step("6. A gateway is killed", "No warning. Its own streams break, and a client can see that. Some new requests are refused until it is back. The others go on.")
     with streams(key) as traffic:
         time.sleep(3)
         subprocess.run(["docker", "exec", f"{CLUSTER}-control-plane", "pkill", "-KILL", "-o", "-x", "gateway"], check=True)
@@ -69,7 +68,7 @@ def main():
 
     step("8. A stolen key", "It is revoked, and must stop on all gateways within 2 seconds.")
     admin("POST", own + "/revoke")
-    wait("the key stops", lambda: all(request(PORT, key, "hi", False) == "invalid_api_key" for _ in range(6)), 2)
+    wait("the key stops", lambda: all(request(PORT, key, "hi", False) == "invalid_api_key" for _ in range(REQUESTS)), 2)
     print(f"\nDone in {time.time() - began:.0f} s, with gateways {', '.join(pods('gateway'))}.")
 
 

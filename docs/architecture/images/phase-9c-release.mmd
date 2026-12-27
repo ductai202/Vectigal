@@ -5,5 +5,5 @@ flowchart LR
   scan -- no --> stop
   scan -- yes --> push["Publish and sign<br/>two images, each with<br/>its list of parts"]
   push --> chart["Publish and sign<br/>the chart, which<br/>names both images"]
-  chart --> check["Check the signatures<br/>as a user would"]
-  check --> release(["Release"])
+  chart --> release["Create<br/>the release"]
+  release --> check(["Check the signatures<br/>without a login"])

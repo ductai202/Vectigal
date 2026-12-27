@@ -103,7 +103,7 @@ The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts 
 
 ## 9c: delivery
 
-![A change is tested on a new cluster. A tag is scanned, published, signed, and checked](images/phase-9c-release.png)
+![A tag must be on main with all tests passed. Both images are built and scanned, then published and signed with the chart, and checked](images/phase-9c-release.png)
 
 **Each change** is installed on a new cluster in GitHub Actions, with the same commands as on a laptop. This cluster is the staging environment: it lives for some minutes, and has no real data.
 
@@ -114,7 +114,7 @@ The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts 
 3. The images are published for Intel and ARM, each with a list of its parts (SBOM) and a record of how it was built.
 4. The chart gets the digests of these images, so it can never install others.
 5. Images and chart are signed. There is no signing key that could be stolen: GitHub confirms which workflow of which repository made them.
-6. The signatures are checked as a user would do it. Then the release is created.
+6. The release is created. Then a second job without any login checks the signatures, as a user would do it.
 
 **Production.** There is none. A company would add an approval step before its own installation: a GitHub environment with reviewers, or the approval of its own tool.
 

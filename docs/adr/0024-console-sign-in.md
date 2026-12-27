@@ -12,7 +12,7 @@ The console runs in a browser. The Admin API accepts tokens of one OIDC issuer (
 - The control plane signs the person in with the authorization code flow and PKCE.
 - It keeps issuer, subject, and display name in a session row, and throws the tokens away.
 - The browser gets a random session ID in a `__Host-` cookie with `HttpOnly`, `Secure`, and `SameSite=Strict`. The database holds only its hash.
-- A request with the cookie also needs the header `X-Tollgate-Console`.
+- A request to the Admin API with the cookie also needs the header `X-Tollgate-Console`.
 - The control plane serves the files of the console, so there is one address and no CORS.
 
 ## Alternatives considered
@@ -39,7 +39,8 @@ The console runs in a browser. The Admin API accepts tokens of one OIDC issuer (
 
 Costs that we accept:
 
-- One more database read for each request of the console.
+- One more database read for each request of the console, and a write once a minute.
+- The identity provider must give a person the same subject in the console and for API tokens.
 - A person who is disabled at the identity provider keeps access for up to 8 hours. Removing the member works at once.
 - The console and the API are released together.
 

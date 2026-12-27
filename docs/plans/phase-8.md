@@ -41,7 +41,7 @@ flowchart LR
 ### 8a: Design handoff, login, projects, and keys
 
 - Design tokens, components with all states (hover, focus, disabled, loading, error), and rules for small screens. The [mockups](../design/console/README.md) give the direction.
-- Login with OIDC. The control plane keeps the tokens, and the browser gets only a cookie. [RFC 10017](https://www.rfc-editor.org/rfc/rfc10017) strongly recommends this for business applications.
+- Login with OIDC. The control plane keeps the session, nobody keeps the tokens, and the browser gets only a cookie. [RFC 10017](https://www.rfc-editor.org/rfc/rfc10017) strongly recommends this for business applications.
 - Screens: projects, one project, issue a key, show it once, revoke it.
 
 ### 8b: The other screens

@@ -27,7 +27,7 @@ Prompts are in the code of applications. Changing one needs a release, nobody ca
 - A rollout or rollback needs no release of the application, and reaches gateways in seconds.
 - The gateway still needs no other service during a request ([ADR-0001](0001-control-and-data-plane.md)).
 - The ledger shows cost by version without any work in the application.
-- A conversation keeps its version, and raising the percentage moves nobody back.
+- With a `rollout_key`, a conversation keeps its version while the share rises.
 - Nobody can write a template that never ends or reads something else.
 
 ## Trade-offs
@@ -43,8 +43,8 @@ Costs that we accept:
 
 - `prompt` is not a field of OpenAI chat completions. Its SDKs send it as an extra field.
 - Prompt text is in PostgreSQL and in the memory of each gateway. Until now, neither held any.
-- The snapshot grows, so text in use is limited: 1 MiB for a tenant, and 16 MiB in total.
-- All gateways must be updated before the first prompt is used, because old ones refuse unknown fields.
+- The snapshot grows, so versions in use are limited: 1 MiB for a tenant, and 16 MiB in total.
+- All gateways and control planes must be updated before the first prompt is used. Before going back, all prompts must be taken out of use, or costs are missing from the ledger.
 
 ## Implementation
 

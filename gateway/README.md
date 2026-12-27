@@ -91,7 +91,7 @@ Without limits in Redis there is no ledger, and both fields are missing. The pro
 
 ## Which policy is in force?
 
-`GET /policy` on the internal port shows the version, its age, why the last update failed, and each model that this gateway cannot call. The client of such a model only sees `503 no_healthy_deployment`. See the [review guide](../docs/guides/phase-4c-review.md) for the rules.
+`GET /policy` on the internal port shows the version, its age, why the last update failed, and each model that this gateway cannot call. The client of such a model only sees `503 no_healthy_deployment`. See the [review guide](../docs/guides/review/phase-4c.md) for the rules.
 
 ## Which deployment was used, and why?
 

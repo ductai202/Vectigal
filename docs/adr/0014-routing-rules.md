@@ -49,7 +49,7 @@ Built in Phase 6a.
 - The control plane checks the same rules for an alias in [`RoutingRules.cs`](../../control-plane/src/ControlPlane/Routing/RoutingRules.cs). Both sides read the same file of [invalid examples](../../contracts/snapshot/invalid-routing.json).
 - A test makes 20,000 random decisions and compares each with a second, simple version of the rules.
 
-The [design](../architecture/routing-and-resilience.md#6a-choosing-a-deployment) has the details, and the [review guide](../guides/phase-6a-review.md) a reading order.
+The [design](../architecture/routing-and-resilience.md#6a-choosing-a-deployment) has the details, and the [review guide](../guides/review/phase-6a.md) a reading order.
 
 ## Consequences
 

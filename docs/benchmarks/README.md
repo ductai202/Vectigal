@@ -16,8 +16,8 @@
 | NFR-04: a revoked key stops within 2 s at p99 | 0.52 s at p99, 0.54 s at most, with 200 keys | Yes |
 | NFR-05: gateways serve for 15 minutes without the control plane | They did, in the [incident](../incidents/2026-12-26-control-plane-away.md) of Phase 7b | Yes |
 | NFR-06: one limit holds over all gateways | 619 requests passed three gateways, in each of three runs. 620 were allowed | Yes |
-| NFR-07: no stream ends silently at a shutdown | None did, in the [fault tests](../evidence/phase-7b.md) of Phase 7b | Yes |
-| NFR-08: no key or prompt in telemetry | The [search for canary strings](../evidence/phase-7a.md) of Phase 7a finds none | Yes |
+| NFR-07: no stream ends silently at a shutdown | None did, in the [fault tests](../evidence/phase-7.md#phase-7b) of Phase 7b | Yes |
+| NFR-08: no key or prompt in telemetry | The [search for canary strings](../evidence/phase-7.md#phase-7a) of Phase 7a finds none | Yes |
 
 One result is not good: in a sudden outage, [91 of 101 clients get an error although a healthy provider is there](#outage-in-the-middle-of-100-requests).
 

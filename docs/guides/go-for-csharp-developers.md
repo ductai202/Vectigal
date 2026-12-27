@@ -443,7 +443,7 @@ The object is needed because the two formats end differently. For the answer "Hi
 | `message_delta`, `end_turn` | The stop reason and output tokens | Nothing yet |
 | `message_stop` | Nothing | `finish_reason: "stop"`, then `[DONE]` |
 
-If the connection breaks after `message_delta`, the client has not seen a finish reason, so it cannot mistake the cut answer for a complete one. The [Phase 3 review guide](phase-3-review.md) shows every case in a diagram.
+If the connection breaks after `message_delta`, the client has not seen a finish reason, so it cannot mistake the cut answer for a complete one. The [Phase 3 review guide](review/phase-3.md) shows every case in a diagram.
 
 ### Calling a script in Redis
 

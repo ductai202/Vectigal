@@ -1,6 +1,6 @@
 # Failure Tests
 
-Which automated test covers each [invariant](#invariants) and each [failure scenario](invariants-and-failures.md#failure-scenarios). The links were made by reading the test code. The evidence of [Phase 7b](../evidence/phase-7b.md), and of [Phase 9b](../evidence/phase-9b.md) for Kubernetes, says which of them were run.
+Which automated test covers each [invariant](#invariants) and each [failure scenario](invariants-and-failures.md#failure-scenarios). The links were made by reading the test code. The evidence of [Phase 7b](../evidence/phase-7.md#phase-7b), and of [Phase 9b](../evidence/phase-9.md#phase-9b) for Kubernetes, says which of them were run.
 
 **Full** means the tests check the expected behavior. **Partial** means a part of it is not checked.
 

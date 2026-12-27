@@ -165,12 +165,12 @@ The evidence says what was run, with which result, and what it does not show.
 | Phase | Design | Review guides, with diagrams | Evidence |
 | --- | --- | --- | --- |
 | 2 | [Architecture](docs/architecture/README.md) | | [2](docs/evidence/phase-2.md) |
-| 3 | [API contract](docs/architecture/api-contract.md) | [3](docs/guides/phase-3-review.md) | [3](docs/evidence/phase-3.md) |
-| 4 | [Control plane](docs/architecture/control-plane.md) | [4a](docs/guides/phase-4a-review.md), [4b](docs/guides/phase-4b-review.md), [4c](docs/guides/phase-4c-review.md) | [4a](docs/evidence/phase-4a.md), [4b](docs/evidence/phase-4b.md), [4c](docs/evidence/phase-4c.md) |
-| 5 | [Limits and ledger](docs/architecture/limits-and-ledger.md) | [5a](docs/guides/phase-5a-review.md), [5b](docs/guides/phase-5b-review.md), [5c](docs/guides/phase-5c-review.md) | [5a](docs/evidence/phase-5a.md), [5b](docs/evidence/phase-5b.md), [5c](docs/evidence/phase-5c.md) |
-| 6 | [Routing and resilience](docs/architecture/routing-and-resilience.md) | [6a](docs/guides/phase-6a-review.md), [6b](docs/guides/phase-6b-review.md), [6c](docs/guides/phase-6c-review.md) | [6a](docs/evidence/phase-6a.md), [6b](docs/evidence/phase-6b.md), [6c](docs/evidence/phase-6c.md) |
-| 7 | [Observability and load](docs/architecture/observability-and-load.md) | [7a](docs/guides/phase-7a-review.md), [7b](docs/guides/phase-7b-review.md), [7c](docs/guides/phase-7c-review.md) | [7a](docs/evidence/phase-7a.md), [7b](docs/evidence/phase-7b.md), [7c](docs/evidence/phase-7c.md) |
-| 9 | [Kubernetes](docs/architecture/kubernetes.md) | [9a](docs/guides/phase-9a-review.md), [9b](docs/guides/phase-9b-review.md), [9c](docs/guides/phase-9c-review.md) | [9a](docs/evidence/phase-9a.md), [9b](docs/evidence/phase-9b.md), [9c](docs/evidence/phase-9c.md) |
+| 3 | [API contract](docs/architecture/api-contract.md) | [3](docs/guides/review/phase-3.md) | [3](docs/evidence/phase-3.md) |
+| 4 | [Control plane](docs/architecture/control-plane.md) | [4a](docs/guides/review/phase-4a.md), [4b](docs/guides/review/phase-4b.md), [4c](docs/guides/review/phase-4c.md) | [4a](docs/evidence/phase-4.md#phase-4a), [4b](docs/evidence/phase-4.md#phase-4b), [4c](docs/evidence/phase-4.md#phase-4c) |
+| 5 | [Limits and ledger](docs/architecture/limits-and-ledger.md) | [5a](docs/guides/review/phase-5a.md), [5b](docs/guides/review/phase-5b.md), [5c](docs/guides/review/phase-5c.md) | [5a](docs/evidence/phase-5.md#phase-5a), [5b](docs/evidence/phase-5.md#phase-5b), [5c](docs/evidence/phase-5.md#phase-5c) |
+| 6 | [Routing and resilience](docs/architecture/routing-and-resilience.md) | [6a](docs/guides/review/phase-6a.md), [6b](docs/guides/review/phase-6b.md), [6c](docs/guides/review/phase-6c.md) | [6a](docs/evidence/phase-6.md#phase-6a), [6b](docs/evidence/phase-6.md#phase-6b), [6c](docs/evidence/phase-6.md#phase-6c) |
+| 7 | [Observability and load](docs/architecture/observability-and-load.md) | [7a](docs/guides/review/phase-7a.md), [7b](docs/guides/review/phase-7b.md), [7c](docs/guides/review/phase-7c.md) | [7a](docs/evidence/phase-7.md#phase-7a), [7b](docs/evidence/phase-7.md#phase-7b), [7c](docs/evidence/phase-7.md#phase-7c) |
+| 9 | [Kubernetes](docs/architecture/kubernetes.md) | [9a](docs/guides/review/phase-9a.md), [9b](docs/guides/review/phase-9b.md), [9c](docs/guides/review/phase-9c.md) | [9a](docs/evidence/phase-9.md#phase-9a), [9b](docs/evidence/phase-9.md#phase-9b), [9c](docs/evidence/phase-9.md#phase-9c) |
 | 8 | [Plan](docs/plans/phase-8.md), [mockups](docs/design/console/README.md) | | Not started |
 
 </details>

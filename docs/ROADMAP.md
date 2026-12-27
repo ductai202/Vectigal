@@ -13,11 +13,11 @@ As of 2026-12-27. The next one is Phase 8, which starts when the developer has a
 | --- | --- | --- | --- |
 | 2 | Merged | [2](evidence/phase-2.md) | |
 | 3 | Merged, not accepted | [3](evidence/phase-3.md) | A live test for each provider, and recorded instead of hand-written answers |
-| 4 | Merged | [4a](evidence/phase-4a.md), [4b](evidence/phase-4b.md), [4c](evidence/phase-4c.md) | |
-| 5 | Merged | [5a](evidence/phase-5a.md), [5b](evidence/phase-5b.md), [5c](evidence/phase-5c.md) | The error of the estimate was measured with one free model, not with OpenAI or Anthropic |
-| 6 | Merged | [6a](evidence/phase-6a.md), [6b](evidence/phase-6b.md), [6c](evidence/phase-6c.md) | |
-| 7 | Merged, waits for the developer's review | [7a](evidence/phase-7a.md), [7b](evidence/phase-7b.md), [7c](evidence/phase-7c.md), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
-| 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9a.md), [9b](evidence/phase-9b.md), [9c](evidence/phase-9c.md) | The autoscaler under real load |
+| 4 | Merged | [4a](evidence/phase-4.md#phase-4a), [4b](evidence/phase-4.md#phase-4b), [4c](evidence/phase-4.md#phase-4c) | |
+| 5 | Merged | [5a](evidence/phase-5.md#phase-5a), [5b](evidence/phase-5.md#phase-5b), [5c](evidence/phase-5.md#phase-5c) | The error of the estimate was measured with one free model, not with OpenAI or Anthropic |
+| 6 | Merged | [6a](evidence/phase-6.md#phase-6a), [6b](evidence/phase-6.md#phase-6b), [6c](evidence/phase-6.md#phase-6c) | |
+| 7 | Merged, waits for the developer's review | [7a](evidence/phase-7.md#phase-7a), [7b](evidence/phase-7.md#phase-7b), [7c](evidence/phase-7.md#phase-7c), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
+| 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9.md#phase-9a), [9b](evidence/phase-9.md#phase-9b), [9c](evidence/phase-9.md#phase-9c) | The autoscaler under real load |
 | 8 | Not started | | [Plan](plans/phase-8.md) |
 | 10 | Proposed | | [Plan](plans/phase-10.md) |
 

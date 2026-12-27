@@ -6,6 +6,11 @@ metadata:
 spec:
   {{- if not .Values.gateway.autoscaling.maxReplicas }}
   replicas: {{ .Values.gateway.replicas }}
+  {{- else }}
+  {{- /* The number that runs now. Without any number, Kubernetes would go down to 1 for a moment */ -}}
+  {{- with lookup "apps/v1" "Deployment" .Release.Namespace (printf "%s-gateway" .Release.Name) }}
+  replicas: {{ .spec.replicas }}
+  {{- end }}
   {{- end }}
   {{- include "tollgate.replacing" . | nindent 2 }}
   selector:

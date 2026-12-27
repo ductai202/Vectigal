@@ -79,9 +79,9 @@ Earlier tests signed their own administrator tokens, which the control plane onl
 | Control plane and migration | The ports in `controlPlane.egressPorts` (PostgreSQL, Redis, identity provider), telemetry, and names (DNS) |
 | Neither of them | The address of cloud metadata, `169.254.169.254` |
 
-The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts are checked by the gateway itself.
+The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts are checked by the gateway itself. Port 53 is open to every address, also to the one of cloud metadata. The migration has its own rules, which are renewed before it runs. So a wrong port stops the update before anything has changed.
 
-**More pods under load.** `gateway.autoscaling` starts more gateways when their average CPU is above a value. The [load tests](../benchmarks/README.md#limit-of-one-gateway) showed that CPU is most likely what ends first. It is off by default, because it needs the metrics server in the cluster.
+**More pods under load.** `gateway.autoscaling` starts more gateways when their average CPU is above a value. The [load tests](../benchmarks/README.md#limit-of-one-gateway) showed that CPU is most likely what ends first. It is off by default, because it needs the metrics server in the cluster. While it is on, an update keeps the number of gateways that run.
 
 ### Test cases
 
@@ -95,9 +95,11 @@ The gateway has no way to PostgreSQL. The policies know ports, not hosts: hosts 
 | Far more requests than one limit of 600 a minute allows, on 3 gateways, and a fourth that starts in the middle | At most the limit passes, and every gateway got requests |
 | One gateway is killed without a warning | Only its streams are cut. Every call of the provider reaches the ledger, the lost ones after up to 11 minutes with their full estimate |
 | Two gateways are asked to leave at once | The second one must wait |
+| The autoscaler is switched on, an update follows, and it is switched off | The number of gateways never falls below the lowest one, and the update does not change it |
 | An update with a failing migration | It stops, and the old version goes on |
-| An update with a new column, then back | Requests pass all the time, and the old version works with the new column |
+| An update of both services with a new column, then back | Requests pass all the time, and the old version works with the new column |
 | A pod with the rights of a gateway calls PostgreSQL | No connection. The control plane and Redis answer |
+| An update with a wrong port for PostgreSQL, then one that corrects it | The first stops and changes nothing, the second works |
 
 ## 9c: delivery
 

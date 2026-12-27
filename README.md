@@ -47,8 +47,8 @@ The data plane never calls the control plane synchronously per LLM request. It s
 - [Phase 4 design](docs/architecture/control-plane.md) with diagrams in the review guides for [4a](docs/guides/phase-4a-review.md), [4b](docs/guides/phase-4b-review.md), and [4c](docs/guides/phase-4c-review.md)
 - [Phase 5 design](docs/architecture/limits-and-ledger.md), with diagrams in the review guides for [5a](docs/guides/phase-5a-review.md), [5b](docs/guides/phase-5b-review.md), and [5c](docs/guides/phase-5c-review.md)
 - [Phase 6 design](docs/architecture/routing-and-resilience.md), with diagrams in the review guides for [6a](docs/guides/phase-6a-review.md), [6b](docs/guides/phase-6b-review.md), and [6c](docs/guides/phase-6c-review.md)
-- [Phase 7 design](docs/architecture/observability-and-load.md), with diagrams in the review guides for [7a](docs/guides/phase-7a-review.md), [7b](docs/guides/phase-7b-review.md), [7c](docs/guides/phase-7c-review.md)
-- [Phase 9 design](docs/architecture/kubernetes.md), with diagrams in the review guide for [9a](docs/guides/phase-9a-review.md) and [9b](docs/guides/phase-9b-review.md), and [how to install it in Kubernetes](deploy/README.md#kubernetes-on-your-machine)
+- [Phase 7 design](docs/architecture/observability-and-load.md), with diagrams in the review guides for [7a](docs/guides/phase-7a-review.md), [7b](docs/guides/phase-7b-review.md), and [7c](docs/guides/phase-7c-review.md)
+- [Phase 9 design](docs/architecture/kubernetes.md), with diagrams in the review guides for [9a](docs/guides/phase-9a-review.md) and [9b](docs/guides/phase-9b-review.md), and [how to install it in Kubernetes](deploy/README.md#kubernetes-on-your-machine)
 - [Benchmark report](docs/benchmarks/README.md)
 - [Runbooks](docs/runbooks/README.md), [incident reports](docs/incidents/README.md), and [the test of each failure](docs/architecture/failure-tests.md)
 

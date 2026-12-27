@@ -16,6 +16,7 @@ spec:
     spec:
       {{- include "tollgate.podSecurity" 1654 | nindent 6 }}
       {{- include "tollgate.spreading" (list . "control-plane") | nindent 6 }}
+      terminationGracePeriodSeconds: 40 # 5 s of "leaving", and up to 30 s that ASP.NET Core takes to stop
       containers:
         - name: control-plane
           image: {{ include "tollgate.image" (list . .Values.controlPlane.image) }}

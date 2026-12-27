@@ -9,7 +9,7 @@ import collections, json, os, pathlib, shutil, subprocess, sys, tempfile, thread
 import policy
 from cluster import connect, customer, everywhere, route
 from faults import Traffic, request
-from policy import ROOT, admin, call, put_limits, wait
+from policy import ROOT, admin, call, put_limits, uncertain, wait
 from up import CLUSTER, NAMESPACE, install, kubectl, run
 
 PORT, GATEWAYS, CONTROL = 30080, "deployment/tollgate-gateway", "deployment/tollgate-control-plane"
@@ -66,6 +66,40 @@ def scale(key):
     nothing_lost("from 3 gateways to 5 and back", traffic)
 
 
+def autoscaler(key):
+    """Without the metrics server it knows no load, but it still keeps the lowest and the highest number."""
+    seen, stop = [], threading.Event()
+
+    def replicas():
+        return json.loads(kubectl("get", GATEWAYS, "-o", "json"))["spec"]["replicas"]
+
+    def watch():
+        while not stop.is_set():
+            seen.append(replicas())
+            time.sleep(0.3)
+
+    def upgrade(**autoscaling):
+        install("--reset-then-reuse-values", *(part for name, value in autoscaling.items() for part in ("--set", f"gateway.autoscaling.{name}={value}")))
+
+    watcher = threading.Thread(target=watch)
+    watcher.start()
+    try:
+        upgrade(maxReplicas=6)
+        time.sleep(20)
+        assert min(seen) == 3, f"switching it on took gateways away: {seen}"
+        kubectl("scale", GATEWAYS, "--replicas=5")  # as if there was much load
+        settled()
+        seen.clear()
+        upgrade(cpu="800m")
+        assert set(seen) == {5}, f"an update changed the number that the autoscaler has chosen: {seen}"
+    finally:
+        stop.set()
+        watcher.join()
+        install("--reset-then-reuse-values", "--set", "gateway.autoscaling.maxReplicas=0", "--set", "gateway.autoscaling.cpu=700m", "--force-conflicts")
+    assert replicas() == 3
+    print("ok   the autoscaler can be switched on and off, and an update keeps its number of gateways")
+
+
 def one_limit(key):
     """INV-04: one limit over all gateways, also over one that starts in the middle."""
     _, project, issued = customer("Limited")
@@ -108,18 +142,22 @@ def killed(key):
     calls = first.count("ok") + kubectl("logs", "deployment/fake-provider", f"--since-time={began}").count("provider call")
     settled()
     print(f"ok   one gateway was killed: {dict(seen)}")
+    time.sleep(10)  # until the normal ones are in the ledger
 
     def ledger():
         return admin("GET", tenant + "/usage")[0]["total"]["attempts"]
 
+    before = ledger()
+    assert before < calls, "the killed gateway had no open request, so this shows nothing"
+
     def nothing_was_free():
         """A lost reservation stays open for the longest request, 10 minutes, and one minute more. Then its full estimate counts."""
-        before = ledger()
-        assert before < calls, "the killed gateway had no open request, so this shows nothing"
         wait("every call of the provider is in the ledger, also those of the killed gateway", lambda: ledger() >= calls, 780)
         time.sleep(5)
         assert calls <= ledger() <= calls + seen["refused"], (ledger(), calls, seen)  # one may have stopped just before its call
-        print(f"ok   after the kill: {calls} calls of the provider, {ledger()} in the ledger. {ledger() - before} of them came late")
+        lost = uncertain(tenant, "gateway_lost")
+        assert len(lost) == ledger() - before and all(entry["cost_micro_usd"] > 0 for entry in lost), lost
+        print(f"ok   after the kill: {calls} calls of the provider, {ledger()} in the ledger. {len(lost)} came late, each with its estimate: {sorted(entry['cost_micro_usd'] for entry in lost)} micro-USD")
     LATER.append(nothing_was_free)
 
 
@@ -137,7 +175,9 @@ def leaving_at_once(key):
 
 
 def next_version():
-    """The control plane as it is, with one more migration, which only adds a column."""
+    """Both services as they are, with one more migration, which only adds a column. The gateway only gets another name."""
+    run("docker", "tag", version(GATEWAYS), "tollgate-gateway:next")
+    run("kind", "load", "docker-image", "--name", CLUSTER, "tollgate-gateway:next")
     with tempfile.TemporaryDirectory() as folder:
         copy = pathlib.Path(folder, "control-plane")
         shutil.copytree(ROOT / "control-plane", copy, ignore=shutil.ignore_patterns("bin", "obj", "tests"))
@@ -162,29 +202,31 @@ def column():
     return kubectl("exec", "postgres-0", "--", "psql", "-U", "postgres", "-d", "tollgate", "-tAc", query).strip() == "1"
 
 
-def version():
-    return json.loads(kubectl("get", CONTROL, "-o", "json"))["spec"]["template"]["spec"]["containers"][0]["image"]
+def version(deployment="deployment/tollgate-control-plane"):
+    return json.loads(kubectl("get", deployment, "-o", "json"))["spec"]["template"]["spec"]["containers"][0]["image"]
 
 
 def update_and_back(key):
     revision = json.loads(subprocess.run(["helm", "history", "tollgate", "--namespace", NAMESPACE, "-o", "json"], check=True, capture_output=True, text=True).stdout)[-1]["revision"]
-    old = version()
+    old, old_gateway = version(), version(GATEWAYS)
+    update = ("--reset-then-reuse-values", "--set", "controlPlane.image.tag=next", "--set", "gateway.image.tag=next")
     next_version()
     assert not column(), "delete the cluster first: this test needs the database without the new column"
     with Traffic(key, ports=(PORT, PORT)) as traffic:
         wrong = "Host=postgres;Database=tollgate;Username=tollgate_owner;Password=wrong;SSL Mode=VerifyFull;Root Certificate=/trusted/ca.crt"
         kubectl("create", "secret", "generic", "broken-database", f"--from-literal=owner={wrong}", f"--from-literal=app={wrong}")
         try:
-            install("--reset-then-reuse-values", "--set", "controlPlane.image.tag=next", "--set", "secrets.database=broken-database", check=False)
+            assert install(*update, "--set", "secrets.database=broken-database", check=False).returncode != 0
+            assert "28P01" in kubectl("logs", "job/tollgate-migrate"), "it must fail because of the wrong password, and not for another reason"
         finally:
             kubectl("delete", "secret", "broken-database")
-        assert version() == old and call("GET", policy.ADMIN + "/tenants", policy.admin_token())[0] == 200
+        assert (version(), version(GATEWAYS)) == (old, old_gateway) and call("GET", policy.ADMIN + "/tenants", policy.admin_token())[0] == 200
         print("ok   an update with a failing migration changes nothing")
-        install("--reset-then-reuse-values", "--set", "controlPlane.image.tag=next")
-        assert column() and version().endswith(":next")
+        install(*update)
+        assert column() and version().endswith(":next") and version(GATEWAYS).endswith(":next")
         customer("Made by the new version")
         run("helm", "rollback", "tollgate", revision, "--namespace", NAMESPACE, "--wait", "--timeout", "5m")
-        assert column() and version() == old
+        assert column() and (version(), version(GATEWAYS)) == (old, old_gateway)
         _, _, issued = customer("Made by the old version again")
         wait("a key of the old version works with the new database", lambda: request(PORT, issued["token"], "hi", False) == "ok")
     seen = traffic.count()
@@ -219,12 +261,18 @@ def network(key):
         kubectl("delete", "pod", "like-a-gateway", "somebody", "--now")
     assert [where for where, open_ in seen.items() if not open_] == [("like-a-gateway", "postgres"), ("like-a-gateway", "dex"), ("somebody", "gateway 8081")], seen
     print("ok   a gateway reaches the control plane, Redis, and providers, but not PostgreSQL. Nobody reaches its internal port")
+    assert install("--reset-then-reuse-values", "--set", "controlPlane.egressPorts={6379,5556}", check=False).returncode != 0, "the migration has no way to PostgreSQL"
+    assert call("GET", policy.ADMIN + "/tenants", policy.admin_token())[0] == 200, "the old rules must stay in force"
+    install("--reset-then-reuse-values", "--set", "controlPlane.egressPorts={5432,6379,5556}")
+    print("ok   an update with a wrong port stops before it changes anything, and the next one corrects it")
 
 
 LATER = []  # checks that need many minutes, so the other tests run in between
-TESTS = (network, rolling, scale, one_limit, killed, leaving_at_once, update_and_back)
+TESTS = (network, rolling, autoscaler, scale, one_limit, killed, leaving_at_once, update_and_back)
 
 if __name__ == "__main__":
+    unknown = set(sys.argv[1:]) - {t.__name__ for t in TESTS}
+    assert not unknown, f"no such test: {unknown}"
     connect()
     route()
     _, _, issued = customer("Updates", budget=1_000_000_000)

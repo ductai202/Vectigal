@@ -28,6 +28,13 @@ As of 2026-12-28. Phase 8 is built, in four parts.
 3. The numbers of the circuit, the retry budget, and the alerts. They are first values, and the [benchmark report](benchmarks/README.md) proposes one change.
 4. ADRs [0006](adr/0006-gateway-foundations.md), [0007](adr/0007-provider-adapters.md), and [0012](adr/0012-token-estimation.md) are built and merged, but still have the status "Proposed". Some details in ADRs [0010](adr/0010-policy-versions.md) and [0011](adr/0011-policy-distribution.md), in [limits and ledger](architecture/limits-and-ledger.md), and in [Kubernetes](architecture/kubernetes.md) also wait for a review.
 
+### Follow-ups after v0.2.0
+
+1. **Redis ACLs and telemetry test stability:** Separate Redis accounts with least-privilege ACLs for the gateway and control plane (closing T-13 in the [threat model](security/threat-model.md#state-of-the-controls)), and widen or increase samples in `TelemetryTests.Only_a_part_of_the_requests_is_traced` so random sampling variance does not flake CI.
+2. **Anthropic caching, token estimation, and long-context pricing:** Send Anthropic `cache_control` markers, improve input token estimation for Vietnamese text and tool calls ([ADR-0012](adr/0012-token-estimation.md#measured)), and support higher pricing tiers for long-context inputs.
+3. **Data retention and partitioning:** Add retention and table partitioning policies for append-only tables (`usage_entries`, `audit_events`, and `evaluations`).
+4. **Verify GitHub Codespaces:** Run a real Codespaces session end to end and remove the *"was not tried yet"* note from [`README.md`](../README.md).
+
 ## Changes proposed to the original plan
 
 1. **Kubernetes before the console.** Phase 9 runs before Phase 8. Multi-replica behavior is core evidence. The console is not.

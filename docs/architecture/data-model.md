@@ -9,11 +9,15 @@ PostgreSQL is authoritative. Only the control plane connects to it. Each table i
 erDiagram
     TENANTS ||--o{ PROJECTS : owns
     PROJECTS ||--o{ API_KEYS : owns
+    PROJECTS ||--o{ PROMPTS : owns
+    PROMPTS ||--o{ PROMPT_VERSIONS : has
+    PROMPTS ||--o{ PROMPT_ROLLOUTS : "rolled out by"
     TENANTS ||--o{ MEMBERSHIPS : has
     TENANTS ||--o{ LIMITS : "limited by"
     ROUTING_DRAFT ||--o{ POLICY_VERSIONS : "published as"
     POLICY_VERSIONS ||..o{ USAGE_ENTRIES : "named in"
     API_KEYS ||..o{ USAGE_ENTRIES : "named in"
+    PROMPTS ||..o{ USAGE_ENTRIES : "named in"
     TENANTS ||..o{ AUDIT_EVENTS : "named in"
 ```
 
@@ -36,7 +40,7 @@ A dotted line is an ID without a foreign key.
 | --- | --- | --- |
 | `routing_draft` | `id`, `content`, `updated_at`, `row_version` | One row. `content` holds the deployments, prices, and aliases as one document |
 | `policy_versions` | `version`, `content`, `publisher_issuer`, `publisher_subject`, `published_at`, `rolled_back_from` | `PK (version)`. Rows are never updated. Routing only, never keys |
-| `policy_counter` | `id`, `version`, `changed_at` | One row. Raised by every change that a snapshot can show |
+| `policy_counter` | `id`, `version`, `changed_at`, `prompt_bytes` | One row. `version` is raised by every change that a snapshot can show; `prompt_bytes` tracks total active prompt snapshot bytes across all tenants (`prompt_bytes >= 0`) |
 | `limits` (Phase 5) | `tenant_id`, `scope_type`, `scope_id`, `rpm`, `burst`, `tpm`, `concurrency`, `monthly_budget_micro_usd`, `row_version` | `PK (scope_type, scope_id)`. A null value is no limit, and 0 blocks |
 
 Routing was first designed as five tables. [ADR-0010](../adr/0010-policy-versions.md) explains why it is one document.
@@ -47,7 +51,7 @@ Open reservations exist only in Redis.
 
 | Table | Key columns | Constraints |
 | --- | --- | --- |
-| `usage_entries` | `id`, `tenant_id`, `project_id`, `api_key_id`, `request_id`, `attempt_no`, `kind`, `sequence`, `basis`, `outcome`, `alias`, `deployment_id`, `price_version`, `policy_version`, estimated and charged token counts, `cached_input_tokens`, `cache_write_tokens`, `cost_micro_usd`, `trace_id`, `month`, `occurred_at`, `recorded_at` | `UNIQUE (request_id, attempt_no, kind, sequence)`, and only one row per attempt that is not an `adjustment`. Append-only. No foreign keys, see [the design](limits-and-ledger.md#5b-from-estimate-to-ledger) |
+| `usage_entries` | `id`, `tenant_id`, `project_id`, `api_key_id`, `request_id`, `attempt_no`, `kind`, `sequence`, `basis`, `outcome`, `alias`, `deployment_id`, `price_version`, `policy_version`, estimated and charged token counts, `cached_input_tokens`, `cache_write_tokens`, `cost_micro_usd`, `trace_id`, `prompt_id`, `prompt_version`, `month`, `occurred_at`, `recorded_at` | `UNIQUE (request_id, attempt_no, kind, sequence)`, and only one row per attempt that is not an `adjustment`. `(prompt_id IS NULL) = (prompt_version IS NULL)` and `prompt_version >= 1`. Append-only. No foreign keys, see [the design](limits-and-ledger.md#5b-from-estimate-to-ledger) |
 | `budget_totals` | `month`, `scope`, `spent` | Primary key `(month, scope)`. Only a trigger on `usage_entries` and the daily check write it ([ADR-0021](../adr/0021-budget-totals.md)) |
 | `usage_rejects` | `stream_id`, `fields`, `reason`, `recorded_at` | `PK (stream_id)`. Usage events that could not be understood, and second charges for the same attempt |
 
@@ -56,6 +60,7 @@ Open reservations exist only in Redis.
 - `cached_input_tokens` and `cache_write_tokens` are parts of `input_tokens`. They are 0 if the price has no numbers for a cache ([ADR-0022](../adr/0022-prices-with-four-numbers.md)).
 - A correction is a new `adjustment` row holding the difference. The sum of rows is always the current cost.
 - `trace_id` (Phase 8b) is null if the trace of the attempt was not kept, and for entries from before the column. It is only for looking things up. An adjustment gets the value of its charge.
+- `prompt_id` and `prompt_version` (Phase 8c) are both set when a request used a prompt, and both null otherwise. An adjustment inherits them from its attempt.
 
 ### Operations (Phase 4)
 
@@ -71,9 +76,19 @@ Open reservations exist only in Redis.
 | `sessions` | `id_sha256`, `issuer`, `subject`, `display_name`, `created_at`, `last_seen_at` | A transaction sees only the session whose hash it knows |
 | `data_protection_keys` | `name`, `xml`, `created_at` | Keys of ASP.NET Core for the cookies of a sign-in that is under way. They open no session |
 
-### Later (Phase 8)
+### Prompts (Phase 8c)
 
-`prompts`, `prompt_versions`, `prompt_rollouts`, `evaluation_datasets`, `evaluation_runs`, `evaluation_results`. Designed when that phase starts.
+| Table | Key columns | Constraints |
+| --- | --- | --- |
+| `prompts` | `id`, `tenant_id`, `project_id`, `name`, `description`, `owner`, `created_at`, `updated_at`, `row_version` | `PK (id)`, `UNIQUE (tenant_id, id)`, `UNIQUE (project_id, name)`, `FK (tenant_id, project_id)`. `name` matches `^[a-z0-9][a-z0-9-]{0,63}$` and never changes |
+| `prompt_versions` | `prompt_id`, `version`, `tenant_id`, `messages`, `variables`, `note`, `content_sha256`, `snapshot_bytes`, `author_issuer`, `author_subject`, `created_at` | `PK (prompt_id, version)`, `FK (tenant_id, prompt_id)`. `version >= 1`, `snapshot_bytes >= 1`, `content_sha256` is 64 lowercase hex digits. Append-only (INV-17): `tollgate_app` has `SELECT` and `INSERT` only |
+| `prompt_rollouts` | `prompt_id`, `environment`, `sequence`, `tenant_id`, `stable_version`, `new_version`, `percent`, `author_issuer`, `author_subject`, `created_at` | `PK (prompt_id, environment, sequence)`, `FK (tenant_id, prompt_id)`. `environment IN ('development', 'staging', 'production')`, `sequence >= 1`. Highest `sequence` is in force; `stable_version IS NULL` means not in use. Append-only: `tollgate_app` has `SELECT` and `INSERT` only |
+
+All three prompt tables have forced row-level security with `tenant_isolation` (for API requests) and `compiler_read` (for the snapshot compiler). `tollgate_app` can update only `description`, `owner`, `updated_at`, and `row_version` on `prompts`, and `prompt_bytes` on `policy_counter`.
+
+### Later (Phase 8d)
+
+`evaluations`. Designed in [Phase 8d](console-and-prompts.md#8d-evaluation).
 
 ## Rules
 
@@ -83,7 +98,7 @@ Open reservations exist only in Redis.
 - **Transactions.** A configuration change and its audit event commit together. From Phase 5, a revocation, its audit event, and its outbox row commit together. A usage event is deleted from Redis only after its ledger entry is committed.
 - **Duplicates** from the usage stream hit the unique constraint and change nothing.
 - **Migrations** are backward-compatible for one release (expand, then contract) and run as a separate job, never at application startup.
-- **Retention:** sent rows of the `outbox` are deleted after 30 days. The plan for the ledger is 13 months, and for the audit log 12 months, but **nothing deletes them yet**. Prompts and responses are not stored.
+- **Retention:** sent rows of the `outbox` are deleted after 30 days. The plan for the ledger is 13 months, and for the audit log 12 months, but **nothing deletes them yet**. Prompt templates and versions are stored in PostgreSQL and active versions travel in policy snapshots; request inputs, variable values, and model responses are not stored.
 - **Partitioning** `usage_entries` by month is deferred until measured volume needs it. Partitioning would force the partition column into the unique constraint that prevents double charging, so it is not a free change.
 
 ## Why there is no `organizations` table

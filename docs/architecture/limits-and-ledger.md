@@ -86,7 +86,7 @@ The reservation in Redis holds everything that the ledger will need, because the
 | Provider surely did not run it | Nothing, and no entry | | |
 | Unknown | The estimate, in full | `uncertain_hold` | `estimated` |
 
-`outcome` says how the request ended, for example `completed` or `deadline`. The [event contract](../../contracts/usage/usage-event.schema.json) lists all fields.
+`outcome` says how the request ended, for example `completed` or `deadline`. From Phase 8c, `usage_entries` also stores nullable `prompt_id` and `prompt_version` (both present or both null) when a request used a prompt. The [event contract](../../contracts/usage/usage-event.schema.json) lists all fields.
 
 **The month.** An attempt counts in the UTC month in which it was reserved, even if it ends in the next one. So a counter never gets back what it did not hold.
 
@@ -102,7 +102,9 @@ A crash between 2 and 3 repeats the insert, which changes nothing. An event that
 
 The ledger has no foreign keys to tenants or keys: what was spent must be stored, even if something else is wrong. The application can add entries, but not change or delete them.
 
-**Report.** `GET /admin/v1/tenants/{tenant}/usage` sums one month by day, project, key, model, or deployment. It comes from the ledger, so it can be some seconds behind the counters.
+**Report.** `GET /admin/v1/tenants/{tenant}/usage` sums one month by `day`, `project`, `api_key`, `alias`, `deployment`, `prompt`, or `prompt_version` (`<prompt_id>@v<version>`). It comes from the ledger, so it can be some seconds behind the counters.
+
+**Prompt snapshot size limits (Phase 8c).** Active prompt versions travel in the policy snapshot so gateways can render them without calling the control plane. To keep snapshots bounded, active versions are capped at **1 MiB (1,048,576 bytes) per tenant** and **16 MiB (16,777,216 bytes) across all tenants**, counted in serialized snapshot JSON bytes (`prompt_versions.snapshot_bytes`). Each active version is counted once per prompt even if used in multiple environments, and disabled tenants and projects still count. Exceeding either cap returns `409 Conflict`; shrinking or keeping the same byte total is always allowed.
 
 ## 5c: when things break
 

@@ -122,7 +122,7 @@ Measured on one laptop, with a fake provider that answers at once. The [benchmar
 | [`contracts/`](contracts) | OpenAPI, JSON Schema | What both sides agree on. Go and .NET test the same files |
 | [`deploy/`](deploy) | Docker Compose, Helm | Local setups, the Kubernetes chart, dashboard, and alert rules |
 | [`tests/`](tests) | Python, k6 | Whole system, faults, Kubernetes, load, and tests of the tests |
-| [`console/`](console) | Angular 22 | Web console, in English and Vietnamese. The control plane serves it. **Prompts and evaluation are not built yet** |
+| [`console/`](console) | Angular 22 | Web console, in English and Vietnamese. The control plane serves it. **Evaluation is not built yet** |
 
 Three ideas carry the design:
 
@@ -176,7 +176,7 @@ The evidence says what was run, with which result, and what it does not show.
 | 7 | [Observability and load](docs/architecture/observability-and-load.md) | [7a](docs/guides/review/phase-7a.md), [7b](docs/guides/review/phase-7b.md), [7c](docs/guides/review/phase-7c.md) | [7a](docs/evidence/phase-7.md#phase-7a), [7b](docs/evidence/phase-7.md#phase-7b), [7c](docs/evidence/phase-7.md#phase-7c) |
 | 9 | [Kubernetes](docs/architecture/kubernetes.md) | [9a](docs/guides/review/phase-9a.md), [9b](docs/guides/review/phase-9b.md), [9c](docs/guides/review/phase-9c.md) | [9a](docs/evidence/phase-9.md#phase-9a), [9b](docs/evidence/phase-9.md#phase-9b), [9c](docs/evidence/phase-9.md#phase-9c) |
 | 10 | [Correct costs](docs/architecture/correct-costs.md) | [10](docs/guides/review/phase-10.md) | [10](docs/evidence/phase-10.md) |
-| 8 | [Console and prompts](docs/architecture/console-and-prompts.md), [drawings](docs/design/console/README.md) | [8a](docs/guides/review/phase-8a.md), [8b](docs/guides/review/phase-8b.md) | [8a](docs/evidence/phase-8.md#phase-8a), [8b](docs/evidence/phase-8.md#phase-8b) |
+| 8 | [Console and prompts](docs/architecture/console-and-prompts.md), [drawings](docs/design/console/README.md) | [8a](docs/guides/review/phase-8a.md), [8b](docs/guides/review/phase-8b.md), [8c](docs/guides/review/phase-8c.md) | [8a](docs/evidence/phase-8.md#phase-8a), [8b](docs/evidence/phase-8.md#phase-8b), [8c](docs/evidence/phase-8.md#phase-8c) |
 
 </details>
 
@@ -192,7 +192,7 @@ The evidence says what was run, with which result, and what it does not show.
 | 6 | Routing, retries, fallback, and circuits | Done |
 | 7 | Telemetry, fault tests, and load tests | Done |
 | 9 | Kubernetes, signed releases, and a demo | Done, released as [v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0) |
-| 8 | Web console, prompt registry, and evaluation | Part 1 of 4 is merged, part 2 is in review |
+| 8 | Web console, prompt registry, and evaluation | Parts 1 and 2 are merged, part 3 (prompts) is built and in review |
 | 10 | Correct costs, tests with real providers, article and demo | Done, not released yet |
 
 Phase 9 came before Phase 8 [on purpose](docs/ROADMAP.md#changes-proposed-to-the-original-plan). What is still open in each phase is in the [progress table](docs/ROADMAP.md#progress).

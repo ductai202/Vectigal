@@ -81,13 +81,13 @@ What you can also do there, instead of the calls in this guide:
 | --- | --- |
 | 2. Create a tenant | **Tenants**, then create. Its limits open next |
 | 3 and 6. Budget and limits | **Limits** of the tenant, a project, or a key. If somebody else saved first, you see both versions and choose |
-| 4. Projects and keys | Also rename or pause a project, and change the models of a key |
-| 7. See what it cost | **Usage**, one month by day and by project, key, model, or deployment. **Audit log** for who changed what |
+| 4. Projects and keys | Also rename or pause a project, change the models of a key, and manage **Prompts** (versions, comparison, rollouts, and rollbacks) |
+| 7. See what it cost | **Usage**, one month by day and by project, key, model, deployment, prompt, or prompt version. **Audit log** for who changed what |
 | 8. Replace or revoke a key | The buttons next to the key |
 
 A tenant administrator manages the people of a tenant under **Members**. A platform administrator edits the routing draft, reviews the changes, publishes, and can go back to an older version.
 
-**Look up one request.** Each answer of the gateway has the header `x-request-id` (see it with `curl -i`). Open **Request lookup** in the tenant, and paste the ID. It shows each attempt that was charged, with its deployment, tokens, cost, and price version, and the trace ID if the trace was kept. The ledger is a few seconds behind. An attempt that cost nothing is not there. Scripts can use `GET /admin/v1/tenants/{tenant}/requests/{request}`.
+**Look up one request.** Each answer of the gateway has the header `x-request-id` (see it with `curl -i`). Open **Request lookup** in the tenant, and paste the ID. It shows each attempt that was charged, with its deployment, tokens, cost, price version, prompt ID and version (if a prompt was used), and the trace ID if the trace was kept. The ledger is a few seconds behind. An attempt that cost nothing is not there. Scripts can use `GET /admin/v1/tenants/{tenant}/requests/{request}`.
 
 ## 5. Call a model
 
@@ -116,15 +116,48 @@ What a client should do with an error:
 
 | Answer | Meaning | What to do |
 | --- | --- | --- |
+| 400 `invalid_request` | Invalid field, or missing or unknown prompt variable (names the variable, never its value) | Fix the request or variables |
 | 401 `invalid_api_key` | The key is unknown, expired, or revoked | Get a new key |
 | 403 | The key or the tenant may not use this model | Ask the administrator |
+| 404 `prompt_not_found` | The prompt does not exist in this project, or has no active version in this environment | Check `prompt.id` and `prompt.environment` |
+| 413 `request_too_large` | The request body or the messages built from a prompt exceed the size limit | Shorten the input or variable values |
 | 429 `rate_limited`, `token_rate_limited`, `concurrency_limited` | Too much at once | Wait as long as `Retry-After` says. Without it, the request can never pass this limit |
 | 429 `budget_exceeded` | The money of this month is used up | Do not try again. Ask for a bigger budget |
 | 502 | The provider failed, or nobody knows if it did the work | Follow `x-should-retry` |
-| 503 | No provider can answer now, or limits cannot be checked | Try again later |
+| 503 | No provider can answer now, limits cannot be checked, or `prompt_unavailable` if a prompt failed validation | Try again later, or fix the prompt version |
 | A stream without `[DONE]` | The answer is not complete | Do not use it as a full answer |
 
 The [API contract](../architecture/api-contract.md) has every field and every error.
+
+### Use a stored prompt
+
+A tenant administrator can store versioned prompts under a project (in the console under **Prompts**, or via the Admin API) and roll them out to `development`, `staging`, or `production`:
+
+```sh
+PR=$P/prompts/$(admin "$P/prompts" -d '{"name": "support-reply", "description": "Support replies", "owner": "support"}' | field id)
+admin "$PR/versions" -d '{"messages": [{"role": "system", "content": "Help {{customer}} with {{product}}."}], "note": "v1"}'
+admin -X PUT "$PR/environments/production" -H 'If-Match: "0"' -d '{"stable_version": 1}'
+sleep 6
+```
+
+An application calls the gateway with a `prompt` object. `prompt.id` is the prompt's `name`. `environment` defaults to `production`. `variables` fills every `{{name}}` placeholder once. `rollout_key` is optional; with it, a conversation stays on the same version as a rollout percentage increases. `messages` may be `[]` when `prompt` is set:
+
+```sh
+curl -isS "$GATEWAY/chat/completions" -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "chat",
+    "prompt": {
+      "id": "support-reply",
+      "environment": "production",
+      "variables": {"customer": "Kim", "product": "Router X"},
+      "rollout_key": "conversation-8841"
+    },
+    "messages": [{"role": "user", "content": "It does not start."}]
+  }'
+```
+
+The gateway prepends the rendered prompt messages before the client's `messages`, strips `prompt` before calling the provider, and returns the chosen version in the `X-Tollgate-Prompt-Version` response header. With the OpenAI Python SDK, pass it via `extra_body={"prompt": {...}}`.
 
 ## 6. Limit one key
 
@@ -151,7 +184,7 @@ sleep 3
 admin "$T/usage?group_by=project"
 ```
 
-`group_by` can also be `day`, `api_key`, `alias`, or `deployment`. `estimated_cost_micro_usd` is the part of the cost that no provider confirmed. Who changed what is in the audit log:
+`group_by` can also be `day`, `api_key`, `alias`, `deployment`, `prompt`, or `prompt_version`. `estimated_cost_micro_usd` is the part of the cost that no provider confirmed. Who changed what is in the audit log:
 
 ```sh
 admin "$T/audit-events"
@@ -210,10 +243,23 @@ This deletes all data of this guide.
    | `answer_timeout_seconds` | Deployment | How long one call **without** streaming may take, from 1 to 600. Set it well above the slowest normal answer, because an answer that comes later is lost but still charged |
    | `retry_uncertain` | Alias | Also repeat a call that the provider may already have charged, such as after an error 500 from OpenAI. Clients see fewer errors, and one request can cost several times |
 
-   Update all gateways and control planes before you use the two cache prices or `answer_timeout_seconds`. Version 0.1.0 refuses them ([order](../architecture/correct-costs.md#updating-from-v010)).
-4. **Check it** with `GET /policy` on the internal port of the gateway. It lists each model that this gateway cannot call, and why.
+   Update all gateways and control planes before you use the two cache prices, `answer_timeout_seconds`, or prompts (see [Upgrade order](#upgrade-order)).
+4. **Check it** with `GET /policy` on the internal port of the gateway. It lists each model and prompt that this gateway cannot use, and why.
 
 The adapters were tried with [a few real models](../evidence/phase-10.md#10b-real-providers). Set a hard spending limit at the provider too, and start with a small budget. Some OpenAI models refuse tools unless the request says `"reasoning_effort": "none"`, so declare the capability `reasoning_effort` for them.
+
+## Upgrade order
+
+Snapshots and usage events keep their older format until a new feature is used, so upgrades and rollbacks work without downtime when done in order:
+
+1. **Going forward:** run the database migration, update all control planes, and update all gateways **before** setting cache prices, `answer_timeout_seconds`, or rolling out the first prompt. An older gateway (such as `0.1.0`) refuses a snapshot that contains unknown fields or `prompts` and stops serving once its previous snapshot expires after 15 minutes.
+2. **Going back:** before downgrading to `0.1.0`:
+   - Take all prompts out of use in every environment (`PUT .../environments/{env}` with `{"stable_version": null}` and `If-Match`) and remove any new routing fields.
+   - Wait until every gateway has loaded the new policy without prompts and all in-flight prompt requests have finished.
+   - Wait until all usage events have drained into the ledger (`XLEN usage-events` in Redis is `0`). An older control plane rejects usage events carrying `prompt_id` and `prompt_version` into `usage_rejects`, leaving those costs out of the ledger.
+   - Only then install the older control plane and gateway images.
+
+This whole sequence is verified by [`tests/e2e/upgrade.py`](../../tests/e2e/upgrade.py).
 
 ## Next
 

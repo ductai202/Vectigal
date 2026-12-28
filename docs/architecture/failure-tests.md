@@ -8,7 +8,7 @@ Where the tests are:
 
 - Go tests: under `gateway/`, named here as `package.Test`. `server`, `sse`, `admission`, `api`, `policy`, `provider`, and `distribution` are in `gateway/internal/`.
 - .NET tests: [`control-plane/tests/ControlPlane.Tests`](../../control-plane/tests/ControlPlane.Tests), named as `Class.Method`.
-- End to end: [`policy.py`](../../tests/e2e/policy.py), [`telemetry.py`](../../tests/e2e/telemetry.py), [`faults.py`](../../tests/e2e/faults.py), and, in Kubernetes, [`updates.py`](../../tests/e2e/updates.py).
+- End to end: [`policy.py`](../../tests/e2e/policy.py), [`telemetry.py`](../../tests/e2e/telemetry.py), [`faults.py`](../../tests/e2e/faults.py), [`upgrade.py`](../../tests/e2e/upgrade.py), and, in Kubernetes, [`updates.py`](../../tests/e2e/updates.py).
 - Recorded by hand: the [incidents](../incidents/README.md).
 - Alert rules: [`alerts_test.yml`](../../deploy/observability/alerts_test.yml), named by the case.
 
@@ -18,20 +18,23 @@ The main tests for each [invariant](invariants-and-failures.md#invariants), not 
 
 | ID | Tests |
 | --- | --- |
-| INV-01 | `AccessTests.Another_tenant_looks_like_nothing`, `DatabaseTests.A_query_without_a_filter_sees_only_its_tenant`, `DatabaseTests.A_row_cannot_be_written_into_another_tenant` |
+| INV-01 | `AccessTests.Another_tenant_looks_like_nothing`, `DatabaseTests.A_query_without_a_filter_sees_only_its_tenant`, `DatabaseTests.A_row_cannot_be_written_into_another_tenant`, `PromptTests.Prompt_tables_have_forced_rls_tenant_isolation_and_compiler_read`, `server.TestPromptNotFoundIdenticalAcrossIsolationCases` |
 | INV-02 | `policy.TestNoDecisionBreaksAHardRule` |
-| INV-03 | `policy.TestAuthenticate`, `server.TestAcceptance06InvalidKeysLookTheSame`, `admission.TestAMarkerRevokesAtEveryScope`. The time is in the [benchmarks](../benchmarks/README.md) |
+| INV-03 | `policy.TestAuthenticate`, `server.TestAcceptance06InvalidKeysLookTheSame`, `admission.TestAMarkerRevokesAtEveryScope`, `PromptTests.Compiled_snapshot_omits_prompts_when_unused_and_keeps_key_revocation_on_rollback`. The time is in the [benchmarks](../benchmarks/README.md) |
 | INV-04 | `admission.TestGatewaysTogetherNeverPassALimit`, `server.TestGatewaysShareOneConcurrencyLimit`, `updates.py` (`one_limit`) |
 | INV-05 | `BudgetTotalTests`, `admission.TestClosingChargesOnceAndWritesOneEvent`, `UsageTests.Every_attempt_is_charged_once_however_often_and_in_whatever_order_events_arrive` |
 | INV-06 | `server.TestAcceptance03InterruptedStreamIsNeverComplete`, `server.TestConformanceCutAtEveryEventBoundary` |
 | INV-07 | `server.TestOutputOfTwoAttemptsNeverMixes` |
 | INV-08 | `server.TestChargesWhatWasReallyUsed`, the tests in `server/cost_test.go`, `admission.TestSweepChargesWhatNobodyClosed`, `updates.py` (`killed`) |
 | INV-09 | `distribution.TestFreshnessDuringAnOutage`, `distribution.TestTheExactLimits` |
-| INV-10 | `server.TestAcceptance09TelemetryHoldsNoSecretsOrContent`, `AuditTests.Secrets_and_tokens_never_reach_logs_or_audit`, `telemetry.py` |
+| INV-10 | `server.TestAcceptance09TelemetryHoldsNoSecretsOrContent`, `server.TestPromptINV10CanaryAndTelemetry`, `AuditTests.Secrets_and_tokens_never_reach_logs_or_audit`, `PromptTests.Audit_events_have_hashes_and_zero_template_text`, `telemetry.py` |
 | INV-11 | `api.TestEveryOpenAIFieldIsHonoredOrRejected`, `provider.TestAnthropicHonorsOrRefusesEveryField` |
-| INV-12 | `server.TestEveryAttemptHasItsOwnReservation`, `policy.py` |
+| INV-12 | `server.TestEveryAttemptHasItsOwnReservation`, `server.TestPromptReservationCoversBuiltMessages`, `policy.py` |
 | INV-13 | `server.TestEveryRequestRecordsPolicyVersion`, `server.TestOneRequestUsesOneSnapshot` |
 | INV-14 | `server.TestOutputOfTwoAttemptsNeverMixes`, which includes tool calls. The gateway has no code that runs a tool |
+| INV-15 | `server.TestRetryAndFallbackKeepPromptVersionAndMessages`, `server.TestSnapshotSwapMidRequestKeepsStartingPromptVersion` |
+| INV-16 | `SessionTests` (cookie without console header and cross-origin checks) |
+| INV-17 | `PromptTests.Published_prompt_versions_and_rollouts_cannot_be_changed_or_deleted_by_app_role` |
 
 ## Provider and stream
 
@@ -77,3 +80,20 @@ Not one of the 22 scenarios. The [Phase 7 design](observability-and-load.md#7b-f
 | Case | Tests | Coverage | Remark |
 | --- | --- | --- | --- |
 | Redis is slow | `tests/e2e/faults.py` (`slow`), `server.TestASilentRedisIsNotWaitedForLong`, `admission.TestASilentRedisLeavesTheOutcomeOpen`, `admission.TestALostAnswerIsNotAskedAgain` | Full | Pauses of 0.4 s only cost time. During one of 4 s, requests are refused after 1 s |
+
+## Prompts (Phase 8c)
+
+Covers every row of the [Phase 8c failure table](console-and-prompts.md#8c-prompts).
+
+| Case | Tests | Coverage | Remark |
+| --- | --- | --- | --- |
+| Retry or fallback during a rollout keeps one version and identical messages | `server.TestRetryAndFallbackKeepPromptVersionAndMessages` | Full | Tested at 50% without `rollout_key` across fallback and retry |
+| New snapshot arrives during a request | `server.TestSnapshotSwapMidRequestKeepsStartingPromptVersion` | Full | Swaps snapshot between attempt 1 and attempt 2 |
+| 1 MiB variable referenced 1,000 times refuses with 413 before allocating | `policy.TestRenderSizeOverflowRefusedBeforeAllocating`, `server.TestPromptVariableErrorsAndBuiltSizeLimit` | Full | Checks `runtime.MemStats` stays under 64 KiB |
+| Variable containing `{{other}}` stays literal | `policy.TestRenderVariableSubstitutionAndErrors`, `policy.TestTemplatesContract`, `PromptTests.Shared_valid_templates_parse_and_render_as_specified` | Full | Single-pass substitution on both sides |
+| Go and .NET disagree or a snapshot contains a broken prompt | `policy.TestTemplatesContract`, `PromptTests.Shared_valid_templates_parse_and_render_as_specified`, `PromptTests.Shared_invalid_templates_are_refused`, `policy.TestBrokenPromptIsIsolatedFromRestOfSnapshot`, `server.TestBrokenPromptReturns503WhileValidPromptSucceeds` | Full | Broken prompt returns `503 prompt_unavailable` alone; valid prompts and `/readyz` stay up |
+| Upgrade from `0.1.0`, use a prompt, drain, and downgrade back to `0.1.0` | `tests/e2e/upgrade.py` | Full | Verifies `usage_rejects == 0`, ledger matches `budget_totals`, and no policy problem |
+| Concurrent rollout changes | `PromptTests.Rollouts_concurrency_idempotency_rollback_and_history` | Full | Enforces `If-Match` sequence (`412` on stale ETag) |
+| Rollback after 10% and 50%, after promotion, and repeated rollbacks | `PromptTests.Rollouts_concurrency_idempotency_rollback_and_history` | Full | Always writes the full target state; identical state is idempotent |
+| Tenant 1 MiB and global 16 MiB snapshot size caps | `PromptTests.Size_limits_1mib_tenant_16mib_global_dedup_disabled_and_shrink_always_allowed`, `PromptTests.Snapshot_bytes_matches_serialized_snapshot_version_for_utf8_emoji_and_markup` | Full | Dedupes shared versions per prompt; shrinking is always allowed |
+| Prompt text tries to override instructions | Documented limit | N/A | Variables stay inside their message and cannot add a role |

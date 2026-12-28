@@ -1,6 +1,6 @@
 # Phase 8 Evidence
 
-Each part is tested and recorded on its own. So far: [8a](#phase-8a) and [8b](#phase-8b).
+Each part is tested and recorded on its own. So far: [8a](#phase-8a), [8b](#phase-8b), and [8c](#phase-8c).
 
 ## Phase 8a
 
@@ -96,3 +96,39 @@ The model provider is the scripted fake, and Dex is the identity provider.
 - Only Chrome. Safari refuses secure cookies on `http://localhost`, so there it needs HTTPS also for a trial.
 - axe finds only a part of all accessibility problems. No person with a screen reader has tried it.
 - The Vietnamese texts were not checked by a second person.
+
+## Phase 8c
+
+- Date: 2026-12-28
+- Code: the commit that adds this section
+- Environment: the same laptop and versions as in [8a](#phase-8a), plus Go 1.27 and `golangci-lint` v2.16.0
+
+The model provider is the scripted fake, and Dex is the identity provider.
+
+### Results
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Gateway tests with race detector | `go test -race ./...` in `gateway/` | 8 of 8 packages pass |
+| Gateway linter | `golangci-lint run` in `gateway/` | 0 issues |
+| Control-plane tests, with real PostgreSQL and Redis | `dotnet test` in `control-plane/` | 541 of 541 pass |
+| Control-plane formatting | `dotnet format --no-restore --verify-no-changes --exclude src/ControlPlane/Data/Migrations` in `control-plane/` | 0 issues |
+
+<!-- PLAYWRIGHT_8C -->
+<!-- UPGRADE_8C -->
+
+### Acceptance criteria
+
+| Criterion of 8c | Where |
+| --- | --- |
+| Shared template contract parses and renders identically in Go and .NET | [`policy/prompt_test.go`](../../gateway/internal/policy/prompt_test.go) (`TestTemplatesContract`) and [`PromptTests.cs`](../../control-plane/tests/ControlPlane.Tests/PromptTests.cs) (`Shared_valid_templates_parse_and_render_as_specified`, `Shared_invalid_templates_are_refused`) |
+| 20% rollout, sticky `rollout_key` monotonicity, fallback keeps one version (INV-15), and rollback reaches a running gateway | [`policy/prompt_test.go`](../../gateway/internal/policy/prompt_test.go) (`TestPickVersionBucketingMonotonicityAndFormula`), [`server/prompt_test.go`](../../gateway/internal/server/prompt_test.go) (`TestRetryAndFallbackKeepPromptVersionAndMessages`, `TestSnapshotSwapMidRequestKeepsStartingPromptVersion`), [`PromptTests.cs`](../../control-plane/tests/ControlPlane.Tests/PromptTests.cs), and [`tests/e2e/upgrade.py`](../../tests/e2e/upgrade.py) |
+| Saved prompt versions and rollouts never change (INV-17), forced RLS isolates tenants (INV-01), and every new endpoint enforces roles | [`PromptTests.cs`](../../control-plane/tests/ControlPlane.Tests/PromptTests.cs) (`Published_prompt_versions_and_rollouts_cannot_be_changed_or_deleted_by_app_role`, `Prompt_tables_have_forced_rls_tenant_isolation_and_compiler_read`) and [`AccessTests.cs`](../../control-plane/tests/ControlPlane.Tests/AccessTests.cs) |
+| Template text, variable values, and `rollout_key` never reach logs, traces, metrics, errors, or audit (INV-10) | [`server/prompt_test.go`](../../gateway/internal/server/prompt_test.go) (`TestPromptINV10CanaryAndTelemetry`) and [`PromptTests.cs`](../../control-plane/tests/ControlPlane.Tests/PromptTests.cs) (`Audit_events_have_hashes_and_zero_template_text`) |
+| Size limits (32 KiB version, 1 MiB/tenant, 16 MiB global, `MaxRequestBytes` built messages) and isolated broken-prompt handling | [`policy/prompt_test.go`](../../gateway/internal/policy/prompt_test.go), [`server/prompt_test.go`](../../gateway/internal/server/prompt_test.go), and [`PromptTests.cs`](../../control-plane/tests/ControlPlane.Tests/PromptTests.cs) |
+
+### Limits of this evidence
+
+- Only Chrome for console browser checks. Safari refuses secure cookies on `http://localhost`.
+- Prompt injection through variable values is not prevented; variables stay inside their message and cannot add a role.
+- The Vietnamese prompt UI texts were not checked by a second person.

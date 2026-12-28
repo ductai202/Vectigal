@@ -11,6 +11,7 @@ public sealed class AccessTests(PostgresServer server)
     private const string T = "/tenants/{tenant}";
     private const string P = T + "/projects/{project}";
     private const string K = P + "/keys/{key}";
+    private const string M = P + "/prompts/{prompt}";
 
     /// <summary>The table of the design. Lowest caller allowed: platform, admin, or viewer.</summary>
     private static readonly Dictionary<string, (string Lowest, object? Body)> Operations = new()
@@ -34,6 +35,15 @@ public sealed class AccessTests(PostgresServer server)
         [$"POST {K}/rotate"] = ("admin", new { }),
         [$"POST {K}/revoke"] = ("admin", null),
         [$"PATCH {K}"] = ("admin", new { aliases = Array.Empty<string>() }),
+        [$"GET {P}/prompts"] = ("viewer", null),
+        [$"POST {P}/prompts"] = ("admin", new { name = "another-prompt" }),
+        [$"GET {M}"] = ("viewer", null),
+        [$"PATCH {M}"] = ("admin", new { description = "Updated" }),
+        [$"GET {M}/versions"] = ("viewer", null),
+        [$"POST {M}/versions"] = ("admin", new { messages = new[] { new { role = "user", content = "hi" } } }),
+        [$"GET {M}/versions/{{version}}"] = ("viewer", null),
+        [$"PUT {M}/environments/{{environment}}"] = ("admin", new { stable_version = 1 }),
+        [$"GET {M}/environments/{{environment}}/history"] = ("viewer", null),
         [$"GET {T}/limits"] = ("viewer", null),
         [$"PUT {T}/limits"] = ("platform", new { rpm = 10 }),
         [$"GET {P}/limits"] = ("viewer", null),
@@ -107,7 +117,19 @@ public sealed class AccessTests(PostgresServer server)
         aliases = Array.Empty<object>(),
     };
 
-    private async Task<Reply> Call(Client client, string operation, World tenant, World? inner = null)
+    private async Task<string> CreatePromptAsync(World world)
+    {
+        var owner = server.Api.As(world.Admin);
+        var created = await owner.PostAsync(world.ProjectPath + "/prompts", new { name = "p-" + Guid.NewGuid().ToString("N")[..12] });
+        Assert.True(created.Status == HttpStatusCode.Created, created.Text);
+        var promptId = created["id"];
+        var version = await owner.PostAsync($"{world.ProjectPath}/prompts/{promptId}/versions",
+            new { messages = new[] { new { role = "system", content = "hello" } } });
+        Assert.True(version.Status == HttpStatusCode.Created, version.Text);
+        return promptId;
+    }
+
+    private async Task<Reply> Call(Client client, string operation, World tenant, World? inner = null, string? promptId = null)
     {
         inner ??= tenant;
         var (method, pattern) = (operation.Split(' ')[0], operation.Split(' ')[1]);
@@ -119,6 +141,12 @@ public sealed class AccessTests(PostgresServer server)
             .Replace("{project}", inner.Project, StringComparison.Ordinal)
             .Replace("{member}", inner.Member, StringComparison.Ordinal)
             .Replace("{key}", inner.Key, StringComparison.Ordinal);
+        if (path.Contains("{prompt}", StringComparison.Ordinal))
+        {
+            path = path.Replace("{prompt}", promptId ?? await CreatePromptAsync(inner), StringComparison.Ordinal)
+                .Replace("{version}", "1", StringComparison.Ordinal)
+                .Replace("{environment}", "production", StringComparison.Ordinal);
+        }
         if (path.Contains("{request}", StringComparison.Ordinal))
         {
             var request = "req_" + Guid.NewGuid().ToString("N");
@@ -171,20 +199,21 @@ public sealed class AccessTests(PostgresServer server)
     public async Task Another_tenant_looks_like_nothing(string operation)
     {
         World mine = await World.CreateAsync(server.Api), other = await World.CreateAsync(server.Api);
+        var otherPrompt = operation.Contains("{prompt}", StringComparison.Ordinal) ? await CreatePromptAsync(other) : null;
         var before = await Rows(other);
         var client = server.Api.As(mine.Admin);
 
-        var foreign = await Call(client, operation, other);
-        var missing = await Call(client, operation, other with { Tenant = "ten_missing" });
+        var foreign = await Call(client, operation, other, promptId: otherPrompt);
+        var missing = await Call(client, operation, other with { Tenant = "ten_missing" }, promptId: otherPrompt);
         Assert.Equal(HttpStatusCode.NotFound, foreign.Status);
         Assert.Equal(HttpStatusCode.NotFound, missing.Status);
         Assert.Equal(WithoutTrace(missing.Text), WithoutTrace(foreign.Text));
 
         if (operation.Split(' ')[1].Count(c => c == '{') > 1)
         {
-            // My tenant in the URL, with the other tenant's project, member, or key.
-            Assert.Equal(HttpStatusCode.NotFound, (await Call(client, operation, mine, other)).Status);
-            Assert.Equal(HttpStatusCode.NotFound, (await Call(server.Api.As(ControlPlaneApi.Platform), operation, mine, other)).Status);
+            // My tenant in the URL, with the other tenant's project, member, key, or prompt.
+            Assert.Equal(HttpStatusCode.NotFound, (await Call(client, operation, mine, other, promptId: otherPrompt)).Status);
+            Assert.Equal(HttpStatusCode.NotFound, (await Call(server.Api.As(ControlPlaneApi.Platform), operation, mine, other, promptId: otherPrompt)).Status);
         }
         Assert.Equal(before, await Rows(other));
     }
@@ -200,6 +229,25 @@ public sealed class AccessTests(PostgresServer server)
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync(path + "/rotate", new { })).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(path + "/limits")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.SendAsync("PUT", path + "/limits", new { rpm = 1 }, "\"0\"")).Status);
+    }
+
+    [Fact]
+    public async Task A_prompt_is_found_only_under_its_own_project()
+    {
+        var world = await World.CreateAsync(server.Api);
+        var admin = server.Api.As(world.Admin);
+        var created = await admin.PostAsync(world.ProjectPath + "/prompts", new { name = "scoped-prompt" });
+        await admin.PostAsync($"{world.ProjectPath}/prompts/{created["id"]}/versions",
+            new { messages = new[] { new { role = "system", content = "hi" } } });
+        var second = await admin.PostAsync(world.TenantPath + "/projects", new { name = "Second" });
+        var wrong = $"{world.TenantPath}/projects/{second["id"]}/prompts/{created["id"]}";
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(wrong)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PatchAsync(wrong, new { description = "x" }, "\"1\"")).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(wrong + "/versions")).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync(wrong + "/versions", new { messages = new[] { new { role = "user", content = "x" } } })).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(wrong + "/versions/1")).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.SendAsync("PUT", wrong + "/environments/production", new { stable_version = 1 }, "\"0\"")).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(wrong + "/environments/production/history")).Status);
     }
 
     [Fact]
@@ -284,7 +332,7 @@ public sealed class AccessTests(PostgresServer server)
     private async Task<List<string>> Rows(World world)
     {
         var rows = await Sql.ReadAsync(server.AdminConnection, $"SELECT row_to_json(t)::text FROM tenants t WHERE id = '{world.Tenant}'");
-        foreach (var table in new[] { "memberships", "projects", "api_keys", "limits", "audit_events" })
+        foreach (var table in new[] { "memberships", "projects", "api_keys", "limits", "prompts", "prompt_versions", "prompt_rollouts", "audit_events" })
         {
             rows.AddRange(await Sql.ReadAsync(server.AdminConnection,
                 $"SELECT row_to_json(t)::text FROM {table} t WHERE tenant_id = '{world.Tenant}' ORDER BY t::text"));

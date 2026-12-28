@@ -132,6 +132,10 @@ public sealed class UsageEntry : ITenantOwned
     public required long CostMicroUsd { get; init; }
     /// <summary>The trace of the request, or null if it was not kept. It is only for looking things up.</summary>
     public string? TraceId { get; init; }
+    /// <summary>The prompt that the messages came from, if the request used one.</summary>
+    public string? PromptId { get; init; }
+    /// <summary>The prompt version used by the request, present if and only if <see cref="PromptId"/> is set.</summary>
+    public long? PromptVersion { get; init; }
     /// <summary>The budget month, for example 202612. <see cref="OccurredAt"/> can already be in the next one.</summary>
     public required string Month { get; init; }
     public required DateTimeOffset OccurredAt { get; init; }
@@ -204,6 +208,53 @@ public sealed class PolicyCounter
     public required int Id { get; init; }
     public required long Version { get; init; }
     public required DateTimeOffset ChangedAt { get; init; }
+    /// <summary>Total snapshot JSON bytes of all active prompt versions across all tenants.</summary>
+    public long PromptBytes { get; set; }
+}
+
+/// <summary>A named prompt belonging to one project. Its name never changes.</summary>
+public sealed class Prompt : ITenantOwned, IVersioned
+{
+    public required string Id { get; init; }
+    public required string TenantId { get; init; }
+    public required string ProjectId { get; init; }
+    public required string Name { get; init; }
+    public required string Description { get; set; }
+    public required string Owner { get; set; }
+    public required DateTimeOffset CreatedAt { get; init; }
+    public required DateTimeOffset UpdatedAt { get; set; }
+    public long RowVersion { get; set; } = 1;
+}
+
+/// <summary>One immutable version of a prompt. Rows are never updated or deleted (INV-17).</summary>
+public sealed class PromptVersion : ITenantOwned
+{
+    public required string PromptId { get; init; }
+    public required long Version { get; init; }
+    public required string TenantId { get; init; }
+    public required string Messages { get; init; }
+    public required string[] Variables { get; init; }
+    public string? Note { get; init; }
+    public required string ContentSha256 { get; init; }
+    public required long SnapshotBytes { get; init; }
+    public required string AuthorIssuer { get; init; }
+    public required string AuthorSubject { get; init; }
+    public required DateTimeOffset CreatedAt { get; init; }
+}
+
+/// <summary>One immutable rollout state for a prompt environment. The highest sequence is in force (INV-17).</summary>
+public sealed class PromptRollout : ITenantOwned, IPolicyInput
+{
+    public required string PromptId { get; init; }
+    public required string Environment { get; init; }
+    public required long Sequence { get; init; }
+    public required string TenantId { get; init; }
+    public long? StableVersion { get; init; }
+    public long? NewVersion { get; init; }
+    public int? Percent { get; init; }
+    public required string AuthorIssuer { get; init; }
+    public required string AuthorSubject { get; init; }
+    public required DateTimeOffset CreatedAt { get; init; }
 }
 
 /// <summary>A browser in which a person signed in to the console. Written with SQL, because it is no change that an audit needs.</summary>

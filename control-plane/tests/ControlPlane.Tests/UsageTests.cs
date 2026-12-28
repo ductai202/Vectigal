@@ -85,7 +85,7 @@ public sealed class UsageTests(PostgresServer server, RoutingDatabase database) 
               "kind": "settlement", "sequence": 0, "basis": "provider_reported", "outcome": "completed", "alias": "chat-default",
               "deployment_id": "d_fake", "price_version": 3, "policy_version": 7, "estimated_input_tokens": 40, "estimated_output_tokens": 1024,
               "input_tokens": 25, "output_tokens": 110, "cached_input_tokens": 0, "cache_write_tokens": 0, "cost_micro_usd": 1250, "month": "202612",
-              "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736"
+              "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736", "prompt_id": null, "prompt_version": null
             }
             """);
         Assert.True(JsonNode.DeepEquals(expected, row), row.ToJsonString());
@@ -107,6 +107,18 @@ public sealed class UsageTests(PostgresServer server, RoutingDatabase database) 
             Read($"SELECT input_tokens || ' ' || cached_input_tokens || ' ' || cache_write_tokens FROM usage_entries WHERE request_id = '{id}' ORDER BY sequence");
         Assert.Equal(["100 70 30"], await Counts(request));
         Assert.Equal(["40 0 0", "60 70 30"], await Counts(late));
+        Assert.Equal(0, recorder.Problems);
+    }
+
+    [Fact]
+    public async Task A_prompt_id_and_version_are_stored_together_on_usage_entries()
+    {
+        var request = Request();
+        await Add(Event(request, a => { a["prompt_id"] = "prm_example"; a["prompt_version"] = 3; }));
+        await using var recorder = Start();
+        await Drained();
+        Assert.Equal(["prm_example 3"],
+            await Read($"SELECT prompt_id || ' ' || prompt_version FROM usage_entries WHERE request_id = '{request}'"));
         Assert.Equal(0, recorder.Problems);
     }
 
@@ -357,6 +369,11 @@ public sealed class UsageTests(PostgresServer server, RoutingDatabase database) 
         ["an adjustment"] = Event("canary", result: r => r["kind"] = "adjustment"),
         ["reconciled"] = Event("canary", result: r => r["basis"] = "reconciled"),
         ["another outcome"] = Event("canary", result: r => r["outcome"] = "canary"),
+        ["prompt without version"] = Event("canary", a => a["prompt_id"] = "prm_1"),
+        ["version without prompt"] = Event("canary", a => a["prompt_version"] = 1),
+        ["prompt version 0"] = Event("canary", a => { a["prompt_id"] = "prm_1"; a["prompt_version"] = 0; }),
+        ["bad prompt id"] = Event("canary", a => { a["prompt_id"] = "PRM-BAD"; a["prompt_version"] = 1; }),
+        ["prompt version as text"] = Event("canary", a => { a["prompt_id"] = "prm_1"; a["prompt_version"] = "1"; }),
         // Only the constraint that the test adds refuses this one.
         ["a constraint"] = Event("canary_constraint", a => a["alias"] = "canary-constraint"),
     };

@@ -11,7 +11,7 @@ public sealed record ChargedAttempt(int AttemptNo, string DeploymentId, string O
     long InputTokens, long OutputTokens, long EstimatedInputTokens, long EstimatedOutputTokens, long CostMicroUsd, long PriceVersion, DateTimeOffset OccurredAt);
 
 public sealed record RequestView(string RequestId, string ProjectId, string ApiKeyId, string Alias, long PolicyVersion, string? TraceId,
-    long CostMicroUsd, IReadOnlyList<ChargedAttempt> Attempts);
+    string? PromptId, long? PromptVersion, long CostMicroUsd, IReadOnlyList<ChargedAttempt> Attempts);
 
 public static class RequestEndpoints
 {
@@ -30,8 +30,9 @@ public static class RequestEndpoints
             return Answers.NotFound();
         }
         var last = entries[^1];
+        var prompt = entries.Find(e => e.PromptId is not null);
         return TypedResults.Ok(new RequestView(request, last.ProjectId, last.ApiKeyId, last.Alias, last.PolicyVersion,
-            entries.Find(e => e.TraceId is not null)?.TraceId, attempts.Sum(a => a.CostMicroUsd), attempts));
+            entries.Find(e => e.TraceId is not null)?.TraceId, prompt?.PromptId, prompt?.PromptVersion, attempts.Sum(a => a.CostMicroUsd), attempts));
     }
 
     private static ChargedAttempt Attempt(IGrouping<int, UsageEntry> entries)

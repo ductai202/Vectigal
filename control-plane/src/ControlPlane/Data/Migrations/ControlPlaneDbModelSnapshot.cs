@@ -333,6 +333,12 @@ namespace Tollgate.ControlPlane.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("changed_at");
 
+                    b.Property<long>("PromptBytes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("prompt_bytes");
+
                     b.Property<long>("Version")
                         .HasColumnType("bigint")
                         .HasColumnName("version");
@@ -342,6 +348,8 @@ namespace Tollgate.ControlPlane.Data.Migrations
                     b.ToTable("policy_counter", null, t =>
                         {
                             t.HasCheckConstraint("ck_policy_counter_one_row", "id = 1");
+
+                            t.HasCheckConstraint("ck_policy_counter_prompt_bytes", "prompt_bytes >= 0");
                         });
                 });
 
@@ -419,6 +427,188 @@ namespace Tollgate.ControlPlane.Data.Migrations
                     b.ToTable("projects", null, t =>
                         {
                             t.HasCheckConstraint("ck_projects_status", "status IN ('active', 'disabled')");
+                        });
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.Prompt", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Owner")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("owner");
+
+                    b.Property<string>("ProjectId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("project_id");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "Name")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "ProjectId", "Id");
+
+                    b.ToTable("prompts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_prompts_name", "name ~ '^[a-z0-9][a-z0-9-]{0,63}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.PromptRollout", b =>
+                {
+                    b.Property<string>("PromptId")
+                        .HasColumnType("text")
+                        .HasColumnName("prompt_id");
+
+                    b.Property<string>("Environment")
+                        .HasColumnType("text")
+                        .HasColumnName("environment");
+
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<string>("AuthorIssuer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("author_issuer");
+
+                    b.Property<string>("AuthorSubject")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("author_subject");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("NewVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("new_version");
+
+                    b.Property<int?>("Percent")
+                        .HasColumnType("integer")
+                        .HasColumnName("percent");
+
+                    b.Property<long?>("StableVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("stable_version");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("PromptId", "Environment", "Sequence");
+
+                    b.HasIndex("TenantId", "PromptId");
+
+                    b.ToTable("prompt_rollouts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_prompt_rollouts_environment", "environment IN ('development', 'staging', 'production')");
+
+                            t.HasCheckConstraint("ck_prompt_rollouts_sequence", "sequence >= 1");
+
+                            t.HasCheckConstraint("ck_prompt_rollouts_state", "(stable_version IS NULL AND new_version IS NULL AND percent IS NULL) OR (stable_version >= 1 AND ((new_version IS NULL AND percent IS NULL) OR (new_version >= 1 AND new_version <> stable_version AND percent >= 0 AND percent <= 99)))");
+                        });
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.PromptVersion", b =>
+                {
+                    b.Property<string>("PromptId")
+                        .HasColumnType("text")
+                        .HasColumnName("prompt_id");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.Property<string>("AuthorIssuer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("author_issuer");
+
+                    b.Property<string>("AuthorSubject")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("author_subject");
+
+                    b.Property<string>("ContentSha256")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content_sha256");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Messages")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("messages");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<long>("SnapshotBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("snapshot_bytes");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tenant_id");
+
+                    b.PrimitiveCollection<string[]>("Variables")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("variables");
+
+                    b.HasKey("PromptId", "Version");
+
+                    b.HasIndex("TenantId", "PromptId");
+
+                    b.ToTable("prompt_versions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_prompt_versions_bytes", "snapshot_bytes >= 1");
+
+                            t.HasCheckConstraint("ck_prompt_versions_sha256", "content_sha256 ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_prompt_versions_version", "version >= 1");
                         });
                 });
 
@@ -634,6 +824,14 @@ namespace Tollgate.ControlPlane.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("project_id");
 
+                    b.Property<string>("PromptId")
+                        .HasColumnType("text")
+                        .HasColumnName("prompt_id");
+
+                    b.Property<long?>("PromptVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("prompt_version");
+
                     b.Property<DateTimeOffset>("RecordedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("recorded_at");
@@ -681,6 +879,8 @@ namespace Tollgate.ControlPlane.Data.Migrations
                             t.HasCheckConstraint("ck_usage_entries_kind", "kind IN ('settlement', 'uncertain_hold', 'adjustment')");
 
                             t.HasCheckConstraint("ck_usage_entries_month", "month ~ '^[0-9]{6}$'");
+
+                            t.HasCheckConstraint("ck_usage_entries_prompt", "(prompt_id IS NULL) = (prompt_version IS NULL) AND (prompt_version IS NULL OR prompt_version >= 1)");
                         });
                 });
 
@@ -764,6 +964,36 @@ namespace Tollgate.ControlPlane.Data.Migrations
                     b.HasOne("Tollgate.ControlPlane.Data.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.Prompt", b =>
+                {
+                    b.HasOne("Tollgate.ControlPlane.Data.Project", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProjectId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.PromptRollout", b =>
+                {
+                    b.HasOne("Tollgate.ControlPlane.Data.Prompt", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PromptId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.PromptVersion", b =>
+                {
+                    b.HasOne("Tollgate.ControlPlane.Data.Prompt", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PromptId")
+                        .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -135,5 +135,50 @@ describe('UsagePage', () => {
     expect(screen.text).not.toContain('The striped bar is today');
   });
 
+  it('groups usage by prompt and prompt version', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T10:00:00Z') });
+    const screen = await Screen.open(UsagePage, { tenant: 'ten_1' });
+    void TestBed.inject(Account).load();
+    await screen.answer('/me', me('tenant_viewer'));
+    await screen.answer('/tenants/ten_1', TENANT);
+    await screen.answer('/usage?month=202612&group_by=day', {
+      month: '202612',
+      monthly_budget_micro_usd: null,
+      total: sum(2_000_000),
+      groups: [],
+    });
+    await screen.answer('/usage?month=202612&group_by=project', {
+      month: '202612',
+      monthly_budget_micro_usd: null,
+      total: sum(2_000_000),
+      groups: [],
+    });
+    await screen.answer('/tenants/ten_1/projects', { items: [], next_cursor: null });
+
+    const group = screen.field('Show by') as unknown as HTMLSelectElement;
+    expect([...group.options].map((o) => o.value)).toContain('prompt');
+    expect([...group.options].map((o) => o.value)).toContain('prompt_version');
+
+    group.value = 'prompt';
+    group.dispatchEvent(new Event('change'));
+    await screen.answer('/usage?month=202612&group_by=prompt', {
+      month: '202612',
+      monthly_budget_micro_usd: null,
+      total: sum(2_000_000),
+      groups: [{ key: 'prm_1', ...sum(2_000_000) }],
+    });
+    expect(screen.text).toContain('prm_1');
+
+    group.value = 'prompt_version';
+    group.dispatchEvent(new Event('change'));
+    await screen.answer('/usage?month=202612&group_by=prompt_version', {
+      month: '202612',
+      monthly_budget_micro_usd: null,
+      total: sum(2_000_000),
+      groups: [{ key: 'prm_1@v3', ...sum(2_000_000) }],
+    });
+    expect(screen.text).toContain('prm_1@v3');
+  });
+
   afterEach(() => vi.useRealTimers());
 });

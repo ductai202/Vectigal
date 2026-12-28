@@ -218,3 +218,71 @@ func TestUpstreamRequestAlwaysAsksForUsageAndSetsLimit(t *testing.T) {
 		t.Error("client did not ask for usage")
 	}
 }
+
+func TestPromptParsingValidationAndUpstreamStrip(t *testing.T) {
+	// Valid minimal prompt with empty messages defaults environment to production.
+	req, apiErr := ParseRequest([]byte(`{"model":"chat-default","prompt":{"id":"support-reply"},"messages":[]}`))
+	if apiErr != nil {
+		t.Fatalf("minimal prompt rejected: %+v", apiErr)
+	}
+	if req.Prompt == nil || req.Prompt.ID != "support-reply" || req.Prompt.Environment != "production" || req.Prompt.RolloutKey != "" || len(req.Messages) != 0 {
+		t.Errorf("parsed = %+v, prompt = %+v", req, req.Prompt)
+	}
+
+	// Upstream MUST strip prompt.
+	raw, err := json.Marshal(req.Upstream("fake-1", 512))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), `"prompt"`) {
+		t.Errorf("upstream leaked prompt field: %s", raw)
+	}
+
+	// Full valid prompt with 256-char rollout_key and empty string variable value.
+	key256 := strings.Repeat("a", 256)
+	fullBody := `{"model":"chat-default","prompt":{"id":"support-reply","environment":"staging","rollout_key":"` + key256 + `","variables":{"name":"Kim","empty":""}},"messages":[{"role":"user","content":"hi"}]}`
+	req, apiErr = ParseRequest([]byte(fullBody))
+	if apiErr != nil {
+		t.Fatalf("full prompt rejected: %+v", apiErr)
+	}
+	if req.Prompt.Environment != "staging" || req.Prompt.RolloutKey != key256 || req.Prompt.Variables["name"] != "Kim" || req.Prompt.Variables["empty"] != "" {
+		t.Errorf("full prompt = %+v", req.Prompt)
+	}
+
+	// All invalid prompt cases including explicit JSON null on every field.
+	key257 := strings.Repeat("a", 257)
+	invalid := map[string]struct{ body, code, param string }{
+		"prompt null":              {`{` + minimal + `,"prompt":null}`, "invalid_request", "prompt"},
+		"prompt wrong type":        {`{` + minimal + `,"prompt":"p"}`, "invalid_request", "prompt"},
+		"prompt unknown field":     {`{` + minimal + `,"prompt":{"id":"p","extra":1}}`, "unknown_parameter", "prompt.extra"},
+		"prompt id missing":        {`{` + minimal + `,"prompt":{}}`, "invalid_request", "prompt.id"},
+		"prompt id empty":          {`{` + minimal + `,"prompt":{"id":""}}`, "invalid_request", "prompt.id"},
+		"prompt id null":           {`{` + minimal + `,"prompt":{"id":null}}`, "invalid_request", "prompt.id"},
+		"prompt id wrong type":     {`{` + minimal + `,"prompt":{"id":123}}`, "invalid_request", "prompt.id"},
+		"prompt env null":          {`{` + minimal + `,"prompt":{"id":"p","environment":null}}`, "invalid_request", "prompt.environment"},
+		"prompt env empty":         {`{` + minimal + `,"prompt":{"id":"p","environment":""}}`, "invalid_request", "prompt.environment"},
+		"prompt env invalid":       {`{` + minimal + `,"prompt":{"id":"p","environment":"qa"}}`, "invalid_request", "prompt.environment"},
+		"prompt rollout_key null":  {`{` + minimal + `,"prompt":{"id":"p","rollout_key":null}}`, "invalid_request", "prompt.rollout_key"},
+		"prompt rollout_key empty": {`{` + minimal + `,"prompt":{"id":"p","rollout_key":""}}`, "invalid_request", "prompt.rollout_key"},
+		"prompt rollout_key >256":  {`{` + minimal + `,"prompt":{"id":"p","rollout_key":"` + key257 + `"}}`, "invalid_request", "prompt.rollout_key"},
+		"prompt variables null":    {`{` + minimal + `,"prompt":{"id":"p","variables":null}}`, "invalid_request", "prompt.variables"},
+		"prompt variables array":   {`{` + minimal + `,"prompt":{"id":"p","variables":[]}}`, "invalid_request", "prompt.variables"},
+		"prompt var value null":    {`{` + minimal + `,"prompt":{"id":"p","variables":{"k":null}}}`, "invalid_request", "prompt.variables.k"},
+		"prompt var value int":     {`{` + minimal + `,"prompt":{"id":"p","variables":{"k":42}}}`, "invalid_request", "prompt.variables.k"},
+		"prompt var value bool":    {`{` + minimal + `,"prompt":{"id":"p","variables":{"k":true}}}`, "invalid_request", "prompt.variables.k"},
+		"prompt missing messages":  {`{"model":"chat-default","prompt":{"id":"p"}}`, "invalid_request", "messages"},
+		"prompt null messages":     {`{"model":"chat-default","prompt":{"id":"p"},"messages":null}`, "invalid_request", "messages"},
+		"prompt bad client msg":    {`{"model":"chat-default","prompt":{"id":"p"},"messages":[{"role":"wizard","content":"hi"}]}`, "invalid_request", "messages.0.role"},
+	}
+	for name, tc := range invalid {
+		t.Run(name, func(t *testing.T) {
+			_, apiErr := ParseRequest([]byte(tc.body))
+			if apiErr == nil {
+				t.Fatalf("accepted invalid request: %s", tc.body)
+			}
+			if apiErr.Status != 400 || apiErr.Code != tc.code || apiErr.Param != tc.param {
+				t.Errorf("got %d %s %q, want 400 %s %q (%s)", apiErr.Status, apiErr.Code, apiErr.Param, tc.code, tc.param, apiErr.Message)
+			}
+		})
+	}
+}

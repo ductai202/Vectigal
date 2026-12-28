@@ -91,4 +91,39 @@ describe('RequestPage', () => {
     expect(screen.text).toContain('Cost was corrected');
     expect(screen.text).toContain('Uncertain, charged with its estimate');
   });
+
+  it('shows prompt ID and prompt version when present, and omits them when absent', async () => {
+    const screen = await open('req_5');
+    await screen.answer('/tenants/ten_1/requests/req_5', {
+      request_id: 'req_5',
+      project_id: 'prj_1',
+      api_key_id: 'key_1',
+      alias: 'chat',
+      policy_version: 7,
+      trace_id: null,
+      prompt_id: 'prm_42',
+      prompt_version: 3,
+      cost_micro_usd: 1250,
+      attempts: [{ ...attempt, attempt_no: 1, deployment_id: 'd_1' }],
+    });
+    expect(screen.text).toContain('Prompt');
+    expect(screen.text).toContain('prm_42');
+    expect(screen.text).toContain('Prompt version');
+    expect(screen.text).toContain('3');
+
+    screen.fixture.componentRef.setInput('id', 'req_6');
+    await screen.answer('/tenants/ten_1/requests/req_6', {
+      request_id: 'req_6',
+      project_id: 'prj_1',
+      api_key_id: 'key_1',
+      alias: 'chat',
+      policy_version: 7,
+      trace_id: null,
+      prompt_id: null,
+      prompt_version: null,
+      cost_micro_usd: 1250,
+      attempts: [{ ...attempt, attempt_no: 1, deployment_id: 'd_1' }],
+    });
+    expect(screen.text).not.toContain('Prompt version');
+  });
 });

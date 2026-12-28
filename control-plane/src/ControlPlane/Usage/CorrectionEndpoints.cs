@@ -103,6 +103,8 @@ public static class CorrectionEndpoints
             OutputTokens = 0,
             CostMicroUsd = body.CostMicroUsd - total,
             TraceId = charge.TraceId,
+            PromptId = charge.PromptId,
+            PromptVersion = charge.PromptVersion,
             Month = charge.Month,
             OccurredAt = now,
             RecordedAt = now,

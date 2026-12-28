@@ -1,20 +1,41 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Tollgate.ControlPlane.Data;
+using Tollgate.ControlPlane.Prompts;
 using Tollgate.ControlPlane.Routing;
 
 namespace Tollgate.ControlPlane.Snapshots;
 
 /// <summary>Everything a snapshot is made from, read at one moment.</summary>
 public sealed record SnapshotInput(long Version, DateTimeOffset ChangedAt, RoutingDocument Routing,
-    IReadOnlyList<Tenant> Tenants, IReadOnlyList<Project> Projects, IReadOnlyList<ApiKey> Keys, IReadOnlyList<Limit> Limits);
+    IReadOnlyList<Tenant> Tenants, IReadOnlyList<Project> Projects, IReadOnlyList<ApiKey> Keys, IReadOnlyList<Limit> Limits,
+    IReadOnlyList<Prompt>? Prompts = null, IReadOnlyList<PromptVersion>? PromptVersions = null, IReadOnlyList<PromptRollout>? PromptRollouts = null);
 
 /// <summary>The document of contracts/snapshot/snapshot.schema.json.</summary>
 public sealed record Snapshot(int SchemaVersion, long Version, DateTimeOffset IssuedAt, IReadOnlyList<SnapshotKey> Keys,
-    IReadOnlyList<SnapshotLimit> Limits, IReadOnlyList<SnapshotTenant> Tenants, IReadOnlyList<ModelAlias> Aliases, IReadOnlyList<Deployment> Deployments)
+    IReadOnlyList<SnapshotLimit> Limits, IReadOnlyList<SnapshotTenant> Tenants, IReadOnlyList<ModelAlias> Aliases, IReadOnlyList<Deployment> Deployments,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<SnapshotPrompt>? Prompts = null)
 {
-    public string ToJson() => JsonSerializer.Serialize(this, RoutingDocument.Json);
+    /// <summary>Keeps non-ASCII letters (such as Vietnamese) and markup unescaped so prompt sizes stay true.</summary>
+    public static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    public string ToJson() => JsonSerializer.Serialize(this, Json);
 }
+
+public sealed record SnapshotPrompt(string Id, string TenantId, string ProjectId, string Name,
+    IReadOnlyList<SnapshotPromptEnvironment> Environments, IReadOnlyList<SnapshotPromptVersion> Versions);
+
+public sealed record SnapshotPromptEnvironment(string Name, long StableVersion,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? NewVersion = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Percent = null);
+
+public sealed record SnapshotPromptVersion(long Version, IReadOnlyList<PromptMessage> Messages);
 
 public sealed record SnapshotKey(string Id, string SecretSha256, string TenantId, string ProjectId, DateTimeOffset ExpiresAt, IReadOnlyList<string> Aliases);
 
@@ -63,8 +84,60 @@ public static class SnapshotCompiler
             select new SnapshotLimit(SnakeCase.From(limit.ScopeType.ToString()), limit.ScopeId, limit.Rpm, limit.Burst, limit.Tpm,
                 limit.Concurrency, limit.MonthlyBudgetMicroUsd);
 
+        var prompts = CompilePrompts(input, tenants, projects);
         return new Snapshot(1, input.Version, input.ChangedAt, keys, [.. limits],
             [.. tenants.Values.OrderBy(t => t.Id).Select(t => new SnapshotTenant(t.Id, t.AllowedRegions, t.AllowedRetention))],
-            input.Routing.Aliases, input.Routing.Deployments);
+            input.Routing.Aliases, input.Routing.Deployments, prompts.Count == 0 ? null : prompts);
+    }
+
+    private static List<SnapshotPrompt> CompilePrompts(SnapshotInput input, Dictionary<string, Tenant> tenants, HashSet<(string TenantId, string Id)> projects)
+    {
+        if (input.Prompts is not { Count: > 0 } || input.PromptRollouts is not { Count: > 0 } || input.PromptVersions is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        var rolloutsByPrompt = input.PromptRollouts
+            .GroupBy(r => r.PromptId, StringComparer.Ordinal)
+            .ToDictionary(
+                g => g.Key,
+                g => g.GroupBy(r => r.Environment, StringComparer.Ordinal)
+                    .Select(env => env.OrderByDescending(r => r.Sequence).First())
+                    .Where(r => r.StableVersion is not null)
+                    .OrderBy(r => r.Environment, StringComparer.Ordinal)
+                    .ToList(),
+                StringComparer.Ordinal);
+
+        var versionsByKey = input.PromptVersions.ToDictionary(v => (v.PromptId, v.Version));
+        var compiled = new List<SnapshotPrompt>();
+
+        foreach (var prompt in input.Prompts
+            .Where(p => tenants.ContainsKey(p.TenantId) && projects.Contains((p.TenantId, p.ProjectId)))
+            .OrderBy(p => p.Id, StringComparer.Ordinal))
+        {
+            if (!rolloutsByPrompt.TryGetValue(prompt.Id, out var active) || active.Count == 0)
+            {
+                continue;
+            }
+            var environments = active
+                .Select(r => new SnapshotPromptEnvironment(r.Environment, r.StableVersion!.Value, r.NewVersion, r.Percent))
+                .ToList();
+            var versionNumbers = new SortedSet<long>();
+            foreach (var r in active)
+            {
+                versionNumbers.Add(r.StableVersion!.Value);
+                if (r.NewVersion is { } next)
+                {
+                    versionNumbers.Add(next);
+                }
+            }
+            var versions = versionNumbers
+                .Select(num => versionsByKey[(prompt.Id, num)])
+                .Select(v => new SnapshotPromptVersion(v.Version, JsonSerializer.Deserialize<PromptMessage[]>(v.Messages, Snapshot.Json)!))
+                .ToList();
+            compiled.Add(new SnapshotPrompt(prompt.Id, prompt.TenantId, prompt.ProjectId, prompt.Name, environments, versions));
+        }
+
+        return compiled;
     }
 }

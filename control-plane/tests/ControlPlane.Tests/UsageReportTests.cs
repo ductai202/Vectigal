@@ -172,6 +172,49 @@ public sealed class UsageReportTests(PostgresServer server)
         Assert.Equal("", reason);
         Assert.Null(entry.TraceId);
     }
+
+    [Fact]
+    public async Task Usage_can_be_grouped_by_prompt_and_prompt_version_and_request_lookup_shows_them()
+    {
+        var world = await World.CreateAsync(server.Api);
+        await Ledger.AddAsync(server.AdminConnection, world.Tenant, $"{world.Tenant}_p1", 1000, promptId: "prm_alpha", promptVersion: 1);
+        await Ledger.AddAsync(server.AdminConnection, world.Tenant, $"{world.Tenant}_p2", 400, promptId: "prm_alpha", promptVersion: 2);
+        await Ledger.AddAsync(server.AdminConnection, world.Tenant, $"{world.Tenant}_p3", 500, promptId: "prm_beta", promptVersion: 1);
+        await Ledger.AddAsync(server.AdminConnection, world.Tenant, $"{world.Tenant}_noprompt", 200);
+
+        // Manual correction preserves prompt_id and prompt_version on the adjustment row.
+        var corrected = await server.Api.As(ControlPlaneApi.Platform).PostAsync(world.TenantPath + "/usage/corrections",
+            new { request_id = $"{world.Tenant}_p1", attempt_no = 1, cost_micro_usd = 900, reason = "Discount" });
+        Assert.True(corrected.Status == HttpStatusCode.OK, corrected.Text);
+
+        var byPrompt = await Report(world, "?month=202612&group_by=prompt");
+        Assert.Equal("4 4 40 400 2000 0 0", Numbers(byPrompt.Json.GetProperty("total")));
+        Assert.Equal(
+        [
+            "prm_alpha: 2 2 20 200 1300 0 0",
+            "prm_beta: 1 1 10 100 500 0 0",
+        ], Groups(byPrompt));
+
+        var byVersion = await Report(world, "?month=202612&group_by=prompt_version");
+        Assert.Equal("4 4 40 400 2000 0 0", Numbers(byVersion.Json.GetProperty("total")));
+        Assert.Equal(
+        [
+            "prm_alpha@v1: 1 1 10 100 900 0 0",
+            "prm_beta@v1: 1 1 10 100 500 0 0",
+            "prm_alpha@v2: 1 1 10 100 400 0 0",
+        ], Groups(byVersion));
+
+        // Request lookup returns prompt_id and prompt_version when present, null when absent.
+        var withPrompt = await server.Api.As(world.Viewer).GetAsync($"{world.TenantPath}/requests/{world.Tenant}_p2");
+        Assert.Equal(HttpStatusCode.OK, withPrompt.Status);
+        Assert.Equal("prm_alpha", withPrompt["prompt_id"]);
+        Assert.Equal(2, withPrompt.Json.GetProperty("prompt_version").GetInt64());
+
+        var withoutPrompt = await server.Api.As(world.Viewer).GetAsync($"{world.TenantPath}/requests/{world.Tenant}_noprompt");
+        Assert.Equal(HttpStatusCode.OK, withoutPrompt.Status);
+        Assert.Equal(JsonValueKind.Null, withoutPrompt.Json.GetProperty("prompt_id").ValueKind);
+        Assert.Equal(JsonValueKind.Null, withoutPrompt.Json.GetProperty("prompt_version").ValueKind);
+    }
 }
 
 /// <summary>Adds rows to the ledger by hand.</summary>
@@ -184,9 +227,12 @@ public static class Ledger
 
     public static Task AddAsync(string connection, string tenant, string request, long cost, string kind = "settlement", string basis = "provider_reported",
         int attempt = 1, int sequence = 0, string month = "202612", string at = "2026-12-05T10:00:00Z", string project = "p_1", string key = "k_1",
-        string alias = "chat", string deployment = "d_1", long input = 10, long output = 100, string outcome = "completed", string recorded = "now()") =>
-        Sql.RunAsync(connection, Insert($"""
+        string alias = "chat", string deployment = "d_1", long input = 10, long output = 100, string outcome = "completed", string recorded = "now()",
+        string? promptId = null, long? promptVersion = null) =>
+        Sql.RunAsync(connection, $"""
+            INSERT INTO usage_entries (tenant_id, project_id, api_key_id, request_id, attempt_no, kind, sequence, basis, outcome, alias, deployment_id, price_version,
+                policy_version, estimated_input_tokens, estimated_output_tokens, input_tokens, output_tokens, cost_micro_usd, month, occurred_at, recorded_at, prompt_id, prompt_version)
             VALUES ('{tenant}', '{project}', '{key}', '{request}', {attempt}, '{kind}', {sequence}, '{basis}', '{outcome}', '{alias}', '{deployment}', 1, 1,
-                {input}, {output}, {input}, {output}, {cost}, '{month}', '{at}', {recorded})
-            """));
+                {input}, {output}, {input}, {output}, {cost}, '{month}', '{at}', {recorded}, {(promptId is null ? "NULL" : $"'{promptId}'")}, {(promptVersion is null ? "NULL" : promptVersion.Value.ToString(CultureInfo.InvariantCulture))})
+            """);
 }

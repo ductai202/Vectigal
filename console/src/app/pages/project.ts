@@ -36,6 +36,9 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
             @if (data.project.status === 'disabled') {
               <span class="tag">{{ t().projects.paused }}</span>
             }
+            <a class="btn" [routerLink]="['/tenants', tenant(), 'projects', project(), 'prompts']">{{
+              t().prompts.link
+            }}</a>
             <a class="btn" [routerLink]="['/tenants', tenant(), 'projects', project(), 'limits']">{{
               t().limits.link
             }}</a>

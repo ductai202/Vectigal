@@ -31,13 +31,14 @@ public static class UsageEndpoints
 
     private static async Task<IResult> ReportAsync(string tenant,
         [FromQuery, Description("A month in UTC, for example 202612. Without it, the current one.")] string? month,
-        [FromQuery(Name = "group_by"), Description("day, project, api_key, alias, or deployment. Without it, only the total.")] string? groupBy,
+        [FromQuery(Name = "group_by"), Description("day, project, api_key, alias, deployment, prompt, or prompt_version. Without it, only the total.")] string? groupBy,
         ControlPlaneDb db, CancellationToken cancel)
     {
         month ??= DateTime.UtcNow.ToString("yyyyMM", CultureInfo.InvariantCulture);
         var input = new Input()
             .Check("month", DateTime.TryParseExact(month, "yyyyMM", CultureInfo.InvariantCulture, DateTimeStyles.None, out _), "Use a year and a month, for example 202612.")
-            .Check("group_by", groupBy is null or "day" or "project" or "api_key" or "alias" or "deployment", "Use day, project, api_key, alias, or deployment.");
+            .Check("group_by", groupBy is null or "day" or "project" or "api_key" or "alias" or "deployment" or "prompt" or "prompt_version",
+                "Use day, project, api_key, alias, deployment, prompt, or prompt_version.");
         if (input.Problem is { } problem)
         {
             return problem;
@@ -54,9 +55,21 @@ public static class UsageEndpoints
             "project" => await ByCostAsync(rows.GroupBy(e => e.ProjectId), cancel),
             "api_key" => await ByCostAsync(rows.GroupBy(e => e.ApiKeyId), cancel),
             "alias" => await ByCostAsync(rows.GroupBy(e => e.Alias), cancel),
+            "prompt" => await ByCostAsync(rows.Where(e => e.PromptId != null).GroupBy(e => e.PromptId!), cancel),
+            "prompt_version" => await ByPromptVersionAsync(rows.Where(e => e.PromptId != null && e.PromptVersion != null), cancel),
             _ => await ByCostAsync(rows.GroupBy(e => e.DeploymentId), cancel),
         };
         return TypedResults.Ok(new UsageReport(month, budget, total ?? new UsageSum(0, 0, 0, 0, 0, 0, 0), groups));
+    }
+
+    private static async Task<List<UsageGroup>> ByPromptVersionAsync(IQueryable<UsageEntry> rows, CancellationToken cancel)
+    {
+        var highest = await Sum(rows.GroupBy(e => new { PromptId = e.PromptId!, PromptVersion = e.PromptVersion!.Value })
+            .OrderByDescending(g => g.Sum(e => e.CostMicroUsd))
+            .ThenBy(g => g.Key.PromptId)
+            .ThenBy(g => g.Key.PromptVersion)
+            .Take(MostGroups)).ToListAsync(cancel);
+        return highest.ConvertAll(g => Group(FormattableString.Invariant($"{g.Key.PromptId}@v{g.Key.PromptVersion}"), g.Value));
     }
 
     private static async Task<List<UsageGroup>> ByDayAsync(IQueryable<UsageEntry> rows, CancellationToken cancel)

@@ -151,7 +151,11 @@ func (p *Poller) poll(ctx context.Context) error {
 	if current == nil || next.Version != current.Version {
 		p.logger.Info("policy in force", "policy_version", next.Version)
 		for _, off := range next.Unusable(p.secrets) {
-			p.logger.Error("model switched off", "deployment", off.ID, "detail", off.Reason)
+			if off.Prompt != "" {
+				p.logger.Error("prompt switched off", "prompt", off.Prompt, "detail", off.Reason)
+			} else {
+				p.logger.Error("model switched off", "deployment", off.ID, "detail", off.Reason)
+			}
 		}
 	}
 	return nil

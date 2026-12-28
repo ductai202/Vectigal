@@ -1,13 +1,16 @@
 package server
 
 import (
+	"fmt"
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ductai202/tollgate-ai/gateway/internal/admission"
 	"github.com/ductai202/tollgate-ai/gateway/internal/api"
+	"github.com/ductai202/tollgate-ai/gateway/internal/policy"
 )
 
 func errInvalidKey() *api.Error {
@@ -74,6 +77,31 @@ func errModel() *api.Error {
 
 func errRegion() *api.Error {
 	return &api.Error{Status: http.StatusForbidden, Type: "permission_error", Code: "region_not_allowed", Param: "model", Message: "Data residency rules do not allow this model."}
+}
+
+func errPromptNotFound() *api.Error {
+	return &api.Error{Status: http.StatusNotFound, Type: "invalid_request_error", Code: "prompt_not_found", Param: "prompt", Message: "This prompt was not found or has no version in this environment."}
+}
+
+func errPromptUnavailable() *api.Error {
+	return &api.Error{Status: http.StatusServiceUnavailable, Type: "api_error", Code: "prompt_unavailable", NoRetry: true, Message: "This prompt cannot be used on this gateway."}
+}
+
+func boundParam(name string) string {
+	const maxLength = 128
+	if len(name) > maxLength {
+		name = strings.ToValidUTF8(name[:maxLength], "") + "..."
+	}
+	return name
+}
+
+func errPromptVariable(err *policy.VariableError) *api.Error {
+	param := boundParam("prompt.variables." + err.Name)
+	name := boundParam(err.Name)
+	if err.Missing {
+		return api.Invalid(param, fmt.Sprintf("Missing required prompt variable %q.", name))
+	}
+	return api.Invalid(param, fmt.Sprintf("Unknown prompt variable %q.", name))
 }
 
 func errProvider(message string, noRetry bool) *api.Error {

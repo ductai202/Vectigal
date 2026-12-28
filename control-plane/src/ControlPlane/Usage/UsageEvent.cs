@@ -38,7 +38,7 @@ public static partial class UsageEvent
     private sealed record Attempt(string RequestId, int AttemptNo, string TenantId, string ProjectId, string ApiKeyId, string Alias,
         string DeploymentId, long PriceVersion, long PolicyVersion, long EstimatedInputTokens, long EstimatedOutputTokens,
         // Any JSON, because a broken value only loses the trace, never the charge.
-        JsonElement TraceParent = default);
+        JsonElement TraceParent = default, string? PromptId = null, long? PromptVersion = null);
 
     private sealed record Result(string Kind, string Basis, string Outcome, long InputTokens, long OutputTokens,
         long CachedInputTokens = 0, long CacheWriteTokens = 0);
@@ -90,6 +90,8 @@ public static partial class UsageEvent
             : !RoutingRules.IsAliasName(a.Alias) ? "alias is not valid."
             : !Ids.IsValid(a.DeploymentId) ? "deployment_id is not valid."
             : a.PriceVersion < 1 || a.PolicyVersion < 1 ? "price_version or policy_version is not valid."
+            : (a.PromptId is null) != (a.PromptVersion is null) ? "prompt_id and prompt_version must appear together."
+            : a.PromptId is not null && (!Ids.IsValid(a.PromptId) || a.PromptVersion < 1) ? "prompt_id or prompt_version is not valid."
             : new[] { a.EstimatedInputTokens, a.EstimatedOutputTokens, r.InputTokens, r.OutputTokens, r.CachedInputTokens, r.CacheWriteTokens }.Any(n => n is < 0 or > MostTokens) ? "A token count is out of range."
             : r.CachedInputTokens + r.CacheWriteTokens > r.InputTokens ? "More input was cached than sent."
             : r.Kind is not (UsageEntry.Settlement or UsageEntry.UncertainHold) ? "kind is not valid."
@@ -124,6 +126,8 @@ public static partial class UsageEvent
             CacheWriteTokens = r.CacheWriteTokens,
             CostMicroUsd = negative ? -cost : cost,
             TraceId = trace is { TraceFlags: ActivityTraceFlags.Recorded } kept ? kept.TraceId.ToString() : null,
+            PromptId = a.PromptId,
+            PromptVersion = a.PromptVersion,
             Month = Text("month"),
             OccurredAt = DateTimeOffset.FromUnixTimeMilliseconds(time),
             RecordedAt = now,

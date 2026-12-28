@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // ChatRequest holds exactly the fields the gateway honors. A field that is not
@@ -17,6 +18,7 @@ import (
 type ChatRequest struct {
 	Model               string          `json:"model"`
 	Messages            []Message       `json:"messages"`
+	Prompt              *PromptRef      `json:"prompt,omitzero"`
 	Stream              bool            `json:"stream,omitzero"`
 	StreamOptions       *StreamOptions  `json:"stream_options,omitzero"`
 	MaxCompletionTokens *int64          `json:"max_completion_tokens,omitzero"`
@@ -34,6 +36,15 @@ type ChatRequest struct {
 	ReasoningEffort     string          `json:"reasoning_effort,omitzero"`
 	N                   *int64          `json:"n,omitzero"`
 	Store               *bool           `json:"store,omitzero"`
+}
+
+// PromptRef asks the gateway to prepend messages from a stored prompt.
+// It is never forwarded to an upstream provider.
+type PromptRef struct {
+	ID          string            `json:"id"`
+	Environment string            `json:"environment,omitzero"`
+	Variables   map[string]string `json:"variables,omitzero"`
+	RolloutKey  string            `json:"rollout_key,omitzero"`
 }
 
 // StreamOptions configures streaming.
@@ -165,7 +176,7 @@ func ParseRequest(body []byte) (*ChatRequest, *Error) {
 	if err := json.Unmarshal(body, request, json.RejectUnknownMembers(true)); err != nil {
 		return nil, decodeError(err)
 	}
-	if apiErr := request.validate(); apiErr != nil {
+	if apiErr := request.validate(fields); apiErr != nil {
 		return nil, apiErr
 	}
 	return request, nil
@@ -199,19 +210,29 @@ func decodeError(err error) *Error {
 // paramName turns a JSON Pointer into a dotted path. It is bounded because the
 // name comes from the client and is echoed back.
 func paramName(pointer jsontext.Pointer) string {
+	return boundParam(strings.Join(slices.Collect(pointer.Tokens()), "."))
+}
+
+func boundParam(name string) string {
 	const maxLength = 128
-	name := strings.Join(slices.Collect(pointer.Tokens()), ".")
 	if len(name) > maxLength {
 		name = strings.ToValidUTF8(name[:maxLength], "") + "..."
 	}
 	return name
 }
 
-func (r *ChatRequest) validate() *Error {
+func (r *ChatRequest) validate(fields map[string]jsontext.Value) *Error {
 	if r.Model == "" {
 		return Invalid("model", "A model is required.")
 	}
-	if len(r.Messages) == 0 {
+	if apiErr := r.validatePrompt(fields["prompt"]); apiErr != nil {
+		return apiErr
+	}
+	rawMessages, hasMessages := fields["messages"]
+	if !hasMessages || rawMessages.Kind() == 'n' {
+		return Invalid("messages", "At least one message is required.")
+	}
+	if len(r.Messages) == 0 && r.Prompt == nil {
 		return Invalid("messages", "At least one message is required.")
 	}
 	for i := range r.Messages {
@@ -258,6 +279,53 @@ func (r *ChatRequest) validate() *Error {
 		return apiErr
 	}
 	return r.validateResponseFormat()
+}
+
+func (r *ChatRequest) validatePrompt(raw jsontext.Value) *Error {
+	if len(raw) == 0 {
+		return nil
+	}
+	if raw.Kind() == 'n' || r.Prompt == nil {
+		return Invalid("prompt", "The value must be an object.")
+	}
+	var fields map[string]jsontext.Value
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return Invalid("prompt", "The value must be an object.")
+	}
+	for _, field := range []string{"id", "environment", "rollout_key", "variables"} {
+		if v, present := fields[field]; present && v.Kind() == 'n' {
+			return Invalid("prompt."+field, "The value must not be null.")
+		}
+	}
+	if r.Prompt.ID == "" {
+		return Invalid("prompt.id", "A prompt id is required.")
+	}
+	if _, present := fields["environment"]; !present {
+		r.Prompt.Environment = "production"
+	} else {
+		switch r.Prompt.Environment {
+		case "development", "staging", "production":
+		default:
+			return Invalid("prompt.environment", "The environment must be development, staging, or production.")
+		}
+	}
+	if _, present := fields["rollout_key"]; present {
+		if n := utf8.RuneCountInString(r.Prompt.RolloutKey); n < 1 || n > 256 {
+			return Invalid("prompt.rollout_key", "The rollout_key must be between 1 and 256 characters.")
+		}
+	}
+	if rawVars, present := fields["variables"]; present {
+		var vars map[string]jsontext.Value
+		if err := json.Unmarshal(rawVars, &vars); err != nil {
+			return Invalid("prompt.variables", "The value must be an object.")
+		}
+		for _, k := range slices.Sorted(maps.Keys(vars)) {
+			if vars[k].Kind() == 'n' {
+				return Invalid(boundParam("prompt.variables."+k), "Variable values must be strings.")
+			}
+		}
+	}
+	return nil
 }
 
 func (m *Message) validate(path string) *Error {
@@ -413,6 +481,7 @@ func (r *ChatRequest) MaxOutput(fallback int64) int64 {
 func (r *ChatRequest) Upstream(model string, defaultMaxOutput int64) *ChatRequest {
 	upstream := *r
 	upstream.Model = model
+	upstream.Prompt = nil
 	limit := r.MaxOutput(defaultMaxOutput)
 	upstream.MaxCompletionTokens, upstream.MaxTokens = &limit, nil
 	upstream.N, upstream.Store = nil, nil

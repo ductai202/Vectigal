@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -42,20 +43,24 @@ type Options struct {
 
 // Snapshot is one complete policy version. It is read-only after Parse.
 type Snapshot struct {
-	SchemaVersion int          `json:"schema_version"`
-	Version       int64        `json:"version"`
-	IssuedAt      time.Time    `json:"issued_at"`
-	Keys          []Key        `json:"keys"`
-	Limits        []Limit      `json:"limits"`
-	Tenants       []Tenant     `json:"tenants"`
-	Aliases       []Alias      `json:"aliases"`
-	Deployments   []Deployment `json:"deployments"`
+	SchemaVersion int              `json:"schema_version"`
+	Version       int64            `json:"version"`
+	IssuedAt      time.Time        `json:"issued_at"`
+	Keys          []Key            `json:"keys"`
+	Limits        []Limit          `json:"limits"`
+	Tenants       []Tenant         `json:"tenants"`
+	Aliases       []Alias          `json:"aliases"`
+	Deployments   []Deployment     `json:"deployments"`
+	Prompts       []jsontext.Value `json:"prompts,omitzero"`
 
-	keys        map[string]*Key
-	tenants     map[string]*Tenant
-	aliases     map[string]*Alias
-	deployments map[string]*Deployment
-	limits      map[string]*Limit // by scope and ID
+	keys            map[string]*Key
+	tenants         map[string]*Tenant
+	aliases         map[string]*Alias
+	deployments     map[string]*Deployment
+	limits          map[string]*Limit // by scope and ID
+	promptsByKey    map[promptKey]*Prompt
+	blockedPrompts  map[promptKey]string
+	unusablePrompts []Unusable
 }
 
 // Key is an API key record. Only the hash of its secret is known.
@@ -229,21 +234,23 @@ func (d *Deployment) Unusable(credential func(ref string) (string, error)) strin
 	return d.Blocked
 }
 
-// Unusable is a deployment that this gateway cannot call.
+// Unusable is a deployment or prompt that this gateway cannot use.
 type Unusable struct {
-	ID     string `json:"deployment"`
+	ID     string `json:"deployment,omitzero"`
+	Prompt string `json:"prompt,omitzero"`
 	Reason string `json:"reason"`
 }
 
-// Unusable lists the deployments that are blocked, or whose credential cannot be
-// read at this moment.
+// Unusable lists the deployments and prompts that are blocked, or whose
+// credential cannot be read at this moment.
 func (s *Snapshot) Unusable(credential func(ref string) (string, error)) []Unusable {
 	off := []Unusable{}
 	for i := range s.Deployments {
 		if reason := s.Deployments[i].Unusable(credential); reason != "" {
-			off = append(off, Unusable{s.Deployments[i].ID, reason})
+			off = append(off, Unusable{ID: s.Deployments[i].ID, Reason: reason})
 		}
 	}
+	off = append(off, s.unusablePrompts...)
 	return off
 }
 
@@ -309,6 +316,7 @@ func (s *Snapshot) validate(options Options) error {
 			return fmt.Errorf("limit %q: %w", name, err)
 		}
 	}
+	s.loadPrompts()
 	return nil
 }
 

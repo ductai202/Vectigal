@@ -48,7 +48,13 @@ Costs that we accept:
 
 ## Implementation
 
-Designed, not built. It is part 8c of the [design](../architecture/console-and-prompts.md#8c-prompts).
+Built in Phase 8c ([review guide](../guides/review/phase-8c.md)):
+
+- **Contracts:** [`contracts/prompts/templates.json`](../../contracts/prompts/templates.json), [`contracts/snapshot/snapshot.schema.json`](../../contracts/snapshot/snapshot.schema.json), [`contracts/usage/usage-event.schema.json`](../../contracts/usage/usage-event.schema.json), and [`contracts/openapi/gateway.v1.yaml`](../../contracts/openapi/gateway.v1.yaml).
+- **Gateway (Go):** [`gateway/internal/policy/prompt.go`](../../gateway/internal/policy/prompt.go) (isolated decoding, single-pass template parsing, checked byte rendering, SHA-256 bucketing), [`gateway/internal/api/request.go`](../../gateway/internal/api/request.go), [`gateway/internal/server/chat.go`](../../gateway/internal/server/chat.go), and [`gateway/internal/admission/admission.go`](../../gateway/internal/admission/admission.go), tested in [`gateway/internal/policy/prompt_test.go`](../../gateway/internal/policy/prompt_test.go) and [`gateway/internal/server/prompt_test.go`](../../gateway/internal/server/prompt_test.go).
+- **Control plane (.NET):** [`PromptEndpoints.cs`](../../control-plane/src/ControlPlane/Prompts/PromptEndpoints.cs), [`PromptTemplates.cs`](../../control-plane/src/ControlPlane/Prompts/PromptTemplates.cs), migration [`20261228021507_Prompts.cs`](../../control-plane/src/ControlPlane/Data/Migrations/20261228021507_Prompts.cs), [`SnapshotCompiler.cs`](../../control-plane/src/ControlPlane/Snapshots/SnapshotCompiler.cs), [`UsageEvent.cs`](../../control-plane/src/ControlPlane/Usage/UsageEvent.cs), [`UsageEndpoints.cs`](../../control-plane/src/ControlPlane/Usage/UsageEndpoints.cs), and [`RequestEndpoints.cs`](../../control-plane/src/ControlPlane/Usage/RequestEndpoints.cs), tested in [`PromptTests.cs`](../../control-plane/tests/ControlPlane.Tests/PromptTests.cs) and [`AccessTests.cs`](../../control-plane/tests/ControlPlane.Tests/AccessTests.cs).
+- **Console (Angular):** prompt management screens under [`console/src/app/pages`](../../console/src/app/pages), routes in [`app.routes.ts`](../../console/src/app/app.routes.ts), and prompt display in [`usage.ts`](../../console/src/app/pages/usage.ts) and [`request.ts`](../../console/src/app/pages/request.ts).
+- **Upgrade/downgrade E2E test:** [`tests/e2e/upgrade.py`](../../tests/e2e/upgrade.py).
 
 ## Consequences
 

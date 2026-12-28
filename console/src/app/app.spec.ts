@@ -13,6 +13,15 @@ describe('App', () => {
     expect(link.getAttribute('href')).toBe('/signin?return=%2Ftenants%2Ften_1%2Fprojects');
   });
 
+  it('keeps the return address when a lazy route is still loading at sign-in', async () => {
+    const screen = await Screen.open(App);
+    const pending = TestBed.inject(Router).navigateByUrl('/tenants/ten_1/projects/prj_1/prompts');
+    await screen.answer('/me', null, 401);
+    await pending;
+    const link = screen.button('Sign in with your company account') as unknown as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/signin?return=%2Ftenants%2Ften_1%2Fprojects%2Fprj_1%2Fprompts');
+  });
+
   it('shows a person without a tenant what to send to an administrator', async () => {
     const screen = await Screen.open(App);
     await screen.answer('/me', me(null));
@@ -66,5 +75,18 @@ describe('App', () => {
     await screen.answer('/me', me(null));
     await screen.press('Tiếng Việt');
     expect(screen.text).toContain('Bạn chưa có quyền truy cập');
+  });
+
+  it('keeps the top-level viewer menu unchanged on tenant projects and adds Prompts inside a project route', async () => {
+    const screen = await Screen.open(App);
+    await TestBed.inject(Router).navigateByUrl('/tenants/ten_1/projects');
+    await screen.answer('/me', me('tenant_viewer'));
+    await screen.answer('/tenants/ten_1', TENANT);
+    const navTexts = () => [...document.querySelectorAll('nav a')].map((a) => a.textContent!.trim());
+    expect(navTexts()).toEqual(['Projects', 'Usage', 'Tenant limits', 'Request lookup']);
+
+    await TestBed.inject(Router).navigateByUrl('/tenants/ten_1/projects/prj_1');
+    await screen.settle();
+    expect(navTexts()).toEqual(['Projects', 'Prompts', 'Usage', 'Tenant limits', 'Request lookup']);
   });
 });

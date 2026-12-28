@@ -39,7 +39,7 @@ public sealed class MigrationTests(PostgresServer server)
             return SnapshotCompiler.Compile(await SnapshotReader.ReadAsync(db, CancellationToken.None), DateTimeOffset.UtcNow);
         }
 
-        await MigrateAsync(owner, "Ledger");
+        await MigrateAsync(owner, "Prompts");
         var upgraded = await Compile();
         Assert.Equal("k_old", Assert.Single(upgraded.Keys).Id);
         Assert.Empty(upgraded.Limits);
@@ -50,7 +50,7 @@ public sealed class MigrationTests(PostgresServer server)
         Assert.Equal(5, Assert.Single((await Compile()).Limits).Rpm);
 
         await MigrateAsync(owner, "Policy");
-        await MigrateAsync(owner, "Ledger");
+        await MigrateAsync(owner, "Prompts");
         var again = await Compile();
         Assert.Equal("k_old", Assert.Single(again.Keys).Id);
         Assert.Empty(again.Limits);
@@ -94,7 +94,7 @@ public sealed class MigrationTests(PostgresServer server)
         var owner = await server.CreateDatabaseAsync("upgrade");
         await MigrateAsync(owner, "Identity");
         await AddOldDataAsync(owner);
-        await MigrateAsync(owner, "Ledger");
+        await MigrateAsync(owner, "Prompts");
 
         await using (var db = Open(owner.Replace("tollgate_owner", "tollgate_app", StringComparison.Ordinal)))
         {
@@ -105,7 +105,7 @@ public sealed class MigrationTests(PostgresServer server)
         }
 
         await MigrateAsync(owner, "Identity");
-        await MigrateAsync(owner, "Ledger");
+        await MigrateAsync(owner, "Prompts");
         await Sql.RunAsync(owner, """
             SELECT set_config('app.platform', 'on', false);
             INSERT INTO audit_events (id, tenant_id, actor_issuer, actor_subject, action, target, changes, occurred_at)

@@ -49,6 +49,8 @@ type exchange struct {
 	stream, includeUsage       bool
 	silence                    *time.Timer // fires when a stream needs a keep-alive. Nil for other requests
 	key                        *policy.Key
+	promptID                   string
+	promptVersion              int64
 	decision                   policy.Decision // every deployment that was considered
 	plan                       *plan
 	permit                     *permit    // of the current attempt, or of the next one
@@ -99,6 +101,10 @@ func (ex *exchange) record(operation string) {
 	if ex.key != nil {
 		attributes = append(attributes,
 			slog.String("tenant_id", ex.key.TenantID), slog.String("project_id", ex.key.ProjectID), slog.String("key_id", ex.key.ID))
+	}
+	if ex.promptID != "" {
+		attributes = append(attributes,
+			slog.String("prompt_id", ex.promptID), slog.Int64("prompt_version", ex.promptVersion))
 	}
 	if alias := ex.decision.Alias; alias != nil {
 		attributes = append(attributes,
@@ -184,6 +190,9 @@ func (ex *exchange) respond(body []byte) error {
 	ex.outcome, ex.status = outcomeCompleted, http.StatusOK
 	ex.w.Header().Set("Content-Type", "application/json")
 	ex.w.Header().Set("Content-Length", strconv.Itoa(len(body))) // so the client does not wait for settle
+	if ex.promptVersion > 0 {
+		ex.w.Header().Set("X-Tollgate-Prompt-Version", strconv.FormatInt(ex.promptVersion, 10))
+	}
 	return ex.write(body)
 }
 

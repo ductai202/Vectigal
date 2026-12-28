@@ -5,7 +5,7 @@ import { Language } from '../core/language';
 import { findItem } from '../core/paged-list';
 import { Problem } from '../ui/problem';
 
-const GROUPS = ['project', 'api_key', 'alias', 'deployment'] as const;
+const GROUPS = ['project', 'api_key', 'alias', 'deployment', 'prompt', 'prompt_version'] as const;
 type Group = (typeof GROUPS)[number];
 
 /** What a tenant spent in one month. */

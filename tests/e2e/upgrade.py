@@ -1,10 +1,11 @@
-"""Updates a running system from release 0.1.0 to this commit, uses the new fields, and goes back again.
+"""Updates a running system from release 0.1.0 to this commit, uses the new fields and prompts, and goes back again.
 
 Usage: python tests/e2e/upgrade.py. Needs only Docker and Python. The order is the one in
-docs/architecture/correct-costs.md: both services first, then the new fields. On the way back, the fields go first.
+docs/guides/using-tollgate.md#upgrade-order: both services first, then the new fields and prompts.
+On the way back, the prompts and new fields go first, and all usage events drain into the ledger before downgrading.
 """
 
-from policy import ADMIN, OPS, admin, admin_token, call, chat, edit, policy, publish, put_limits, system, wait
+from policy import ADMIN, GATEWAY, OPS, admin, admin_token, call, chat, edit, policy, publish, put_limits, system, wait
 
 OLD = {f"TOLLGATE_{name}_IMAGE": f"ghcr.io/ductai202/tollgate-{image}:0.1.0" for name, image in (("GATEWAY", "gateway"), ("CONTROL_PLANE", "control-plane"))}
 NEW = {f"TOLLGATE_{name}_IMAGE": f"tollgate-{image}" for name, image in (("GATEWAY", "gateway"), ("CONTROL_PLANE", "control-plane"))}
@@ -26,6 +27,18 @@ def scenario(compose):
 
     def sql(query):
         return compose("exec", "-T", "postgres", "psql", "-U", "postgres", "-d", "tollgate", "-qAt", "-c", query, capture=True).strip()
+
+    def redis(*command):
+        script = 'REDISCLI_AUTH="$(cat /run/secrets/redis-password)" exec redis-cli "$@"'
+        return compose("exec", "-T", "redis", "sh", "-c", script, "sh", *command, capture=True).split()
+
+    def prompt_chat(prompt_name, variables, model="chat", text="hi"):
+        body = {
+            "model": model,
+            "prompt": {"id": prompt_name, "variables": variables},
+            "messages": [{"role": "user", "content": text}],
+        }
+        return call("POST", GATEWAY + "/chat/completions", key, body)
 
     def calls(model, count=3):
         nonlocal expected
@@ -82,11 +95,47 @@ def scenario(compose):
     ledger("both new")
     totals("with the new fields", "4")
 
-    routing({})
+    # Phase 8c: create a prompt, version 1, roll out to production (100% stable v1), and call through the gateway.
+    prompt = admin("POST", f"{project}/prompts", {"name": "support-reply", "description": "Upgrade test", "owner": "support"})[0]
+    prompt_path = f"{project}/prompts/{prompt['id']}"
+    admin("POST", f"{prompt_path}/versions", {"messages": [{"role": "system", "content": "Help {{customer}}."}], "note": "v1"})
+    _, rollout_etag = admin("PUT", f"{prompt_path}/environments/production", {"stable_version": 1}, etag='"0"')
+
+    def first_prompt_call():
+        status, headers, _ = prompt_chat("support-reply", {"customer": "Kim"})
+        if status == 200:
+            assert headers.get("x-tollgate-prompt-version") == "1", dict(headers)
+            return True
+        assert status == 404, (status, dict(headers))
+        return False
+
+    wait("the gateway serves prompt version 1", first_prompt_call)
+    expected += 1
+    for _ in range(2):
+        status, headers, body = prompt_chat("support-reply", {"customer": "Kim"})
+        assert status == 200 and headers.get("x-tollgate-prompt-version") == "1", (status, dict(headers), body)
+        expected += 1
+    ledger("with a prompt")
+    by_prompt = admin("GET", f"{tenant}/usage?group_by=prompt")[0]
+    assert any(g["key"] == prompt["id"] and g["attempts"] == 3 for g in by_prompt["groups"]), by_prompt
+    by_prompt_version = admin("GET", f"{tenant}/usage?group_by=prompt_version")[0]
+    assert any(g["key"] == f"{prompt['id']}@v1" and g["attempts"] == 3 for g in by_prompt_version["groups"]), by_prompt_version
+    print(f"ok   usage ledger records prompt {prompt['id']} v1 (3 attempts)")
+
+    # Before downgrading to 0.1.0: take all prompts out of use, remove new fields, wait for gateway + event drain.
+    admin("PUT", f"{prompt_path}/environments/production", {"stable_version": None}, etag=rollout_etag)
+    version = routing({})
+    wait("the gateway loads the policy without prompts or new fields", lambda: policy().get("version", 0) >= version and not policy().get("problem"))
+    assert prompt_chat("support-reply", {"customer": "Kim"})[0] == 404
+    ledger("all events in ledger before downgrade")
+    wait("no usage events remain in Redis before downgrade", lambda: redis("XLEN", "usage-events") == ["0"])
+    totals("before downgrade", "4")
+
     start(OLD, "--no-deps", "control-plane", "gateway", "fake-provider")
     calls("cached")
     ledger("back at 0.1.0")
     totals("after the way back, with entries that 0.1.0 wrote", "4")
+    assert sql("SELECT count(*) FROM usage_rejects") == "0", sql("SELECT * FROM usage_rejects")
     assert not policy().get("problem") and not admin("GET", tenant + "/usage/uncertain")[0]["items"], policy()
 
 

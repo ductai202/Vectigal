@@ -1,0 +1,131 @@
+{
+  "description": "Every {{ must start {{name}}. A name has letters, digits, and _, does not start with a digit, and has at most 64 characters. Everything else is text. `variables` are in the order of their first use. Values are inserted once, and are not read as a template.",
+  "valid": [
+    {
+      "template": "Hello",
+      "variables": [],
+      "values": {},
+      "result": "Hello"
+    },
+    {
+      "template": "Hello {{name}}!",
+      "variables": [
+        "name"
+      ],
+      "values": {
+        "name": "Kim"
+      },
+      "result": "Hello Kim!"
+    },
+    {
+      "template": "{{b}}{{a}}{{b}}",
+      "variables": [
+        "b",
+        "a"
+      ],
+      "values": {
+        "a": "1",
+        "b": "2"
+      },
+      "result": "212"
+    },
+    {
+      "template": "{{a}} and {{A}}",
+      "variables": [
+        "a",
+        "A"
+      ],
+      "values": {
+        "a": "small",
+        "A": "large"
+      },
+      "result": "small and large"
+    },
+    {
+      "template": "{{text}}",
+      "variables": [
+        "text"
+      ],
+      "values": {
+        "text": "{{other}} {{text}}"
+      },
+      "result": "{{other}} {{text}}"
+    },
+    {
+      "template": "{{text}}",
+      "variables": [
+        "text"
+      ],
+      "values": {
+        "text": ""
+      },
+      "result": ""
+    },
+    {
+      "template": "{\"a\": {\"b\": \"{{value}}\"}}",
+      "variables": [
+        "value"
+      ],
+      "values": {
+        "value": "}}"
+      },
+      "result": "{\"a\": {\"b\": \"}}\"}}"
+    },
+    {
+      "template": "Xin chào {{ten_khach}}, 你好 😀",
+      "variables": [
+        "ten_khach"
+      ],
+      "values": {
+        "ten_khach": "Hoà \"\\ \n $& $1"
+      },
+      "result": "Xin chào Hoà \"\\ \n $& $1, 你好 😀"
+    },
+    {
+      "template": "{name} } }} {{_x1}}",
+      "variables": [
+        "_x1"
+      ],
+      "values": {
+        "_x1": "y"
+      },
+      "result": "{name} } }} y"
+    },
+    {
+      "template": "{{aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}}",
+      "variables": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "values": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "ok"
+      },
+      "result": "ok"
+    },
+    {
+      "template": "{{a}}}",
+      "variables": [
+        "a"
+      ],
+      "values": {
+        "a": "1"
+      },
+      "result": "1}"
+    }
+  ],
+  "invalid": [
+    "",
+    "{{",
+    "{{}}",
+    "{{ name }}",
+    "{{name",
+    "{{name}",
+    "{{1a}}",
+    "{{a-b}}",
+    "{{a.b}}",
+    "{{{name}}}",
+    "{{tên}}",
+    "{{aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}}",
+    "{{#if a}}x{{/if}}",
+    "ok {{name}} then {{"
+  ]
+}

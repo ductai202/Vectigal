@@ -23,9 +23,9 @@ Each invariant needs a test that **fails when the invariant is broken**. A test 
 | INV-12 | No provider call starts without a reservation for that attempt | Compare the fake provider's call log with reservations | 5 |
 | INV-13 | Every request records the policy version that governed it | Trace and ledger assertion, including during a snapshot swap | 2, 5 |
 | INV-14 | The gateway never executes a tool, nor replays an attempt whose tool call reached the client | Disconnect during a streamed tool call | 3, 6 |
-| INV-15 | One request uses one prompt version, in every attempt | Fallback during a rollout. The ledger shows one version | 8, proposed |
+| INV-15 | One request uses one prompt version, in every attempt | Fallback and snapshot swap during a rollout. The ledger shows one version | 8 |
 | INV-16 | Another website cannot act for a signed-in administrator | Requests with the cookie, but without the console's header or from another origin | 8 |
-| INV-17 | A saved prompt version never changes | Direct SQL as the application's role | 8, proposed |
+| INV-17 | A saved prompt version never changes | Direct SQL as the application's role | 8 |
 
 ## Failure scenarios
 

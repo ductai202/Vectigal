@@ -19,6 +19,22 @@ export const routes: Routes = [
     component: ProjectPage,
     canDeactivate: [(page: ProjectPage) => page.mayLeave()],
   },
+  {
+    path: 'tenants/:tenant/projects/:project/prompts',
+    loadComponent: () => import('./pages/prompts').then((m) => m.PromptsPage),
+  },
+  {
+    path: 'tenants/:tenant/projects/:project/prompts/:prompt',
+    loadComponent: () => import('./pages/prompt').then((m) => m.PromptPage),
+  },
+  {
+    path: 'tenants/:tenant/projects/:project/prompts/:prompt/versions/new',
+    loadComponent: () => import('./pages/prompt-version').then((m) => m.PromptVersionPage),
+  },
+  {
+    path: 'tenants/:tenant/projects/:project/prompts/:prompt/compare',
+    loadComponent: () => import('./pages/prompt-compare').then((m) => m.PromptComparePage),
+  },
   { path: 'tenants/:tenant/projects/:project/limits', component: LimitsPage },
   { path: 'tenants/:tenant/projects/:project/keys/:key/limits', component: LimitsPage },
   { path: 'tenants/:tenant/limits', component: LimitsPage },

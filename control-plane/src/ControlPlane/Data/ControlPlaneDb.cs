@@ -23,6 +23,9 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
     public DbSet<RoutingDraft> RoutingDrafts => Set<RoutingDraft>();
     public DbSet<PolicyVersion> PolicyVersions => Set<PolicyVersion>();
     public DbSet<PolicyCounter> PolicyCounters => Set<PolicyCounter>();
+    public DbSet<Prompt> Prompts => Set<Prompt>();
+    public DbSet<PromptVersion> PromptVersions => Set<PromptVersion>();
+    public DbSet<PromptRollout> PromptRollouts => Set<PromptRollout>();
 
     /// <summary>True after a save that changed something a snapshot is made from.</summary>
     public bool PolicyChanged { get; private set; }
@@ -225,6 +228,7 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
                     "AND estimated_output_tokens >= 0 AND input_tokens >= 0 AND output_tokens >= 0 AND cost_micro_usd >= 0)");
                 t.HasCheckConstraint("ck_usage_entries_cache", "cached_input_tokens >= 0 AND cache_write_tokens >= 0 " +
                     $"AND (kind = '{UsageEntry.Adjustment}' OR cached_input_tokens + cache_write_tokens <= input_tokens)");
+                t.HasCheckConstraint("ck_usage_entries_prompt", "(prompt_id IS NULL) = (prompt_version IS NULL) AND (prompt_version IS NULL OR prompt_version >= 1)");
             });
             // The defaults are for a control plane of v0.1.0, which does not know the columns.
             e.Property(x => x.CachedInputTokens).HasDefaultValue(0L);
@@ -284,8 +288,53 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
         });
         modelBuilder.Entity<PolicyCounter>(e =>
         {
-            e.ToTable("policy_counter", t => t.HasCheckConstraint("ck_policy_counter_one_row", $"id = {PolicyCounter.OnlyId}"));
+            e.ToTable("policy_counter", t =>
+            {
+                t.HasCheckConstraint("ck_policy_counter_one_row", $"id = {PolicyCounter.OnlyId}");
+                t.HasCheckConstraint("ck_policy_counter_prompt_bytes", "prompt_bytes >= 0");
+            });
             e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.PromptBytes).HasDefaultValue(0L);
+        });
+        modelBuilder.Entity<Prompt>(e =>
+        {
+            e.ToTable("prompts", t => t.HasCheckConstraint("ck_prompts_name", "name ~ '^[a-z0-9][a-z0-9-]{0,63}$'"));
+            e.HasAlternateKey(x => new { x.TenantId, x.Id });
+            e.HasIndex(x => new { x.ProjectId, x.Name }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.ProjectId, x.Id });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => new { x.TenantId, x.ProjectId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.TenantId == tenantId);
+        });
+        modelBuilder.Entity<PromptVersion>(e =>
+        {
+            e.ToTable("prompt_versions", t =>
+            {
+                t.HasCheckConstraint("ck_prompt_versions_version", "version >= 1");
+                t.HasCheckConstraint("ck_prompt_versions_bytes", "snapshot_bytes >= 1");
+                t.HasCheckConstraint("ck_prompt_versions_sha256", "content_sha256 ~ '^[0-9a-f]{64}$'");
+            });
+            e.HasKey(x => new { x.PromptId, x.Version });
+            e.Property(x => x.Messages).HasColumnType("jsonb");
+            e.HasOne<Prompt>().WithMany().HasForeignKey(x => new { x.TenantId, x.PromptId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.TenantId == tenantId);
+        });
+        modelBuilder.Entity<PromptRollout>(e =>
+        {
+            e.ToTable("prompt_rollouts", t =>
+            {
+                t.HasCheckConstraint("ck_prompt_rollouts_environment", "environment IN ('development', 'staging', 'production')");
+                t.HasCheckConstraint("ck_prompt_rollouts_sequence", "sequence >= 1");
+                t.HasCheckConstraint("ck_prompt_rollouts_state",
+                    "(stable_version IS NULL AND new_version IS NULL AND percent IS NULL) OR " +
+                    "(stable_version >= 1 AND ((new_version IS NULL AND percent IS NULL) OR " +
+                    "(new_version >= 1 AND new_version <> stable_version AND percent >= 0 AND percent <= 99)))");
+            });
+            e.HasKey(x => new { x.PromptId, x.Environment, x.Sequence });
+            e.HasOne<Prompt>().WithMany().HasForeignKey(x => new { x.TenantId, x.PromptId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.TenantId == tenantId);
         });
 
         foreach (var entity in modelBuilder.Model.GetEntityTypes())

@@ -34,8 +34,11 @@
         "policy_version": { "type": "integer", "minimum": 1 },
         "estimated_input_tokens": { "$ref": "#/$defs/count" },
         "estimated_output_tokens": { "$ref": "#/$defs/count" },
+        "prompt_id": { "$ref": "#/$defs/id", "description": "The prompt that the messages came from. Only for a request that used one. A control plane of v0.1.0 refuses the event." },
+        "prompt_version": { "type": "integer", "minimum": 1, "description": "The version of the prompt, the same for all attempts of a request." },
         "trace_parent": { "type": "string", "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$", "description": "The W3C traceparent of the gateway's span for this attempt, so that the entry in the ledger joins its trace. Its trace ID is stored with the entry, so that a person can find the trace. A broken one is ignored." }
-      }
+      },
+      "dependentRequired": { "prompt_id": ["prompt_version"], "prompt_version": ["prompt_id"] }
     },
     "result": {
       "type": "object",

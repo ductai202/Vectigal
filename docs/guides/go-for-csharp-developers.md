@@ -37,6 +37,7 @@ sequenceDiagram
 | [`server/exchange.go`](../../gateway/internal/server/exchange.go) | State of one request, log line, error response | Middleware with a custom `HttpContext` |
 | [`api/request.go`](../../gateway/internal/api/request.go) | Parses and validates the body | DTOs, `System.Text.Json`, a validator |
 | [`policy/policy.go`](../../gateway/internal/policy/policy.go) | Keys, tenants, and the checks of a snapshot | A domain service over immutable data |
+| [`policy/prompt.go`](../../gateway/internal/policy/prompt.go) | Prompt decoding, templates, rollout bucketing, and rendering | A pure helper over immutable templates |
 | [`policy/route.go`](../../gateway/internal/policy/route.go) | Chooses the deployment | A pure static method with LINQ-like filters and sorting |
 | [`server/routing.go`](../../gateway/internal/server/routing.go) | Collects health, measures speed, maps refusals to errors | The caller of that method, plus a small singleton cache |
 | [`policy/store.go`](../../gateway/internal/policy/store.go) | Holds the snapshot in force and its age | A singleton with a `volatile` field |
@@ -713,6 +714,26 @@ The struct has no name because it is used once, like an anonymous type that you 
 **A local type to avoid recursion.** In `request.go`, `type plain Part` creates a type with the same fields but none of the methods. Decoding into it does not call the custom decoder again. A C# `JsonConverter` has the same problem when it calls the serializer for its own type.
 
 **Sorted map keys.** Go changes map iteration order on purpose. `slices.Sorted(maps.Keys(fields))` makes the error for a bad request the same every time.
+
+### Prompt registry patterns (Phase 8c)
+
+Four Go patterns added in [`policy/prompt.go`](../../gateway/internal/policy/prompt.go), [`api/request.go`](../../gateway/internal/api/request.go), and [`admission/admission.go`](../../gateway/internal/admission/admission.go):
+
+**Delayed per-item decoding with `jsontext.Value`.** `Snapshot.Prompts` is `[]jsontext.Value` instead of `[]Prompt`. The outer snapshot decodes cleanly even if one prompt has bad fields or a bad template; `loadPrompts` then decodes each entry alone with `json.RejectUnknownMembers(true)` and blocks only that prompt. Checking `raw.Kind()` (`'{'`, `'"'`, `'0'`, `'n'`) rejects `null` or wrong JSON types before unmarshaling. In C#, you would deserialize into `JsonElement[]`, check `ValueKind`, and call `elem.Deserialize<T>()` inside a per-item `try`/`catch`.
+
+**`omitzero` in `encoding/json/v2`, and the `null` trap.** Fields like `PromptID string \`json:"prompt_id,omitzero"\`` and `PromptVersion int64 \`json:"prompt_version,omitzero"\`` in `admission.Attempt` (and `Prompts []jsontext.Value \`json:"prompts,omitzero"\`` in `Snapshot`) are omitted when they hold their zero value (`""`, `0`, or `nil`). That keeps snapshots and usage events without prompts byte-for-byte compatible with v0.1.0, like `[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]` in C#. One trap in `encoding/json/v2`: decoding JSON `null` into a `string` silently leaves `""` instead of failing, so `validatePrompt` inspects the raw `map[string]jsontext.Value` and explicitly rejects `v.Kind() == 'n'`.
+
+**Checked byte sizing and pre-allocation before rendering.** Before allocating any rendered prompt string, `PromptVersion.Render` computes the exact JSON-encoded size (`jsonStringContentBytes`) and UTF-8 size using overflow-safe helpers (`addChecked`, `mulChecked`, like C#'s `checked { ... }`). A 1 MiB variable repeated 1,000 times is rejected with `413` before allocating. When rendering proceeds, `b.Grow(utf8Lens[i])` sizes each `strings.Builder` once up front, like `new StringBuilder(capacity)` in C#.
+
+**Zero-allocation `crypto/sha256` bucketing.** `PickVersion` hashes `prompt_id`, `environment`, `new_version`, and `rollout_key` (separated by `0x00` bytes) into a stack array `var sum [sha256.Size]byte` via `h.Sum(sum[:0])`, then reads the first 8 bytes as a big-endian integer:
+
+```go
+var sum [sha256.Size]byte
+h.Sum(sum[:0])
+bucket = binary.BigEndian.Uint64(sum[:8]) % rolloutBucketCount
+```
+
+In C#, the equivalent is `SHA256.HashData(bytes)` (or `TryHashData` into a `stackalloc byte[32]`) followed by `BinaryPrimitives.ReadUInt64BigEndian(sum[..8]) % 10_000`.
 
 ## 6. How the tests work
 

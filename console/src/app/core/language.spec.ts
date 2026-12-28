@@ -56,8 +56,18 @@ describe('Language', () => {
     const names = [
       'limits.units.monthly_budget_micro_usd',
       'usage.groups.deployment',
+      'usage.groups.prompt',
       'routing.kinds.deployment',
       'audit.trace',
+      'request.prompt',
+      'prompts.prompt',
+      'prompts.env.production',
+      'prompts.env.staging',
+      'prompts.env.development',
+      'prompts.roles.system',
+      'prompts.roles.developer',
+      'prompts.roles.user',
+      'prompts.roles.assistant',
     ];
     expect(same).toEqual(['language.en', 'language.vi', ...names]);
   });
@@ -71,5 +81,6 @@ describe('Language', () => {
     expect(vi.limits.burst).toBe('Số yêu cầu dồn tối đa');
     expect(vi.usage.empty).toBe('Không có chi phí trong tháng này.');
     expect(vi.request.outcomes['shutdown']).toBe('Gateway đã tắt');
+    expect(vi.prompts.rollbackTo(7)).toBe('Khôi phục phiên bản 7');
   });
 });

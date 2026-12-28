@@ -89,8 +89,8 @@ Angular 22 needs Node.js 22.22, 24.15, or 26. This machine has 23.9, so the buil
    - A (recommended): Dex. The image is about 50 MB. It proves real OIDC, but has no user management.
    - B: Keycloak. Better known and complete, but plan for about 1.25 GB of memory.
 3. **Separate login systems per tenant (FR-25). Decided: A.**
-   - A (recommended): one trusted issuer, and that system connects the login of each company. Tollgate stays as it is.
-   - B: Tollgate trusts several issuers. More control, but more security code and tests.
+   - A (recommended): one trusted issuer, and that system connects the login of each company. Vectigal stays as it is.
+   - B: Vectigal trusts several issuers. More control, but more security code and tests.
 4. **How an application uses a prompt. Decided: it sends the prompt ID and the variables, and the gateway builds the messages.** Rollout and rollback need no change in the application. The cost is a field that OpenAI does not have in chat completions. The other choice was to fetch the prompt from the control plane, which applications would then need to run.
 5. **How much of this phase. Decided: all four parts.**
 

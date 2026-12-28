@@ -1,4 +1,4 @@
-# Using Tollgate, step by step
+# Using Vectigal, step by step
 
 From an empty system to a key that calls a model, stays within its budget, and is revoked in the end. It takes about 15 minutes and costs nothing, because a fake provider answers.
 

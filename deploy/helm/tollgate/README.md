@@ -1,6 +1,6 @@
-# Tollgate chart
+# Vectigal chart
 
-Installs [Tollgate](https://github.com/ductai202/tollgate-ai), a gateway between your applications and LLM providers with tenants, limits, budgets, fallback, and a usage ledger.
+Installs [Vectigal](https://github.com/ductai202/tollgate-ai), a gateway between your applications and LLM providers with tenants, limits, budgets, fallback, and a usage ledger.
 
 It creates the gateways, the control plane, a job that prepares the database before each installation and update, network policies, and rules that keep enough copies running during maintenance. It does **not** bring PostgreSQL, Redis, an identity provider, or monitoring.
 

@@ -1,6 +1,6 @@
 # Phase 9a Review Guide
 
-Tollgate now runs in Kubernetes. One command creates a cluster on your machine and installs everything. One thing changed in the control plane: outside Development it refuses a connection to PostgreSQL that does not check the certificate. The [design](../../architecture/kubernetes.md) says what must stay true.
+Vectigal now runs in Kubernetes. One command creates a cluster on your machine and installs everything. One thing changed in the control plane: outside Development it refuses a connection to PostgreSQL that does not check the certificate. The [design](../../architecture/kubernetes.md) says what must stay true.
 
 ## Architecture
 

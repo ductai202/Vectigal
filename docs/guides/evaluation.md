@@ -1,6 +1,6 @@
 # Evaluating prompts and models with `tollgate-eval`
 
-`tollgate-eval` is a small Go command-line tool that runs a golden test set through a Tollgate gateway using a normal API key. Every request goes through the same limits, budgets, routing, and usage ledger as application traffic.
+`tollgate-eval` is a small Go command-line tool that runs a golden test set through a Vectigal gateway using a normal API key. Every request goes through the same limits, budgets, routing, and usage ledger as application traffic.
 
 The result file stores only scores, check outcomes, latencies, request IDs, and prompt versions. **It never stores questions, variable values, or model answers.**
 
@@ -93,7 +93,7 @@ To inspect model answers on your terminal while debugging a failing case, pass `
 | Flag | Default | Purpose |
 | --- | --- | --- |
 | `--dataset <path>` | *(required)* | Path to the dataset JSON file. |
-| `--gateway <url>` | *(required)* | Base URL of the Tollgate gateway (for example `http://127.0.0.1:18080`). |
+| `--gateway <url>` | *(required)* | Base URL of the Vectigal gateway (for example `http://127.0.0.1:18080`). |
 | `--key-env <name>` | `TOLLGATE_API_KEY` | Environment variable holding the gateway API key. |
 | `--key-file <path>` | | File containing the gateway API key (trimmed). Takes precedence over `--key-env`. |
 | `--repeat <n>` | `1` | Number of times to run each case (`cases * repeat` must be at most `3000`). |

@@ -49,7 +49,7 @@ python deploy/compose/up.py
 Build the tool and run the sample dataset against the running gateway, following the [evaluation guide](../evaluation.md):
 
 1. Build `tollgate-eval` from `gateway/` (`go build -o ../tollgate-eval ./cmd/tollgate-eval`).
-2. Create a tenant, budget, project, and API key as in [Using Tollgate](../using-tollgate.md), and export `TOLLGATE_API_KEY`.
+2. Create a tenant, budget, project, and API key as in [Using Vectigal](../using-tollgate.md), and export `TOLLGATE_API_KEY`.
 3. Run `./tollgate-eval --dataset docs/examples/eval-dataset.json --gateway http://127.0.0.1:18080 --repeat 2 --out baseline.json`. Inspect `baseline.json` to confirm it contains check outcomes, latencies, and `request_id`s, with zero prompt or answer text.
 4. Upload `baseline.json` either with `--upload` (using `TOLLGATE_TOKEN`) or in the web console under the project's **Evaluations** tab. Open the run to see live cost pulled from the ledger (`cost_requests_found` matching the charged requests).
 5. Run a second time against a changed prompt in `staging` (or with `--baseline baseline.json`) and open **Compare** in the console to inspect worse cases first, errors apart, cost and latency deltas, and the small-sample note.

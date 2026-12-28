@@ -29,7 +29,7 @@ import { Problem } from './ui/problem';
         <div class="app" [class.platform]="account.tenantId() === null && account.role() === 'platform'">
           <header class="sign">
             <div>
-              <div class="name">Tollgate AI</div>
+              <div class="name">Vectigal</div>
               <button
                 type="button"
                 class="menu-button"

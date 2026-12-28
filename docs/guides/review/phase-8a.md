@@ -1,6 +1,6 @@
 # Phase 8a Review Guide
 
-Tollgate has a web console now. A person signs in with the account of their company, creates a project, issues a key, and revokes it. The [design](../../architecture/console-and-prompts.md) says what must stay true.
+Vectigal has a web console now. A person signs in with the account of their company, creates a project, issues a key, and revokes it. The [design](../../architecture/console-and-prompts.md) says what must stay true.
 
 ## Architecture
 

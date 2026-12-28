@@ -1,6 +1,6 @@
 apiVersion: v2
 name: tollgate
-description: Tollgate, a gateway between applications and LLM providers. Installs the gateways and the control plane, with tenants, limits, budgets, fallback, and a usage ledger. Needs PostgreSQL, Redis, and an OpenID Connect provider
+description: Vectigal, a gateway between applications and LLM providers. Installs the gateways and the control plane, with tenants, limits, budgets, fallback, and a usage ledger. Needs PostgreSQL, Redis, and an OpenID Connect provider
 type: application
 version: 0.1.0
 appVersion: 0.1.0

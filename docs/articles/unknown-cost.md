@@ -4,7 +4,7 @@ You send a request to a language model. It is long, and the answer may cost ten 
 
 What did that cost? The provider may never have seen the request. It may have failed at once. Or it wrote the whole answer, billed it, and lost only the way back to you. From your side, all three look the same.
 
-For one call, nobody cares. For a gateway that gives each team a budget, this is the hardest question in the system. This article shows how Tollgate answers it, and what changed when we asked the real providers.
+For one call, nobody cares. For a gateway that gives each team a budget, this is the hardest question in the system. This article shows how Vectigal answers it, and what changed when we asked the real providers.
 
 ## Two easy answers, both wrong
 
@@ -14,7 +14,7 @@ For one call, nobody cares. For a gateway that gives each team a budget, this is
 
 ## Reserve first, settle later
 
-A hotel blocks an amount on your card before you get the room. It does not know yet what you will take from the minibar. Tollgate does the same:
+A hotel blocks an amount on your card before you get the room. It does not know yet what you will take from the minibar. Vectigal does the same:
 
 1. **Before** the call, it estimates the most that this request can cost: the input, plus the longest answer that the request allows. It reserves that amount in the budget. If it does not fit, the request is refused, and no provider is called.
 2. **After** the call, it replaces the reservation with the real cost, from the token counts of the provider.

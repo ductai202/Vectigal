@@ -5,7 +5,7 @@
 
 ## Context
 
-Others should be able to install Tollgate without building it. They must be able to trust that the images come from this repository, were tested, and hold nothing that does not belong there. One person works on this project, so a release must not need many steps by hand.
+Others should be able to install Vectigal without building it. They must be able to trust that the images come from this repository, were tested, and hold nothing that does not belong there. One person works on this project, so a release must not need many steps by hand.
 
 ## Decision
 

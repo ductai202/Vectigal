@@ -1,6 +1,6 @@
 # Phase 9b Review Guide
 
-Phase 9a installed Tollgate in Kubernetes. Phase 9b makes it stay calm while things change: an update, more or fewer gateways, a machine that is emptied, a gateway that is killed. Network rules also limit who may talk to whom. The [design](../../architecture/kubernetes.md#9b-behavior-under-change) says what must stay true. No code of the gateway or the control plane changed.
+Phase 9a installed Vectigal in Kubernetes. Phase 9b makes it stay calm while things change: an update, more or fewer gateways, a machine that is emptied, a gateway that is killed. Network rules also limit who may talk to whom. The [design](../../architecture/kubernetes.md#9b-behavior-under-change) says what must stay true. No code of the gateway or the control plane changed.
 
 ## Workflow
 

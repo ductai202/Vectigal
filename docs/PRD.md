@@ -5,7 +5,7 @@
 
 ## Problem
 
-Teams that call LLM providers directly each solve the same problems separately: provider-specific APIs, outages and rate limits, unbounded spend, scattered credentials, and no shared audit trail. Tollgate AI puts one gateway in front of the providers so that access, routing, cost, and failure handling are governed in one place.
+Teams that call LLM providers directly each solve the same problems separately: provider-specific APIs, outages and rate limits, unbounded spend, scattered credentials, and no shared audit trail. Vectigal puts one gateway in front of the providers so that access, routing, cost, and failure handling are governed in one place.
 
 ## Users
 

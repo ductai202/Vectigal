@@ -1,4 +1,4 @@
-# Tollgate AI
+# Vectigal
 
 **One gateway between your applications and the LLM providers.** It decides who may call which model, reserves the money for each call before it starts, moves to another provider when one fails, and records every cost.
 
@@ -14,6 +14,8 @@
 
 > [!NOTE]
 > This is a portfolio project, not a product. It works and is tested, but it has only run on one laptop and in CI, and nobody has tested its security from outside. The web console covers most daily administration. A few tasks, and everything for scripts, use the Admin API.
+>
+> *Vectigal* (Latin for customs toll / public ledger) was formerly named *Tollgate AI*. The repository slug, container image names, Helm chart name, database roles, headers, and `TOLLGATE_*` environment variables keep their original names so upgrades from `v0.1.0` remain compatible.
 
 ## What it does
 
@@ -30,7 +32,7 @@
 
 ## Use cases
 
-| Situation | What Tollgate does |
+| Situation | What Vectigal does |
 | --- | --- |
 | Several teams share one provider account, and nobody knows who spends what | Each team gets a project, keys, and a budget. The report shows the cost by project, key, model, or day |
 | A program with an error calls a model all night | Its key has a limit for requests and money. It stops there, and the others go on |
@@ -78,7 +80,7 @@ To stop it: `docker compose -f deploy/compose/compose.yaml down`.
 
 ## How to use it
 
-**[Using Tollgate, step by step](docs/guides/using-tollgate.md)** goes from an empty system to a key that calls a model, stays within its budget, and is revoked. Every command was run. It starts with:
+**[Using Vectigal, step by step](docs/guides/using-tollgate.md)** goes from an empty system to a key that calls a model, stays within its budget, and is revoked. Every command was run. It starts with:
 
 ```sh
 python deploy/compose/up.py

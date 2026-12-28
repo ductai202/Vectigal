@@ -44,12 +44,12 @@ export const en = {
     missing: 'It does not exist, or you have no access to it.',
     changed: 'Somebody changed it after you opened it. Load it again, then repeat your change.',
     invalid: 'Some values are not right.',
-    other: 'Something went wrong. If it happens again, tell the people who run Tollgate.',
+    other: 'Something went wrong. If it happens again, tell the people who run Vectigal.',
   },
   signIn: {
     about: 'Projects, keys, budgets, and usage for your AI models.',
     button: 'Sign in with your company account',
-    failed: 'Signing in did not work. Try again. If it happens again, tell the people who run Tollgate.',
+    failed: 'Signing in did not work. Try again. If it happens again, tell the people who run Vectigal.',
     unavailable: 'The sign-in service of your company does not answer. Try again in a few minutes.',
   },
   noAccess: {
@@ -415,7 +415,7 @@ export const en = {
   prompts: {
     title: 'Prompts',
     link: 'Prompts',
-    about: 'Applications send the name and the variables. Tollgate builds the messages.',
+    about: 'Applications send the name and the variables. Vectigal builds the messages.',
     create: 'Create prompt',
     createTitle: 'Create a prompt',
     nameHint: 'Use 1 to 64 lowercase letters, digits, or hyphens, starting with a letter or digit.',
@@ -602,7 +602,7 @@ export const en = {
     metric: 'Metric',
     difference: 'Difference',
     sampleSizeNote: (cases: number) =>
-      `With ${cases} cases, a difference of one or two can be chance — small test sets show clear mistakes, not small differences. Read the changed cases before you decide. Tollgate stores no questions and no answers, so run the tool again to see them.`,
+      `With ${cases} cases, a difference of one or two can be chance — small test sets show clear mistakes, not small differences. Read the changed cases before you decide. Vectigal stores no questions and no answers, so run the tool again to see them.`,
     mismatchTitle: 'Cannot compare these runs',
     mismatchAbout:
       'These two runs used different test sets (different SHA-256). Only runs of the exact same test set can be compared.',
@@ -666,12 +666,12 @@ export const vi: Texts = {
     missing: 'Mục này không tồn tại, hoặc bạn không có quyền xem.',
     changed: 'Có người đã sửa sau khi bạn mở. Hãy tải lại rồi sửa lại.',
     invalid: 'Một số giá trị chưa đúng.',
-    other: 'Đã có lỗi. Nếu lỗi lặp lại, hãy báo cho người vận hành Tollgate.',
+    other: 'Đã có lỗi. Nếu lỗi lặp lại, hãy báo cho người vận hành Vectigal.',
   },
   signIn: {
     about: 'Dự án, khóa, ngân sách và mức sử dụng các mô hình AI của bạn.',
     button: 'Đăng nhập bằng tài khoản công ty',
-    failed: 'Đăng nhập không thành công. Bạn hãy thử lại. Nếu lỗi lặp lại, hãy báo cho người vận hành Tollgate.',
+    failed: 'Đăng nhập không thành công. Bạn hãy thử lại. Nếu lỗi lặp lại, hãy báo cho người vận hành Vectigal.',
     unavailable: 'Dịch vụ đăng nhập của công ty không trả lời. Bạn hãy thử lại sau vài phút.',
   },
   noAccess: {
@@ -1036,7 +1036,7 @@ export const vi: Texts = {
   prompts: {
     title: 'Prompt',
     link: 'Prompt',
-    about: 'Ứng dụng gửi tên prompt và các biến. Tollgate tự ghép thành danh sách tin nhắn.',
+    about: 'Ứng dụng gửi tên prompt và các biến. Vectigal tự ghép thành danh sách tin nhắn.',
     create: 'Tạo prompt',
     createTitle: 'Tạo prompt mới',
     nameHint: 'Dùng 1 đến 64 chữ thường, chữ số hoặc dấu gạch ngang, bắt đầu bằng chữ hoặc số.',
@@ -1221,7 +1221,7 @@ export const vi: Texts = {
     metric: 'Chỉ số',
     difference: 'Chênh lệch',
     sampleSizeNote: (cases) =>
-      `Với ${cases} ca kiểm thử, chênh lệch một hoặc hai ca có thể do ngẫu nhiên — bộ kiểm thử nhỏ giúp phát hiện lỗi rõ ràng chứ không chứng minh khác biệt nhỏ. Hãy đọc các ca đã đổi trước khi quyết định. Tollgate không lưu câu hỏi hay câu trả lời, nên hãy chạy lại công cụ để xem chúng.`,
+      `Với ${cases} ca kiểm thử, chênh lệch một hoặc hai ca có thể do ngẫu nhiên — bộ kiểm thử nhỏ giúp phát hiện lỗi rõ ràng chứ không chứng minh khác biệt nhỏ. Hãy đọc các ca đã đổi trước khi quyết định. Vectigal không lưu câu hỏi hay câu trả lời, nên hãy chạy lại công cụ để xem chúng.`,
     mismatchTitle: 'Không thể so sánh hai lần chạy này',
     mismatchAbout:
       'Hai lần chạy này dùng hai bộ kiểm thử khác nhau (khác mã SHA-256). Chỉ có thể so sánh hai lần chạy cùng một bộ kiểm thử.',

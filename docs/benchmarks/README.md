@@ -228,7 +228,7 @@ Two proxies that do the same small work: check a token, change the model name, a
 
 ## Running totals of the ledger
 
-Measured in Phase 10, apart from the tests above: `python tests/load/totals.py`, with PostgreSQL 18.7 and nothing else of Tollgate. All entries are in one month, for 100 tenants, 1,000 projects, and 10,000 keys. Medians, with the lowest and highest value.
+Measured in Phase 10, apart from the tests above: `python tests/load/totals.py`, with PostgreSQL 18.7 and nothing else of Vectigal. All entries are in one month, for 100 tenants, 1,000 projects, and 10,000 keys. Medians, with the lowest and highest value.
 
 | | 1 million entries | 10 million entries |
 | --- | --- | --- |

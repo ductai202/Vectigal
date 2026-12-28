@@ -6,7 +6,7 @@
 
 ## Goal
 
-Anybody can install Tollgate on a local cluster with documented commands, and see that the guarantees of Phases 4 to 7 still hold there: limits over several pods, no silent end of a stream, and a rollback.
+Anybody can install Vectigal on a local cluster with documented commands, and see that the guarantees of Phases 4 to 7 still hold there: limits over several pods, no silent end of a stream, and a rollback.
 
 ## What must stay true
 

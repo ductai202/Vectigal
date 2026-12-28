@@ -1,6 +1,6 @@
 # Phase 9c Review Guide
 
-Phase 9c is about getting Tollgate to others: tested, scanned, signed, and published with one tag. It also adds a demo that you can show in about four minutes. The [design](../../architecture/kubernetes.md#9c-delivery) says what must stay true. Only one thing changed in the product: the image of the control plane no longer holds the settings of the Development mode.
+Phase 9c is about getting Vectigal to others: tested, scanned, signed, and published with one tag. It also adds a demo that you can show in about four minutes. The [design](../../architecture/kubernetes.md#9c-delivery) says what must stay true. Only one thing changed in the product: the image of the control plane no longer holds the settings of the Development mode.
 
 ## Workflow
 

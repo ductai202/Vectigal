@@ -9,7 +9,7 @@ python deploy/compose/up.py         # starts the whole system with a fake provid
 python deploy/compose/up.py --down  # stops it, and deletes its data
 ```
 
-It writes a token for the administrator, which is valid for 8 hours. The [web console](../console/README.md) is on `http://localhost:18090`. [Using Tollgate, step by step](../docs/guides/using-tollgate.md) continues from there.
+It writes a token for the administrator, which is valid for 8 hours. The [web console](../console/README.md) is on `http://localhost:18090`. [Using Vectigal, step by step](../docs/guides/using-tollgate.md) continues from there.
 
 ## Kubernetes on your machine
 
@@ -99,7 +99,7 @@ python tests/e2e/telemetry.py --keep
 
 | Address | What to look at |
 | --- | --- |
-| <http://127.0.0.1:13000> | Grafana, the dashboard **Tollgate**: start at the top row, then requests, providers, money, ledger, and runtime |
+| <http://127.0.0.1:13000> | Grafana, the dashboard **Vectigal**: start at the top row, then requests, providers, money, ledger, and runtime |
 | <http://127.0.0.1:16686> | Jaeger: pick the service `tollgate-gateway` and open one trace from the request to the ledger. The `trace_id` of a log line finds its trace |
 | <http://127.0.0.1:19090/alerts> | Prometheus: which alerts wait or fire. Nobody is called |
 

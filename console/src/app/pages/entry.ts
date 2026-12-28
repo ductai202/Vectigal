@@ -11,7 +11,7 @@ import { Preferences } from '../ui/preferences';
   template: `
     <main class="road center">
       <div class="big-sign">
-        <h1>Tollgate AI</h1>
+        <h1>Vectigal</h1>
         <p>{{ t().signIn.about }}</p>
         @if (problem(); as text) {
           <p class="note" role="alert">{{ text }}</p>

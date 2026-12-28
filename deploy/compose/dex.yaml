@@ -11,6 +11,6 @@ staticPasswords:
   - { email: new@acme.example, username: Newcomer, userID: newcomer, hashFromEnv: TOLLGATE_CONSOLE_PASSWORD_HASH }
 staticClients:
   - id: tollgate-console
-    name: Tollgate console
+    name: Vectigal console
     secretEnv: TOLLGATE_CONSOLE_CLIENT
     redirectURIs: ["http://localhost:18090/signin/callback"]

@@ -27,7 +27,7 @@ The commands are for the local system from [`full.yaml`](../../deploy/compose/fu
 | --- | --- |
 | Gateway policy and readiness | <http://127.0.0.1:18081/policy>, <http://127.0.0.1:18081/readyz> |
 | Control plane readiness | <http://127.0.0.1:18090/readyz> |
-| Grafana, dashboard **Tollgate** | <http://127.0.0.1:13000> |
+| Grafana, dashboard **Vectigal** | <http://127.0.0.1:13000> |
 | Prometheus, queries and alerts | <http://127.0.0.1:19090> |
 
 With [`faults.yaml`](../../deploy/compose/faults.yaml) there is a second gateway, `tollgate-full-gateway-2-1`, with its policy and readiness on port 18083. Check both.

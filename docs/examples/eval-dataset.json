@@ -1,0 +1,79 @@
+{
+  "name": "support-golden",
+  "model": "chat",
+  "cases": [
+    {
+      "id": "greeting-contains",
+      "messages": [
+        { "role": "system", "content": "You are a concise support assistant." },
+        { "role": "user", "content": "Say hello and mention Tollgate." }
+      ],
+      "checks": {
+        "contains": ["Tollgate"],
+        "not_contains": ["error", "cannot help"],
+        "max_latency_ms": 5000,
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "id": "exact-status-code",
+      "messages": [
+        { "role": "user", "content": "Reply with the single word OK and nothing else." }
+      ],
+      "checks": {
+        "exact": "OK",
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "id": "structured-json-triage",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Classify this ticket as JSON with keys category (billing or technical) and priority (low, medium, high): My invoice shows a duplicate charge."
+        }
+      ],
+      "checks": {
+        "json_schema": {
+          "type": "object",
+          "required": ["category", "priority"],
+          "properties": {
+            "category": { "type": "string", "enum": ["billing", "technical"] },
+            "priority": { "type": "string", "enum": ["low", "medium", "high"] }
+          },
+          "additionalProperties": false
+        },
+        "finish_reason": "stop"
+      }
+    },
+    {
+      "id": "weather-tool-call",
+      "messages": [
+        { "role": "user", "content": "What is the weather in Hanoi?" }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_weather",
+            "description": "Look up the current weather for a city.",
+            "parameters": {
+              "type": "object",
+              "required": ["city"],
+              "properties": {
+                "city": { "type": "string" }
+              }
+            }
+          }
+        }
+      ],
+      "checks": {
+        "tool_call": {
+          "name": "get_weather",
+          "arguments": { "city": "Hanoi" }
+        },
+        "finish_reason": "tool_calls"
+      }
+    }
+  ]
+}

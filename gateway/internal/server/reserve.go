@@ -28,7 +28,7 @@ func (ex *exchange) admit(at *attempt) *api.Error {
 		Attempt: admission.Attempt{
 			RequestID: ex.requestID, Number: at.number, TenantID: key.TenantID, ProjectID: key.ProjectID, KeyID: key.ID,
 			Alias: ex.decision.Alias.Name, DeploymentID: at.deployment.ID, PriceVersion: price.Version, PolicyVersion: ex.snapshot.Version,
-			InputTokens: input, OutputTokens: output, TraceParent: ex.traceParent(),
+			InputTokens: input, OutputTokens: output, PromptID: ex.promptID, PromptVersion: ex.promptVersion, TraceParent: ex.traceParent(),
 		},
 		Scopes: ex.snapshot.LimitsFor(key),
 		Cost:   price.Most(input, output),

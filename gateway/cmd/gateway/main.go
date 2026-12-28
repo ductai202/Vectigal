@@ -216,6 +216,9 @@ func loadSnapshot(path string, options policy.Options, credentials server.Creden
 		return nil, err
 	}
 	if off := snapshot.Unusable(credentials); len(off) > 0 {
+		if off[0].Prompt != "" {
+			return nil, fmt.Errorf("prompt %q: %s", off[0].Prompt, off[0].Reason)
+		}
 		return nil, fmt.Errorf("deployment %q: %s", off[0].ID, off[0].Reason)
 	}
 	return snapshot, nil

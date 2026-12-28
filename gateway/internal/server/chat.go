@@ -15,6 +15,7 @@ import (
 
 	"github.com/ductai202/tollgate-ai/gateway/internal/admission"
 	"github.com/ductai202/tollgate-ai/gateway/internal/api"
+	"github.com/ductai202/tollgate-ai/gateway/internal/policy"
 	"github.com/ductai202/tollgate-ai/gateway/internal/provider"
 	"github.com/ductai202/tollgate-ai/gateway/internal/sse"
 )
@@ -42,7 +43,15 @@ func (s *Server) chat(ex *exchange) {
 	s.metrics.active.Add(ex.r.Context(), 1, running)
 	defer s.metrics.active.Add(ex.r.Context(), -1, running)
 	defer func() { ex.permit.leave() }() // whatever happens, a probe makes room for the next one
-	first, apiErr := ex.choose(key, request, admission.EstimateInput(body))
+	inputBody := body
+	if request.Prompt != nil {
+		inputBody, apiErr = ex.applyPrompt(key, request)
+		if apiErr != nil {
+			ex.fail(outcomeRejected, apiErr)
+			return
+		}
+	}
+	first, apiErr := ex.choose(key, request, admission.EstimateInput(inputBody))
 	if apiErr != nil {
 		ex.fail(outcomeRejected, apiErr)
 		return
@@ -70,6 +79,63 @@ func (s *Server) chat(ex *exchange) {
 		defer ex.silence.Stop()
 	}
 	ex.run(ctx)
+}
+
+func (ex *exchange) applyPrompt(key *policy.Key, request *api.ChatRequest) ([]byte, *api.Error) {
+	p, env, err := ex.snapshot.ResolvePrompt(key.TenantID, key.ProjectID, request.Prompt.ID, request.Prompt.Environment)
+	if err != nil {
+		if errors.Is(err, policy.ErrPromptUnavailable) {
+			ex.note(err.Error())
+			return nil, errPromptUnavailable()
+		}
+		return nil, errPromptNotFound()
+	}
+	version := p.PickVersion(env, request.Prompt.RolloutKey)
+
+	// Account for the client's existing request fields (excluding prompt) before
+	// rendering so total built size is bounded by MaxRequestBytes without allocating.
+	withoutPrompt := *request
+	withoutPrompt.Prompt = nil
+	baseBody, err := json.Marshal(&withoutPrompt)
+	if err != nil {
+		return nil, api.Invalid("", "The request cannot be encoded.")
+	}
+	remaining := ex.server.config.MaxRequestBytes - int64(len(baseBody))
+	if len(request.Messages) > 0 {
+		remaining-- // comma between prepended prompt messages and client messages
+	}
+	rendered, err := version.Render(request.Prompt.Variables, remaining)
+	if err != nil {
+		if varErr, ok := errors.AsType[*policy.VariableError](err); ok {
+			return nil, errPromptVariable(varErr)
+		}
+		if errors.Is(err, policy.ErrPromptTooLarge) {
+			return nil, errTooLarge(ex.server.config.MaxRequestBytes)
+		}
+		return nil, api.Invalid("prompt", "The prompt could not be rendered.")
+	}
+
+	messages := make([]api.Message, 0, len(rendered)+len(request.Messages))
+	for _, m := range rendered {
+		messages = append(messages, api.Message{
+			Role:    m.Role,
+			Content: &api.Content{Text: m.Content},
+		})
+	}
+	messages = append(messages, request.Messages...)
+	request.Messages = messages
+	request.Prompt = nil
+
+	builtBody, err := json.Marshal(request)
+	if err != nil {
+		return nil, api.Invalid("", "The request cannot be encoded.")
+	}
+	if int64(len(builtBody)) > ex.server.config.MaxRequestBytes {
+		return nil, errTooLarge(ex.server.config.MaxRequestBytes)
+	}
+	ex.promptID = p.ID
+	ex.promptVersion = version.Version
+	return builtBody, nil
 }
 
 func (ex *exchange) readBody() ([]byte, *api.Error) {
@@ -330,6 +396,9 @@ func (ex *exchange) sendEvent(event string) error {
 		header.Set("Content-Type", "text/event-stream")
 		header.Set("Cache-Control", "no-cache")
 		header.Set("X-Accel-Buffering", "no") // stops nginx from holding events back
+		if ex.promptVersion > 0 {
+			header.Set("X-Tollgate-Prompt-Version", strconv.FormatInt(ex.promptVersion, 10))
+		}
 		ex.committed, ex.status = true, http.StatusOK
 	}
 	started := time.Now()

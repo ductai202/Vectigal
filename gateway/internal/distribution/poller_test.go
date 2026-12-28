@@ -392,6 +392,23 @@ func TestReportsModelsThatAreSwitchedOff(t *testing.T) {
 	f.expect(t, 1, policy.Fresh)
 }
 
+func TestReportsPromptsThatAreSwitchedOff(t *testing.T) {
+	f := setup(t)
+	idx := strings.LastIndex(f.body, "}")
+	f.body = f.body[:idx] + `,"prompts":[{"id":"prm_bad","tenant_id":"t_dev","project_id":"p_dev","name":"bad","environments":[{"name":"production","stable_version":1}],"versions":[{"version":1,"messages":[{"role":"system","content":"CANARY_TEXT {{bad-var}}"}]}]}]}`
+	if err := f.poller.poll(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	logs := f.logs.String()
+	if !strings.Contains(logs, "prompt switched off") || !strings.Contains(logs, "prm_bad") {
+		t.Errorf("logs = %s", logs)
+	}
+	if strings.Contains(logs, "CANARY_TEXT") {
+		t.Errorf("logs leaked template text: %s", logs)
+	}
+	f.expect(t, 1, policy.Fresh)
+}
+
 func TestNewRefusesUnsafeAddresses(t *testing.T) {
 	for address, insecure := range map[string]bool{
 		"http://control.example.com": false, "ftp://control.example.com": true, "control.example.com": true, "": true,

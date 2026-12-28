@@ -130,7 +130,7 @@ Three ideas carry the design:
 2. **Check and reserve in one step.** One script in Redis checks all limits and reserves the money, so gateways cannot pass a limit together ([ADR-0003](docs/adr/0003-admission-and-ledger.md)).
 3. **An unknown cost is never free.** If nobody knows whether a provider did the work, the full estimate is charged until somebody corrects it.
 
-All 23 decisions, with their advantages and trade-offs, are in the [ADRs](docs/adr/README.md).
+All 26 decisions, with their advantages and trade-offs, are in the [ADRs](docs/adr/README.md).
 
 ## Known limitations
 
@@ -192,8 +192,8 @@ The evidence says what was run, with which result, and what it does not show.
 | 6 | Routing, retries, fallback, and circuits | Done |
 | 7 | Telemetry, fault tests, and load tests | Done |
 | 9 | Kubernetes, signed releases, and a demo | Done, released as [v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0) |
-| 8 | Web console, prompt registry, and evaluation | Parts 1, 2, and 3 are merged, part 4 (evaluation) is built and in review |
-| 10 | Correct costs, tests with real providers, article and demo | Done, not released yet |
+| 8 | Web console, prompt registry, and evaluation | Done, released as [v0.2.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.2.0) |
+| 10 | Correct costs, tests with real providers, article and demo | Done, released in [v0.2.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.2.0) |
 
 Phase 9 came before Phase 8 [on purpose](docs/ROADMAP.md#changes-proposed-to-the-original-plan). What is still open in each phase is in the [progress table](docs/ROADMAP.md#progress).
 

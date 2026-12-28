@@ -18,8 +18,8 @@ As of 2026-12-28. Phase 8 is built, in four parts.
 | 6 | Merged | [6a](evidence/phase-6.md#phase-6a), [6b](evidence/phase-6.md#phase-6b), [6c](evidence/phase-6.md#phase-6c) | |
 | 7 | Merged, waits for the developer's review | [7a](evidence/phase-7.md#phase-7a), [7b](evidence/phase-7.md#phase-7b), [7c](evidence/phase-7.md#phase-7c), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
 | 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9.md#phase-9a), [9b](evidence/phase-9.md#phase-9b), [9c](evidence/phase-9.md#phase-9c) | The autoscaler under real load |
-| 8 | 8a, 8b, and 8c merged. 8d (evaluation) built and in review | [8a](evidence/phase-8.md#phase-8a), [8b](evidence/phase-8.md#phase-8b), [8c](evidence/phase-8.md#phase-8c), [8d](evidence/phase-8.md#phase-8d) | Review of 8d |
-| 10 | Built, waits for the developer's review | [10](evidence/phase-10.md) | The Codespace was not tried, and the ledger was not compared with the usage pages of the providers |
+| 8 | Merged (8a, 8b, 8c, and 8d) and released as v0.2.0 | [8a](evidence/phase-8.md#phase-8a), [8b](evidence/phase-8.md#phase-8b), [8c](evidence/phase-8.md#phase-8c), [8d](evidence/phase-8.md#phase-8d) | |
+| 10 | Merged and released in v0.2.0 | [10](evidence/phase-10.md) | The Codespace was not tried, and the ledger was not compared with the usage pages of the providers |
 
 ### Decisions for the developer
 

@@ -1,6 +1,6 @@
 # Phase 8 Plan: Console, Prompts, and Evaluation
 
-- Status: **Direction agreed. The [detailed design](../architecture/console-and-prompts.md) was approved on 2026-12-27.** Where it differs from this plan, the design counts. 8a, 8b, and 8c are merged. 8d is built and in [review](../guides/review/phase-8d.md)
+- Status: **Direction agreed. The [detailed design](../architecture/console-and-prompts.md) was approved on 2026-12-27.** Where it differs from this plan, the design counts. All four parts (8a, 8b, 8c, and 8d) are merged
 - Date: 2026-12-27
 - Order: after Phase 9. The project is presentable without this phase
 

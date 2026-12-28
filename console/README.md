@@ -1,6 +1,6 @@
 # Web console
 
-Angular application for administrators, in English and Vietnamese, with a light, a dark, and an automatic look. It has tenants, projects, keys, limits, usage, members, routing with its versions, the audit log, and the lookup of one request ([design](../docs/architecture/console-and-prompts.md#8b-the-other-screens)). Prompts and evaluation are not built yet.
+Angular application for administrators, in English and Vietnamese, with a light, a dark, and an automatic look. It covers tenants, projects, keys, limits, usage, members, routing with its versions, prompts with versions and percentage rollouts, evaluation uploads and comparisons, the audit log, and the lookup of one request ([design](../docs/architecture/console-and-prompts.md)).
 
 It has no server of its own. The control plane serves its files and signs people in. No token ever reaches the browser ([ADR-0024](../docs/adr/0024-console-sign-in.md)).
 

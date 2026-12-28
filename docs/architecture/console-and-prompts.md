@@ -1,6 +1,6 @@
 # Phase 8 Design: Console, Prompts, and Evaluation
 
-- Status: Approved on 2026-12-27. Parts 8a and 8b are built and merged. Part 8c is built and in review. Part 8d is a design
+- Status: Approved on 2026-12-27. Parts 8a, 8b, and 8c are built and merged. Part 8d is built and in review
 - Date: 2026-12-27
 - Decided by the developer on 2026-12-27: all four parts, the gateway builds the messages, the design lives in this repository, Dex for development, Playwright on the developer's machine and in CI, English and Vietnamese, and a light, dark, and automatic look
 

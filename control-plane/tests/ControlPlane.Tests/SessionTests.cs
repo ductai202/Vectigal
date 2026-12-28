@@ -130,6 +130,47 @@ public sealed class SessionTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task A_signed_in_administrator_can_upload_and_read_evaluations_only_with_the_header()
+    {
+        await using var api = Console();
+        var (world, browser) = (await World.CreateAsync(server.Api), api.Open());
+        await browser.SignInAsync(world.Admin);
+        var path = $"/admin/v1{world.ProjectPath}/evaluations";
+        var payload = new
+        {
+            schema_version = 1,
+            test_set_name = "cookie-golden",
+            test_set_sha256 = new string('c', 64),
+            model = "chat",
+            repeat = 1,
+            incomplete = false,
+            started_at = "2026-12-28T08:00:00Z",
+            finished_at = "2026-12-28T08:00:01Z",
+            cases = new[]
+            {
+                new
+                {
+                    id = "c1",
+                    status = "passed",
+                    passed_runs = 1,
+                    failed_runs = 0,
+                    error_runs = 0,
+                    median_latency_ms = 42,
+                    runs = new[] { new { attempt = 1, status = "passed", latency_ms = 42, checks = Array.Empty<object>() } },
+                },
+            },
+        };
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.SendAsync("POST", path, payload, header: false)).StatusCode);
+        var created = await browser.SendAsync("POST", path, payload);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.SendAsync("GET", $"{path}/{id}", header: false)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await browser.SendAsync("GET", $"{path}/{id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task The_database_holds_only_a_hash()
     {
         await using var api = Console();
@@ -147,6 +188,8 @@ public sealed class SessionTests(PostgresServer server)
     [InlineData("PUT", "/admin/v1/routing/draft")]
     [InlineData("PATCH", "/admin/v1/tenants/ten_x")]
     [InlineData("DELETE", "/admin/v1/tenants/ten_x/members/mem_x")]
+    [InlineData("POST", "/admin/v1/tenants/ten_x/projects/prj_x/evaluations")]
+    [InlineData("GET", "/admin/v1/tenants/ten_x/projects/prj_x/evaluations")]
     [InlineData("POST", "/signout")]
     public async Task The_cookie_counts_only_with_the_header(string method, string path)
     {
@@ -355,6 +398,9 @@ public sealed class SessionTests(PostgresServer server)
             "/tenants/ten_1/projects/prj_1/prompts",
             "/tenants/ten_1/projects/prj_1/prompts/prm_1",
             "/tenants/ten_1/projects/prj_1/prompts/prm_1/versions/new",
+            "/tenants/ten_1/projects/prj_1/evaluations",
+            "/tenants/ten_1/projects/prj_1/evaluations/evl_1",
+            "/tenants/ten_1/projects/prj_1/evaluations/evl_1/compare/evl_2",
             "/routing",
             "/audit",
         })

@@ -36,6 +36,8 @@
   --warn-text: #8f4300;
   --warn-ink: #5f2d00;
   --stop: #e33b2e;
+  --stop-soft: #fde8e6;
+  --stop-soft-text: #8f1b14;
   --stop-text: #a3241c;
   --stop-button: #a3241c;
   --focus: #6fa8ff;
@@ -82,6 +84,8 @@
   --warn-soft: #432a12;
   --warn-text: #ffc48f;
   --warn-ink: #ffdcbd;
+  --stop-soft: #4b1a17;
+  --stop-soft-text: #ffb4ab;
   --stop-text: #ffa196;
 }
 @media (prefers-color-scheme: dark) {
@@ -103,6 +107,8 @@
     --warn-soft: #432a12;
     --warn-text: #ffc48f;
     --warn-ink: #ffdcbd;
+    --stop-soft: #4b1a17;
+    --stop-soft-text: #ffb4ab;
     --stop-text: #ffa196;
   }
 }

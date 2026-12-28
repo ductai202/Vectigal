@@ -39,6 +39,12 @@ const COLORS = { active: 'go', replaced: 'warn', expired: '', revoked: '' };
             <a class="btn" [routerLink]="['/tenants', tenant(), 'projects', project(), 'prompts']">{{
               t().prompts.link
             }}</a>
+            <a
+              class="btn"
+              data-testid="project-evaluations"
+              [routerLink]="['/tenants', tenant(), 'projects', project(), 'evaluations']"
+              >{{ t().evaluations.link }}</a
+            >
             <a class="btn" [routerLink]="['/tenants', tenant(), 'projects', project(), 'limits']">{{
               t().limits.link
             }}</a>

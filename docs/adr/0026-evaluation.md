@@ -43,7 +43,11 @@ Costs that we accept:
 
 ## Implementation
 
-Designed, not built. It is part 8d of the [design](../architecture/console-and-prompts.md#8d-evaluation).
+Built in Phase 8d ([review guide](../guides/review/phase-8d.md)):
+
+- **CLI (Go):** [`gateway/cmd/tollgate-eval`](../../gateway/cmd/tollgate-eval) (`dataset.go`, `checks.go`, `runner.go`, `result.go`, `baseline.go`, `upload.go`, `main.go`) using the existing `santhosh-tekuri/jsonschema/v6` package and Go's standard library (`flag`, `net/http`), with deterministic unit and CLI tests (`dataset_test.go`, `checks_test.go`, `runner_test.go`, `baseline_upload_cli_test.go`), an operator guide ([`evaluation.md`](../guides/evaluation.md)), and a sample dataset ([`eval-dataset.json`](../examples/eval-dataset.json)).
+- **Control plane (.NET):** [`EvaluationEndpoints.cs`](../../control-plane/src/ControlPlane/Evaluations/EvaluationEndpoints.cs), [`EvaluationModels.cs`](../../control-plane/src/ControlPlane/Evaluations/EvaluationModels.cs), migration [`20261228084127_Evaluations.cs`](../../control-plane/src/ControlPlane/Data/Migrations/20261228084127_Evaluations.cs) (`evaluations` table with forced RLS and `SELECT, INSERT`-only grants for `tollgate_app`), and OpenAPI contract [`contracts/openapi/admin.v1.json`](../../contracts/openapi/admin.v1.json), tested in [`EvaluationTests.cs`](../../control-plane/tests/ControlPlane.Tests/EvaluationTests.cs), [`AccessTests.cs`](../../control-plane/tests/ControlPlane.Tests/AccessTests.cs), [`SessionTests.cs`](../../control-plane/tests/ControlPlane.Tests/SessionTests.cs), and [`MigrationTests.cs`](../../control-plane/tests/ControlPlane.Tests/MigrationTests.cs).
+- **Console (Angular):** project evaluation list, upload dialog, run detail, and side-by-side comparison screens (worse cases first, errors apart, live ledger cost, and sample-size note) under [`console/src/app/pages`](../../console/src/app/pages) and routes in [`app.routes.ts`](../../console/src/app/app.routes.ts).
 
 ## Consequences
 

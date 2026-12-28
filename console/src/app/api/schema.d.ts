@@ -2152,6 +2152,322 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/v1/tenants/{tenant}/projects/{project}/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List stored evaluation runs for a project, newest first, with live cost from the ledger */
+        get: {
+            parameters: {
+                query?: {
+                    Limit?: number;
+                    Cursor?: string;
+                    /** @description Optional 64-character lowercase hex SHA-256 of the test set. */
+                    test_set_sha256?: string;
+                };
+                header?: never;
+                path: {
+                    tenant: string;
+                    project: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PageOfEvaluationSummary"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Store an evaluation run without questions or answers (max 1 MiB, max 3000 runs) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tenant: string;
+                    project: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UploadEvaluation"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EvaluationView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Payload Too Large */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/tenants/{tenant}/projects/{project}/evaluations/{evaluation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a stored evaluation run with case details and live cost from the ledger */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tenant: string;
+                    project: string;
+                    evaluation: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EvaluationView"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/tenants/{tenant}/projects/{project}/evaluations/{evaluation}/compare/{other}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare two evaluation runs of the same test set, listing worse cases first and errors apart */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tenant: string;
+                    project: string;
+                    evaluation: string;
+                    other: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EvaluationCompareView"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/v1/routing/draft": {
         parameters: {
             query?: never;
@@ -3918,6 +4234,32 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
         };
+        ComparedCase: {
+            id: string;
+            category: string;
+            baseline_status: null | string;
+            candidate_status: null | string;
+            /** Format: int32 */
+            baseline_passed_runs: number;
+            /** Format: int32 */
+            baseline_failed_runs: number;
+            /** Format: int32 */
+            baseline_error_runs: number;
+            /** Format: int32 */
+            candidate_passed_runs: number;
+            /** Format: int32 */
+            candidate_failed_runs: number;
+            /** Format: int32 */
+            candidate_error_runs: number;
+            /** Format: int32 */
+            baseline_median_latency_ms: null | number;
+            /** Format: int32 */
+            candidate_median_latency_ms: null | number;
+            baseline_failed_checks: string[];
+            candidate_failed_checks: string[];
+            baseline_error_code: null | string;
+            candidate_error_code: null | string;
+        };
         CreateKey: {
             name: string;
             /** Format: date-time */
@@ -3956,6 +4298,145 @@ export interface components {
             price: components["schemas"]["Price"];
             /** Format: int64 */
             answer_timeout_seconds?: null | number;
+        };
+        EvaluationCase: {
+            id: string;
+            status: string;
+            runs: components["schemas"]["EvaluationRun"][];
+            /**
+             * Format: int32
+             * @default 0
+             */
+            passed_runs: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            failed_runs: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            error_runs: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            median_latency_ms: number;
+        };
+        EvaluationCheck: {
+            kind: string;
+            passed: boolean;
+            detail?: null | string;
+        };
+        EvaluationCompareView: {
+            test_set_name: string;
+            test_set_sha256: string;
+            baseline: components["schemas"]["EvaluationSummary"];
+            candidate: components["schemas"]["EvaluationSummary"];
+            worse: components["schemas"]["ComparedCase"][];
+            better: components["schemas"]["ComparedCase"][];
+            errors: components["schemas"]["ComparedCase"][];
+            changed_cases: components["schemas"]["ComparedCase"][];
+            /** Format: int32 */
+            unchanged_passed: number;
+            /** Format: int32 */
+            unchanged_failed: number;
+            /** Format: int64 */
+            cost_delta_micro_usd: number;
+            /** Format: int32 */
+            latency_delta_ms: number;
+        };
+        EvaluationRun: {
+            /** Format: int32 */
+            attempt: number;
+            status: string;
+            /** Format: int32 */
+            latency_ms: number;
+            request_id?: null | string;
+            /** Format: int32 */
+            prompt_version?: null | number;
+            error_code?: null | string;
+            checks?: null | components["schemas"]["EvaluationCheck"][];
+        };
+        EvaluationSummary: {
+            id: string;
+            project_id: string;
+            test_set_name: string;
+            test_set_sha256: string;
+            model: string;
+            prompt_id: null | string;
+            prompt_environment: null | string;
+            /** Format: int32 */
+            prompt_version: null | number;
+            /** Format: int32 */
+            repeat: number;
+            incomplete: boolean;
+            stop_reason: null | string;
+            /** Format: int32 */
+            total_cases: number;
+            /** Format: int32 */
+            passed_cases: number;
+            /** Format: int32 */
+            failed_cases: number;
+            /** Format: int32 */
+            error_cases: number;
+            /** Format: int32 */
+            total_requests: number;
+            /** Format: int32 */
+            median_latency_ms: number;
+            /** Format: int64 */
+            cost_micro_usd: number;
+            /** Format: int32 */
+            cost_requests_found: number;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string;
+            uploader_issuer: string;
+            uploader_subject: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        EvaluationView: {
+            id: string;
+            project_id: string;
+            test_set_name: string;
+            test_set_sha256: string;
+            model: string;
+            prompt_id: null | string;
+            prompt_environment: null | string;
+            /** Format: int32 */
+            prompt_version: null | number;
+            /** Format: int32 */
+            repeat: number;
+            incomplete: boolean;
+            stop_reason: null | string;
+            /** Format: int32 */
+            total_cases: number;
+            /** Format: int32 */
+            passed_cases: number;
+            /** Format: int32 */
+            failed_cases: number;
+            /** Format: int32 */
+            error_cases: number;
+            /** Format: int32 */
+            total_requests: number;
+            /** Format: int32 */
+            median_latency_ms: number;
+            /** Format: int64 */
+            cost_micro_usd: number;
+            /** Format: int32 */
+            cost_requests_found: number;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string;
+            uploader_issuer: string;
+            uploader_subject: string;
+            /** Format: date-time */
+            created_at: string;
+            cases: components["schemas"]["EvaluationCase"][];
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -4049,6 +4530,10 @@ export interface components {
         };
         PageOfAuditEventView: {
             items: components["schemas"]["AuditEventView"][];
+            next_cursor: null | string;
+        };
+        PageOfEvaluationSummary: {
+            items: components["schemas"]["EvaluationSummary"][];
             next_cursor: null | string;
         };
         PageOfKeyView: {
@@ -4349,6 +4834,27 @@ export interface components {
             allowed_regions?: null | string[];
             allowed_retention?: null | string[];
             allowed_aliases?: null | string[];
+        };
+        UploadEvaluation: {
+            /** Format: int32 */
+            schema_version: number;
+            test_set_name: string;
+            test_set_sha256: string;
+            model: string;
+            /** Format: int32 */
+            repeat: number;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string;
+            cases: components["schemas"]["EvaluationCase"][];
+            prompt_id?: null | string;
+            prompt_environment?: null | string;
+            /** Format: int32 */
+            prompt_version?: null | number;
+            /** @default false */
+            incomplete: boolean;
+            stop_reason?: null | string;
         };
         UsageGroup: {
             key: string;

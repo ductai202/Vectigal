@@ -54,7 +54,7 @@ import { Problem } from './ui/problem';
                       <a
                         [routerLink]="['/tenants', tenant, page]"
                         routerLinkActive
-                        [routerLinkActiveOptions]="{ exact: page === 'projects' && onPromptsRoute() }"
+                        [routerLinkActiveOptions]="{ exact: page === 'projects' && onProjectSubRoute() }"
                         ariaCurrentWhenActive="page"
                         >{{ t().menu[page] }}</a
                       >
@@ -64,6 +64,12 @@ import { Problem } from './ui/problem';
                           routerLinkActive
                           ariaCurrentWhenActive="page"
                           >{{ t().menu.prompts }}</a
+                        >
+                        <a
+                          [routerLink]="['/tenants', tenant, 'projects', project, 'evaluations']"
+                          routerLinkActive
+                          ariaCurrentWhenActive="page"
+                          >{{ t().menu.evaluations }}</a
                         >
                       }
                     }
@@ -137,14 +143,14 @@ export class App {
     const me = this.account.me();
     return !!me && (me.platform_administrator || me.tenants.length > 1);
   });
-  /** Active project ID from the URL, so Prompts only appears in the sidebar inside a project route. */
+  /** Active project ID from the URL, so Prompts and Evaluations only appear in the sidebar inside a project route. */
   protected readonly projectId = computed(() => {
     const path = this.url()?.split('?')[0] ?? '';
     const match = /^\/tenants\/[^/]+\/projects\/([^/]+)/.exec(path);
     return match ? decodeURIComponent(match[1]) : null;
   });
-  protected readonly onPromptsRoute = computed(() =>
-    /^\/tenants\/[^/]+\/projects\/[^/]+\/prompts(\/|$)/.test(this.url()?.split('?')[0] ?? ''),
+  protected readonly onProjectSubRoute = computed(() =>
+    /^\/tenants\/[^/]+\/projects\/[^/]+\/(prompts|evaluations)(\/|$)/.test(this.url()?.split('?')[0] ?? ''),
   );
   /** Only what the server lets this person read. */
   protected readonly pages = computed(() =>

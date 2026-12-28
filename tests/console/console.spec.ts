@@ -197,6 +197,7 @@ test('the keyboard is enough', async ({ page }) => {
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Issue key' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Name')).toBeFocused();
@@ -319,6 +320,10 @@ test('a viewer finds no button that the server would refuse', async ({ page }) =
     .first()
     .click();
   await look([]);
+  await page.goto(`${SUPPORT}/evaluations`);
+  await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(main.getByText('Loading…')).toHaveCount(0);
+  await expect(page.getByTestId('upload-evaluation')).toHaveCount(0);
 });
 
 test('members come and go, and the audit log says who did it', async ({ page }) => {
@@ -446,6 +451,162 @@ test('a prompt is rolled out to 20%, called through the gateway, and rolled back
   }
 });
 
+test('evaluations are uploaded, show live ledger cost, and compare worse cases and errors apart', async ({ page }) => {
+  const hash = 'a'.repeat(64);
+  const baseline = {
+    schema_version: 1,
+    test_set_name: 'support-golden',
+    test_set_sha256: hash,
+    model: 'chat',
+    prompt_version: 1,
+    repeat: 1,
+    incomplete: false,
+    started_at: '2026-12-28T08:00:00Z',
+    finished_at: '2026-12-28T08:00:05Z',
+    cases: [
+      {
+        id: 'case-regress',
+        status: 'passed',
+        passed_runs: 1,
+        failed_runs: 0,
+        error_runs: 0,
+        median_latency_ms: 120,
+        runs: [
+          {
+            attempt: 1,
+            status: 'passed',
+            request_id: REQUEST,
+            prompt_version: 1,
+            latency_ms: 120,
+            checks: [{ kind: 'contains', passed: true }],
+          },
+        ],
+      },
+      {
+        id: 'case-improve',
+        status: 'failed',
+        passed_runs: 0,
+        failed_runs: 1,
+        error_runs: 0,
+        median_latency_ms: 130,
+        runs: [
+          {
+            attempt: 1,
+            status: 'failed',
+            latency_ms: 130,
+            checks: [{ kind: 'exact', passed: false, detail: 'mismatch' }],
+          },
+        ],
+      },
+      {
+        id: 'case-err',
+        status: 'passed',
+        passed_runs: 1,
+        failed_runs: 0,
+        error_runs: 0,
+        median_latency_ms: 110,
+        runs: [
+          {
+            attempt: 1,
+            status: 'passed',
+            latency_ms: 110,
+            checks: [{ kind: 'finish_reason', passed: true }],
+          },
+        ],
+      },
+    ],
+  };
+  const candidate = {
+    ...baseline,
+    prompt_version: 2,
+    started_at: '2026-12-28T08:05:00Z',
+    finished_at: '2026-12-28T08:05:06Z',
+    cases: [
+      {
+        id: 'case-regress',
+        status: 'failed',
+        passed_runs: 0,
+        failed_runs: 1,
+        error_runs: 0,
+        median_latency_ms: 140,
+        runs: [
+          {
+            attempt: 1,
+            status: 'failed',
+            prompt_version: 2,
+            latency_ms: 140,
+            checks: [{ kind: 'contains', passed: false, detail: 'missing substring' }],
+          },
+        ],
+      },
+      {
+        id: 'case-improve',
+        status: 'passed',
+        passed_runs: 1,
+        failed_runs: 0,
+        error_runs: 0,
+        median_latency_ms: 125,
+        runs: [
+          {
+            attempt: 1,
+            status: 'passed',
+            prompt_version: 2,
+            latency_ms: 125,
+            checks: [{ kind: 'exact', passed: true }],
+          },
+        ],
+      },
+      {
+        id: 'case-err',
+        status: 'error',
+        passed_runs: 0,
+        failed_runs: 0,
+        error_runs: 1,
+        median_latency_ms: 0,
+        runs: [
+          {
+            attempt: 1,
+            status: 'error',
+            prompt_version: 2,
+            latency_ms: 500,
+            error_code: 'http_503',
+            checks: [],
+          },
+        ],
+      },
+    ],
+  };
+
+  await signIn(page, 'lan@acme.example', `${SUPPORT}/evaluations`);
+  const upload = async (payload: object) => {
+    await page.getByTestId('upload-evaluation').click();
+    await page.getByTestId('upload-json-input').fill(JSON.stringify(payload));
+    await page.getByTestId('upload-submit').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await upload(baseline);
+  await upload(candidate);
+
+  await expect(page.getByTestId('evaluations-table').locator('tbody tr')).toHaveCount(2);
+  const api = { 'X-Tollgate-Console': '1' };
+  const { items: runs } = await (await page.request.get(`/admin/v1${SUPPORT}/evaluations`, { headers: api })).json();
+  expect(runs.length).toBeGreaterThanOrEqual(2);
+  const candidateId = runs[0].id;
+  const baselineId = runs[1].id;
+
+  await page.getByTestId('compare-baseline').selectOption(baselineId);
+  await page.getByTestId('compare-candidate').selectOption(candidateId);
+  await page.getByTestId('compare-runs').click();
+
+  await expect(page.getByTestId('compare-headline')).toContainText('1 case got worse');
+  const changedRows = page.getByTestId('changed-cases-table').locator('tbody tr');
+  await expect(changedRows).toHaveCount(2);
+  await expect(changedRows.nth(0)).toContainText('case-regress');
+  await expect(changedRows.nth(1)).toContainText('case-improve');
+  await expect(page.getByTestId('errors-section')).toContainText('case-err');
+  await expect(page.getByTestId('cost-time-table')).toContainText('1 of 3');
+});
+
 for (const look of ['light', 'dark'] as const) {
   test(`every screen can be read in the ${look} look, in both languages, and on a phone`, async ({ page }, info) => {
     test.setTimeout(8 * 60_000); // every screen, four times
@@ -467,6 +628,9 @@ for (const look of ['light', 'dark'] as const) {
     const { items } = await (await page.request.get(`/admin/v1${SUPPORT}/keys`, { headers: api })).json();
     const { items: prompts } = await (await page.request.get(`/admin/v1${SHARED}/prompts`, { headers: api })).json();
     const promptId = prompts[0].id;
+    const { items: evals } = await (await page.request.get(`/admin/v1${SUPPORT}/evaluations`, { headers: api })).json();
+    const evalNew = evals[0].id;
+    const evalOld = evals[1].id;
     // Somebody else saves the limits between opening and saving, so the screen asks which should stay.
     const conflict = async () => {
       await see(page.locator('#limit-rpm'));
@@ -494,6 +658,13 @@ for (const look of ['light', 'dark'] as const) {
       ['prompt', `${SHARED}/prompts/${promptId}`, () => see(page.getByTestId('versions-table'))],
       ['prompt-version', `${SHARED}/prompts/${promptId}/versions/new`, () => see(page.getByTestId('save-version'))],
       ['prompt-compare', `${SHARED}/prompts/${promptId}/compare?a=1&b=2`, () => see(page.getByTestId('compare-grid'))],
+      ['evaluations', `${SUPPORT}/evaluations`, () => see(page.getByTestId('evaluations-table'))],
+      ['evaluation', `${SUPPORT}/evaluations/${evalOld}`, () => see(page.getByTestId('evaluation-facts'))],
+      [
+        'evaluation-compare',
+        `${SUPPORT}/evaluations/${evalOld}/compare/${evalNew}`,
+        () => see(page.getByTestId('compare-headline')),
+      ],
       ['key-models', SUPPORT, () => open(main.locator('tbody button'), dialog.locator('input'))],
       ['tenant-limits', `${ACME}/limits`, () => see(page.locator('#limit-rpm'))],
       ['project-limits', `${SUPPORT}/limits`, () => see(page.locator('#limit-rpm'))],

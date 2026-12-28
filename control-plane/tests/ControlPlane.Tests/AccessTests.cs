@@ -12,6 +12,41 @@ public sealed class AccessTests(PostgresServer server)
     private const string P = T + "/projects/{project}";
     private const string K = P + "/keys/{key}";
     private const string M = P + "/prompts/{prompt}";
+    private const string E = P + "/evaluations/{evaluation}";
+
+    private static readonly object EvaluationUpload = new
+    {
+        schema_version = 1,
+        test_set_name = "access-golden",
+        test_set_sha256 = new string('a', 64),
+        model = "chat",
+        repeat = 1,
+        incomplete = false,
+        started_at = "2026-12-28T08:00:00Z",
+        finished_at = "2026-12-28T08:00:01Z",
+        cases = new[]
+        {
+            new
+            {
+                id = "c1",
+                status = "passed",
+                passed_runs = 1,
+                failed_runs = 0,
+                error_runs = 0,
+                median_latency_ms = 50,
+                runs = new[]
+                {
+                    new
+                    {
+                        attempt = 1,
+                        status = "passed",
+                        latency_ms = 50,
+                        checks = new[] { new { kind = "contains", passed = true } },
+                    },
+                },
+            },
+        },
+    };
 
     /// <summary>The table of the design. Lowest caller allowed: platform, admin, or viewer.</summary>
     private static readonly Dictionary<string, (string Lowest, object? Body)> Operations = new()
@@ -44,6 +79,10 @@ public sealed class AccessTests(PostgresServer server)
         [$"GET {M}/versions/{{version}}"] = ("viewer", null),
         [$"PUT {M}/environments/{{environment}}"] = ("admin", new { stable_version = 1 }),
         [$"GET {M}/environments/{{environment}}/history"] = ("viewer", null),
+        [$"GET {P}/evaluations"] = ("viewer", null),
+        [$"POST {P}/evaluations"] = ("admin", EvaluationUpload),
+        [$"GET {E}"] = ("viewer", null),
+        [$"GET {E}/compare/{{other}}"] = ("viewer", null),
         [$"GET {T}/limits"] = ("viewer", null),
         [$"PUT {T}/limits"] = ("platform", new { rpm = 10 }),
         [$"GET {P}/limits"] = ("viewer", null),
@@ -129,7 +168,16 @@ public sealed class AccessTests(PostgresServer server)
         return promptId;
     }
 
-    private async Task<Reply> Call(Client client, string operation, World tenant, World? inner = null, string? promptId = null)
+    private async Task<string> CreateEvaluationAsync(World world)
+    {
+        var owner = server.Api.As(world.Admin);
+        var created = await owner.PostAsync(world.ProjectPath + "/evaluations", EvaluationUpload);
+        Assert.True(created.Status == HttpStatusCode.Created, created.Text);
+        return created["id"];
+    }
+
+    private async Task<Reply> Call(Client client, string operation, World tenant, World? inner = null, string? promptId = null,
+        string? evaluationId = null, string? otherEvaluationId = null)
     {
         inner ??= tenant;
         var (method, pattern) = (operation.Split(' ')[0], operation.Split(' ')[1]);
@@ -146,6 +194,14 @@ public sealed class AccessTests(PostgresServer server)
             path = path.Replace("{prompt}", promptId ?? await CreatePromptAsync(inner), StringComparison.Ordinal)
                 .Replace("{version}", "1", StringComparison.Ordinal)
                 .Replace("{environment}", "production", StringComparison.Ordinal);
+        }
+        if (path.Contains("{evaluation}", StringComparison.Ordinal))
+        {
+            path = path.Replace("{evaluation}", evaluationId ?? await CreateEvaluationAsync(inner), StringComparison.Ordinal);
+        }
+        if (path.Contains("{other}", StringComparison.Ordinal))
+        {
+            path = path.Replace("{other}", otherEvaluationId ?? await CreateEvaluationAsync(inner), StringComparison.Ordinal);
         }
         if (path.Contains("{request}", StringComparison.Ordinal))
         {
@@ -200,20 +256,22 @@ public sealed class AccessTests(PostgresServer server)
     {
         World mine = await World.CreateAsync(server.Api), other = await World.CreateAsync(server.Api);
         var otherPrompt = operation.Contains("{prompt}", StringComparison.Ordinal) ? await CreatePromptAsync(other) : null;
+        var otherEval = operation.Contains("{evaluation}", StringComparison.Ordinal) ? await CreateEvaluationAsync(other) : null;
+        var otherEval2 = operation.Contains("{other}", StringComparison.Ordinal) ? await CreateEvaluationAsync(other) : null;
         var before = await Rows(other);
         var client = server.Api.As(mine.Admin);
 
-        var foreign = await Call(client, operation, other, promptId: otherPrompt);
-        var missing = await Call(client, operation, other with { Tenant = "ten_missing" }, promptId: otherPrompt);
+        var foreign = await Call(client, operation, other, promptId: otherPrompt, evaluationId: otherEval, otherEvaluationId: otherEval2);
+        var missing = await Call(client, operation, other with { Tenant = "ten_missing" }, promptId: otherPrompt, evaluationId: otherEval, otherEvaluationId: otherEval2);
         Assert.Equal(HttpStatusCode.NotFound, foreign.Status);
         Assert.Equal(HttpStatusCode.NotFound, missing.Status);
         Assert.Equal(WithoutTrace(missing.Text), WithoutTrace(foreign.Text));
 
         if (operation.Split(' ')[1].Count(c => c == '{') > 1)
         {
-            // My tenant in the URL, with the other tenant's project, member, key, or prompt.
-            Assert.Equal(HttpStatusCode.NotFound, (await Call(client, operation, mine, other, promptId: otherPrompt)).Status);
-            Assert.Equal(HttpStatusCode.NotFound, (await Call(server.Api.As(ControlPlaneApi.Platform), operation, mine, other, promptId: otherPrompt)).Status);
+            // My tenant in the URL, with the other tenant's project, member, key, prompt, or evaluation.
+            Assert.Equal(HttpStatusCode.NotFound, (await Call(client, operation, mine, other, promptId: otherPrompt, evaluationId: otherEval, otherEvaluationId: otherEval2)).Status);
+            Assert.Equal(HttpStatusCode.NotFound, (await Call(server.Api.As(ControlPlaneApi.Platform), operation, mine, other, promptId: otherPrompt, evaluationId: otherEval, otherEvaluationId: otherEval2)).Status);
         }
         Assert.Equal(before, await Rows(other));
     }
@@ -248,6 +306,23 @@ public sealed class AccessTests(PostgresServer server)
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(wrong + "/versions/1")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.SendAsync("PUT", wrong + "/environments/production", new { stable_version = 1 }, "\"0\"")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(wrong + "/environments/production/history")).Status);
+    }
+
+    [Fact]
+    public async Task An_evaluation_is_found_only_under_its_own_project()
+    {
+        var world = await World.CreateAsync(server.Api);
+        var admin = server.Api.As(world.Admin);
+        var first = await CreateEvaluationAsync(world);
+        var secondEval = await CreateEvaluationAsync(world);
+        var secondProject = await admin.PostAsync(world.TenantPath + "/projects", new { name = "Second" });
+        var otherProjEval = await admin.PostAsync($"{world.TenantPath}/projects/{secondProject["id"]}/evaluations", EvaluationUpload);
+        Assert.Equal(HttpStatusCode.Created, otherProjEval.Status);
+
+        var wrong = $"{world.TenantPath}/projects/{secondProject["id"]}/evaluations/{first}";
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(wrong)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"{wrong}/compare/{secondEval}")).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"{world.ProjectPath}/evaluations/{first}/compare/{otherProjEval["id"]}")).Status);
     }
 
     [Fact]
@@ -332,7 +407,7 @@ public sealed class AccessTests(PostgresServer server)
     private async Task<List<string>> Rows(World world)
     {
         var rows = await Sql.ReadAsync(server.AdminConnection, $"SELECT row_to_json(t)::text FROM tenants t WHERE id = '{world.Tenant}'");
-        foreach (var table in new[] { "memberships", "projects", "api_keys", "limits", "prompts", "prompt_versions", "prompt_rollouts", "audit_events" })
+        foreach (var table in new[] { "memberships", "projects", "api_keys", "limits", "prompts", "prompt_versions", "prompt_rollouts", "evaluations", "audit_events" })
         {
             rows.AddRange(await Sql.ReadAsync(server.AdminConnection,
                 $"SELECT row_to_json(t)::text FROM {table} t WHERE tenant_id = '{world.Tenant}' ORDER BY t::text"));

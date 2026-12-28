@@ -77,7 +77,7 @@ describe('App', () => {
     expect(screen.text).toContain('Bạn chưa có quyền truy cập');
   });
 
-  it('keeps the top-level viewer menu unchanged on tenant projects and adds Prompts inside a project route', async () => {
+  it('keeps the top-level viewer menu unchanged on tenant projects and adds Prompts and Evaluations inside a project route', async () => {
     const screen = await Screen.open(App);
     await TestBed.inject(Router).navigateByUrl('/tenants/ten_1/projects');
     await screen.answer('/me', me('tenant_viewer'));
@@ -87,6 +87,6 @@ describe('App', () => {
 
     await TestBed.inject(Router).navigateByUrl('/tenants/ten_1/projects/prj_1');
     await screen.settle();
-    expect(navTexts()).toEqual(['Projects', 'Prompts', 'Usage', 'Tenant limits', 'Request lookup']);
+    expect(navTexts()).toEqual(['Projects', 'Prompts', 'Evaluations', 'Usage', 'Tenant limits', 'Request lookup']);
   });
 });

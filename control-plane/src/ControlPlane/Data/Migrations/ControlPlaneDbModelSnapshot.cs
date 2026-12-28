@@ -184,6 +184,129 @@ namespace Tollgate.ControlPlane.Data.Migrations
                     b.ToTable("data_protection_keys", (string)null);
                 });
 
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.Evaluation", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("ErrorCases")
+                        .HasColumnType("integer")
+                        .HasColumnName("error_cases");
+
+                    b.Property<int>("FailedCases")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_cases");
+
+                    b.Property<DateTimeOffset>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<bool>("Incomplete")
+                        .HasColumnType("boolean")
+                        .HasColumnName("incomplete");
+
+                    b.Property<int>("MedianLatencyMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("median_latency_ms");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<int>("PassedCases")
+                        .HasColumnType("integer")
+                        .HasColumnName("passed_cases");
+
+                    b.Property<string>("ProjectId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("PromptEnvironment")
+                        .HasColumnType("text")
+                        .HasColumnName("prompt_environment");
+
+                    b.Property<string>("PromptId")
+                        .HasColumnType("text")
+                        .HasColumnName("prompt_id");
+
+                    b.Property<int?>("PromptVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<int>("Repeat")
+                        .HasColumnType("integer")
+                        .HasColumnName("repeat");
+
+                    b.Property<string>("Results")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("results");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("StopReason")
+                        .HasColumnType("text")
+                        .HasColumnName("stop_reason");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("TestSetName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("test_set_name");
+
+                    b.Property<string>("TestSetSha256")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("test_set_sha256");
+
+                    b.Property<int>("TotalCases")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_cases");
+
+                    b.Property<int>("TotalRequests")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_requests");
+
+                    b.Property<string>("UploaderIssuer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("uploader_issuer");
+
+                    b.Property<string>("UploaderSubject")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("uploader_subject");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ProjectId", "TestSetSha256");
+
+                    b.HasIndex("TenantId", "ProjectId", "CreatedAt", "Id")
+                        .IsDescending(false, false, true, true);
+
+                    b.ToTable("evaluations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_evaluations_counts", "total_cases >= 1 AND passed_cases >= 0 AND failed_cases >= 0 AND error_cases >= 0 AND total_requests >= 0 AND median_latency_ms >= 0");
+
+                            t.HasCheckConstraint("ck_evaluations_repeat", "repeat >= 1");
+
+                            t.HasCheckConstraint("ck_evaluations_sha256", "test_set_sha256 ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
             modelBuilder.Entity("Tollgate.ControlPlane.Data.Limit", b =>
                 {
                     b.Property<string>("ScopeType")
@@ -931,6 +1054,16 @@ namespace Tollgate.ControlPlane.Data.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.Evaluation", b =>
+                {
+                    b.HasOne("Tollgate.ControlPlane.Data.Project", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProjectId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Tollgate.ControlPlane.Data.Limit", b =>

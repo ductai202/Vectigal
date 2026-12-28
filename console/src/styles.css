@@ -57,7 +57,10 @@ app-versions,
 app-prompts,
 app-prompt,
 app-prompt-version,
-app-prompt-compare {
+app-prompt-compare,
+app-evaluations,
+app-evaluation,
+app-evaluation-compare {
   display: block;
 }
 
@@ -391,6 +394,10 @@ nav a[aria-current] {
   background: #fff;
   color: var(--stop-button);
 }
+.tag.error {
+  background: var(--stop-soft);
+  color: var(--stop-soft-text);
+}
 .open {
   color: var(--go-text);
 }
@@ -647,11 +654,13 @@ input[aria-invalid='true'] {
 select {
   width: auto;
   min-width: 180px;
+  max-width: 100%;
 }
 .road select {
   border: 2px solid #fff;
   background: var(--road);
   color: #fff;
+  max-width: 100%;
 }
 .road label {
   color: var(--on-road-quiet);
@@ -1085,6 +1094,135 @@ summary {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   width: 100%;
+}
+
+/* Evaluations */
+.eval-lane {
+  background: var(--lane);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.eval-bar {
+  display: flex;
+  width: 100%;
+  height: 26px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--road);
+}
+.eval-seg {
+  height: 100%;
+  min-width: 0;
+}
+.eval-seg.pass {
+  background: var(--go);
+}
+.eval-seg.fail {
+  background: var(--wait);
+}
+.eval-seg.err-seg {
+  background: var(--stop);
+}
+.eval-lane-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: var(--text-s);
+  color: var(--on-road);
+}
+.eval-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.eval-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+.eval-swatch.pass {
+  background: var(--go);
+}
+.eval-swatch.fail {
+  background: var(--wait);
+}
+.eval-swatch.err-seg {
+  background: var(--stop);
+}
+.eval-compare-bar {
+  width: 100%;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.eval-compare-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: flex-end;
+  min-width: 0;
+}
+.eval-compare-fields > div {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+.eval-compare-fields select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+[data-testid='compare-with-control'] {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-testid='compare-with-control'] > div {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+[data-testid='compare-with-control'] select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.eval-checks {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.eval-checks li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+.eval-reqs {
+  display: grid;
+  gap: 4px;
+}
+.eval-fact-sub {
+  font: 400 var(--text-s) / 20px var(--font);
+  color: var(--on-road-quiet);
+  margin-top: 2px;
+}
+.eval-metric-sub {
+  display: block;
+  font-weight: 400;
+  white-space: normal;
+}
+.eval-upload-text {
+  min-height: 180px;
 }
 
 @media (max-width: 760px) {

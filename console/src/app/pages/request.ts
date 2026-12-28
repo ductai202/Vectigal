@@ -160,7 +160,7 @@ export class RequestPage {
     if (id.trim() === this.id()) {
       this.found.reload(); // it may have been recorded by now
     } else {
-      void this.router.navigate([], { queryParams: { id: id.trim() || null } });
+      void this.router.navigate(['/tenants', this.tenant(), 'requests'], { queryParams: { id: id.trim() || null } });
     }
   }
 }

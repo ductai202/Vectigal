@@ -588,4 +588,41 @@ public sealed class RoutingTests(RoutingDatabase database) : IClassFixture<Routi
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(await File.ReadAllTextAsync(file)), actual),
             "The compiled example changed. Review it, then run the tests with UPDATE_CONTRACT=1.");
     }
+
+    [Fact]
+    public async Task An_unknown_or_missing_field_in_a_routing_draft_reports_its_json_path_without_the_value()
+    {
+        var etag = (await Platform.GetAsync("/routing/draft")).ETag;
+        var withExtra = new
+        {
+            deployments = Array.Empty<object>(),
+            aliases = new[]
+            {
+                new
+                {
+                    name = "chat",
+                    strategy = "static",
+                    default_max_output_tokens = 1024,
+                    retry_uncertain = false,
+                    deployments = Array.Empty<object>(),
+                    unknown_field = "canary-secret-value",
+                },
+            },
+        };
+        var extraReply = await Platform.SendAsync("PUT", "/routing/draft", withExtra, etag);
+        Assert.Equal(HttpStatusCode.BadRequest, extraReply.Status);
+        Assert.True(extraReply.Json.TryGetProperty("errors", out var extraErrors), extraReply.Text);
+        Assert.Contains(extraErrors.EnumerateObject().Select(p => p.Name), p => p.Contains("aliases[0].unknown_field", StringComparison.Ordinal));
+        Assert.DoesNotContain("canary-secret-value", extraReply.Text, StringComparison.Ordinal);
+
+        var missingRequired = new
+        {
+            deployments = new[] { new { id = "d_1" } },
+            aliases = Array.Empty<object>(),
+        };
+        var missingReply = await Platform.SendAsync("PUT", "/routing/draft", missingRequired, etag);
+        Assert.Equal(HttpStatusCode.BadRequest, missingReply.Status);
+        Assert.True(missingReply.Json.TryGetProperty("errors", out var missingErrors), missingReply.Text);
+        Assert.Contains(missingErrors.EnumerateObject().Select(p => p.Name), p => p.Contains("deployments[0]", StringComparison.Ordinal));
+    }
 }

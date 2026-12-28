@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  actor P as Second person
+  participant A as First browser
+  participant B as Second browser
+  participant C as Control plane
+  A->>C: GET limits
+  C-->>A: values, version 4
+  B->>C: GET limits
+  C-->>B: values, version 4
+  A->>C: PUT all limits, If-Match version 4
+  C-->>A: saved, version 5
+  P->>B: change a value and save
+  B->>C: PUT all limits, If-Match version 4
+  C-->>B: 412, nothing is saved
+  B->>C: GET limits
+  C-->>B: values, version 5
+  B-->>P: theirs and yours, side by side
+  alt takes theirs
+    P->>B: choose theirs
+    B->>B: the form takes version 5, nothing is sent
+  else keeps their own
+    P->>B: choose yours
+    B->>C: PUT all limits, If-Match version 5
+    C-->>B: saved, version 6 (or 412 again, and both are shown again)
+  end

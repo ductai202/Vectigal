@@ -52,6 +52,24 @@ describe('Language', () => {
       }
     };
     compare(en, vi, '');
-    expect(same).toEqual(['language.en', 'language.vi']);
+    // Names of things in the API, which people also see in logs and in the documents.
+    const names = [
+      'limits.units.monthly_budget_micro_usd',
+      'usage.groups.deployment',
+      'routing.kinds.deployment',
+      'audit.trace',
+    ];
+    expect(same).toEqual(['language.en', 'language.vi', ...names]);
+  });
+
+  it('uses the corrected Vietnamese texts for key UI labels and hints', () => {
+    expect(vi.edit.pauseHint).toBe(
+      'Sau khi tạm dừng vài giây, mọi yêu cầu sẽ bị từ chối. Các khóa dùng lại được khi bạn cho hoạt động trở lại.',
+    );
+    expect(vi.versions.back).toBe('Khôi phục');
+    expect(vi.menu.usage).toBe('Mức sử dụng');
+    expect(vi.limits.burst).toBe('Số yêu cầu dồn tối đa');
+    expect(vi.usage.empty).toBe('Không có chi phí trong tháng này.');
+    expect(vi.request.outcomes['shutdown']).toBe('Gateway đã tắt');
   });
 });

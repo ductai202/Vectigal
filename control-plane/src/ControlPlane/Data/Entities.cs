@@ -130,6 +130,8 @@ public sealed class UsageEntry : ITenantOwned
     /// <summary>The part of the input that the provider wrote to its cache.</summary>
     public long CacheWriteTokens { get; init; }
     public required long CostMicroUsd { get; init; }
+    /// <summary>The trace of the request, or null if it was not kept. It is only for looking things up.</summary>
+    public string? TraceId { get; init; }
     /// <summary>The budget month, for example 202612. <see cref="OccurredAt"/> can already be in the next one.</summary>
     public required string Month { get; init; }
     public required DateTimeOffset OccurredAt { get; init; }

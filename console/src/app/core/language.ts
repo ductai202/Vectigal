@@ -39,6 +39,21 @@ export class Language {
     return this.format(time, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
+  /** For example 24 December 2026. */
+  day(time: string): string {
+    return this.format(time, { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  time(time: string): string {
+    return this.format(time, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  }
+
+  /** The day on which the budgets after this budget month start. */
+  monthAfter(month: string): string {
+    const next = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(4)), 1));
+    return this.format(next.toISOString(), { day: 'numeric', month: 'long' });
+  }
+
   /** From a budget month, for example 202612. */
   month(month: string): string {
     return this.format(`${month.slice(0, 4)}-${month.slice(4)}-01T00:00:00Z`, { month: 'long' }).replace(

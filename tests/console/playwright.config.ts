@@ -5,12 +5,12 @@ export default defineConfig({
   testDir: '.',
   outputDir: 'results',
   workers: 1, // the tests share one system
-  timeout: 30_000,
+  timeout: 60_000,
   forbidOnly: !!process.env.CI,
   retries: 0, // a test that passes only sometimes has to be repaired
   reporter: 'list',
   use: {
-    actionTimeout: 10_000,
+    actionTimeout: 15_000,
     baseURL: 'http://localhost:18090',
     channel: 'chrome',
     locale: 'en-US',

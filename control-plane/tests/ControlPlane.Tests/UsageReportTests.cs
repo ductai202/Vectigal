@@ -115,6 +115,63 @@ public sealed class UsageReportTests(PostgresServer server)
         Assert.Equal(HttpStatusCode.BadRequest, reply.Status);
         Assert.Equal([field], reply.Json.GetProperty("errors").EnumerateObject().Select(e => e.Name));
     }
+
+    [Fact]
+    public async Task One_request_shows_each_charged_attempt_with_its_real_cost()
+    {
+        World world = await World.CreateAsync(server.Api), other = await World.CreateAsync(server.Api);
+        // Attempt 1 was not charged, so the ledger does not know it.
+        await Add(world, "r1", 50, "uncertain_hold", "estimated", attempt: 2);
+        await Add(world, "r1", -40, "adjustment", "reconciled", attempt: 2, sequence: 2, input: 0, output: 0);
+        await Add(world, "r1", 1000, attempt: 3, deployment: "d_2");
+        await Add(world, "r2", 9);
+        await Sql.RunAsync(server.AdminConnection, $"UPDATE usage_entries SET trace_id = '{new string('a', 32)}' WHERE request_id = '{world.Tenant}_r1' AND attempt_no = 3");
+        var path = $"{world.TenantPath}/requests/{world.Tenant}_r1";
+
+        var found = await server.Api.As(world.Viewer).GetAsync(path);
+        Assert.True(found.Status == HttpStatusCode.OK, found.Text);
+        Assert.Equal((world.Tenant + "_r1", "p_1", "k_1", "chat", new string('a', 32)),
+            (found["request_id"], found["project_id"], found["api_key_id"], found["alias"], found["trace_id"]));
+        Assert.Equal(1010, found.Json.GetProperty("cost_micro_usd").GetInt64());
+        Assert.Equal(
+        [
+            "2 d_1 reconciled 10 uncertain=False corrected=True 10/100",
+            "3 d_2 provider_reported 1000 uncertain=False corrected=False 10/100",
+        ], found.Json.GetProperty("attempts").EnumerateArray().Select(a =>
+            $"{a.GetProperty("attempt_no")} {a.GetProperty("deployment_id")} {a.GetProperty("basis")} {a.GetProperty("cost_micro_usd")} " +
+            $"uncertain={a.GetProperty("uncertain")} corrected={a.GetProperty("corrected")} {a.GetProperty("input_tokens")}/{a.GetProperty("output_tokens")}"));
+
+        await Add(world, "r3", 50, "uncertain_hold", "estimated");
+        var held = await server.Api.As(world.Viewer).GetAsync($"{world.TenantPath}/requests/{world.Tenant}_r3");
+        Assert.True(held.Json.GetProperty("attempts")[0].GetProperty("uncertain").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, held.Json.GetProperty("trace_id").ValueKind);
+
+        // The same answer for a request of another tenant and for one that never was.
+        var foreign = await server.Api.As(other.Viewer).GetAsync($"{other.TenantPath}/requests/{world.Tenant}_r1");
+        var unknown = await server.Api.As(world.Viewer).GetAsync($"{world.TenantPath}/requests/never");
+        Assert.Equal(HttpStatusCode.NotFound, foreign.Status);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.Status);
+        static string WithoutTrace(string text) => System.Text.RegularExpressions.Regex.Replace(text, "\"trace_id\":\"[^\"]*\"", "");
+        Assert.Equal(WithoutTrace(unknown.Text), WithoutTrace(foreign.Text));
+    }
+
+    [Theory]
+    [InlineData("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00")]
+    [InlineData("not-a-traceparent")]
+    [InlineData("00-00000000000000000000000000000000-00f067aa0ba902b7-01")]
+    [InlineData("")]
+    public void Trace_id_stays_null_for_unsampled_or_broken_trace_parent(string traceParent)
+    {
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Repository.PathTo("contracts/usage/examples/settled.json")))!.AsObject();
+        var attempt = System.Text.Json.Nodes.JsonNode.Parse((string)json["attempt"]!)!.AsObject();
+        attempt["trace_parent"] = traceParent;
+        json["attempt"] = attempt.ToJsonString();
+        StackExchange.Redis.NameValueEntry[] fields = [.. json.Select(p => new StackExchange.Redis.NameValueEntry(p.Key, (string)p.Value!))];
+        var entry = Tollgate.ControlPlane.Usage.UsageEvent.Read(fields, DateTimeOffset.UtcNow, out var reason, out _);
+        Assert.NotNull(entry);
+        Assert.Equal("", reason);
+        Assert.Null(entry.TraceId);
+    }
 }
 
 /// <summary>Adds rows to the ledger by hand.</summary>

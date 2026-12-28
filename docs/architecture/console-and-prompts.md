@@ -1,6 +1,6 @@
 # Phase 8 Design: Console, Prompts, and Evaluation
 
-- Status: Approved on 2026-12-27. Part 8a is built. The other parts are designs
+- Status: Approved on 2026-12-27. Part 8a is built. Part 8b is built and in review. Parts 8c and 8d are designs
 - Date: 2026-12-27
 - Decided by the developer on 2026-12-27: all four parts, the gateway builds the messages, the design lives in this repository, Dex for development, Playwright on the developer's machine and in CI, English and Vietnamese, and a light, dark, and automatic look
 
@@ -106,19 +106,27 @@ For `/me`, the setting `app.caller` opens `SELECT` on the memberships with this 
 
 ## 8b. The other screens
 
-| Screen | API today | Missing |
+![Two browsers change one limit, the second gets 412, sees both versions, and decides](images/phase-8b-conflict.png)
+
+| Screen | API before 8b | Added |
 | --- | --- | --- |
 | Limits, conflict, usage, members, tenants, versions, rollback, audit log | Complete | Nothing |
+| Project edit, models of a key | Complete | Nothing |
 | Routing | Draft, changes, publish | Nothing |
-| Request lookup | Reasons are only in logs and traces | `GET /admin/v1/tenants/{t}/requests/{id}` for viewers: charged attempts, cost, versions, and trace ID. The ledger gets a column `trace_id`, which is empty if the trace was not kept. The contract of the usage event changes with it |
+| Request lookup | Reasons are only in logs and traces | `GET /admin/v1/tenants/{t}/requests/{id}` for viewers: charged attempts, cost, versions, and trace ID. The ledger has a column `trace_id`, which is empty if the trace was not kept |
+
+The request lookup lives below a tenant, at `/tenants/{t}/requests`, and not in a menu of the platform. The ledger is read for one tenant at a time.
 
 Rules:
 
-- **`412` is always shown.** The form keeps what was typed, shows both values, and never sends again by itself.
-- **Routing is edited as a document,** with the errors of the server, and the list of changes before publishing. A form for about 20 fields per deployment would be most of the work of this part, for a few people.
+- **`412` is always shown.** The form keeps what was typed, shows what is there now, and never sends again by itself.
+  - On the limits screen the person chooses "Theirs" or "Yours". "Theirs" sends nothing. "Yours" sends the whole form, all five values, with the new version.
+  - Edits of names, status, and tenants send only the touched fields. So the change of another person to the other fields stays.
+- **Routing is edited as a document,** in one text field, with the errors of the server, and the list of changes before publishing. Lists of models and deployments jump to their part of the text. A form for about 20 fields per deployment would be most of the work of this part, for a few people.
 - Money is a whole number of micro-USD in the code. Only the last step makes text of it.
 - What the server does not know is not shown. So these parts of the first mockups are left out: **money reserved by running requests**, which exists only in Redis, and **last use of a key**, which would need a query over the ledger for each key. People appear by the ID of the sign-in system, or as "You", because no names are stored.
-- **An attempt without a charge is not in the ledger.** The lookup shows that its number is missing, and points to the trace. If nothing was charged, there is no row at all. Then it says "nothing charged, not recorded yet, or unknown".
+- Also left out: a CSV download of usage, filters by project and model in usage, and the money spent by each tenant in the tenant list. There is no screen for the list of uncertain costs or for corrections.
+- **An attempt without a charge is not in the ledger.** The lookup shows that its number is missing, and points to the trace. One after the last charged attempt cannot be seen, and the screen says so. If nothing was charged, there is no row at all. Then it says that nothing was charged, it is not recorded yet, or there is no such request in this tenant.
 
 ## 8c. Prompts
 

@@ -88,14 +88,21 @@ func ParseDataset(raw []byte) (*LoadedDataset, error) {
 		return nil, fmt.Errorf("parse dataset: %w", err)
 	}
 
-	if strings.TrimSpace(ds.Name) == "" {
-		return nil, errors.New("dataset name must not be empty")
+	if err := validateTrimmedRequired("dataset name", ds.Name); err != nil {
+		return nil, err
 	}
-	if strings.TrimSpace(ds.Model) == "" {
-		return nil, errors.New("dataset model must not be empty")
+	if err := validateTrimmedRequired("dataset model", ds.Model); err != nil {
+		return nil, err
 	}
-	if ds.Prompt != nil && strings.TrimSpace(ds.Prompt.ID) == "" {
-		return nil, errors.New("dataset prompt.id must not be empty")
+	if ds.Prompt != nil {
+		if err := validateTrimmedRequired("dataset prompt.id", ds.Prompt.ID); err != nil {
+			return nil, err
+		}
+		switch ds.Prompt.Environment {
+		case "", "development", "staging", "production":
+		default:
+			return nil, fmt.Errorf("dataset prompt.environment must be development, staging, or production, got %q", ds.Prompt.Environment)
+		}
 	}
 	if len(ds.Cases) == 0 {
 		return nil, errors.New("dataset cases must not be empty")
@@ -105,14 +112,13 @@ func ParseDataset(raw []byte) (*LoadedDataset, error) {
 	compiled := make(map[string]*jsonschema.Schema)
 
 	for i, c := range ds.Cases {
-		id := strings.TrimSpace(c.ID)
-		if id == "" {
-			return nil, fmt.Errorf("case %d: id must not be empty", i)
+		if err := validateTrimmedRequired(fmt.Sprintf("case %d: id", i), c.ID); err != nil {
+			return nil, err
 		}
-		if _, dup := seen[id]; dup {
+		if _, dup := seen[c.ID]; dup {
 			return nil, fmt.Errorf("case %q: duplicate case id", c.ID)
 		}
-		seen[id] = struct{}{}
+		seen[c.ID] = struct{}{}
 
 		if ds.Prompt == nil && len(c.Messages) == 0 {
 			return nil, fmt.Errorf("case %q: messages is required when prompt is not set", c.ID)
@@ -145,6 +151,17 @@ func ParseDataset(raw []byte) (*LoadedDataset, error) {
 		SHA256:          hex.EncodeToString(sum[:]),
 		CompiledSchemas: compiled,
 	}, nil
+}
+
+func validateTrimmedRequired(field, value string) error {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return fmt.Errorf("%s must not be empty", field)
+	}
+	if trimmed != value {
+		return fmt.Errorf("%s must not have leading or trailing whitespace", field)
+	}
+	return nil
 }
 
 func ensureEOF(dec *json.Decoder) error {

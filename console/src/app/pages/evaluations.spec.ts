@@ -271,4 +271,33 @@ describe('EvaluationsPage', () => {
     expect(screen.text).toContain('The upload exceeds the 1 MiB limit.');
     screen.server.expectNone((r) => r.method === 'POST');
   });
+
+  it('ignores late file.text() completion after closing and reopening the upload dialog', async () => {
+    const screen = await open('tenant_admin', [RUN_1]);
+    await screen.press('Upload result');
+
+    let resolveText!: (value: string) => void;
+    const pendingText = new Promise<string>((resolve) => {
+      resolveText = resolve;
+    });
+    const slowFile = new File(['{"stale":true}'], 'stale.json', { type: 'application/json' });
+    vi.spyOn(slowFile, 'text').mockReturnValue(pendingText);
+
+    const fileInput = document.querySelector<HTMLInputElement>('[data-testid="upload-file-input"]')!;
+    Object.defineProperty(fileInput, 'files', { value: [slowFile], configurable: true });
+    fileInput.dispatchEvent(new Event('change'));
+    await screen.settle();
+
+    // Close and reopen the dialog before slowFile.text() resolves.
+    await screen.press('Cancel');
+    expect(document.querySelector('dialog')).toBeNull();
+    await screen.press('Upload result');
+
+    resolveText('{"stale":true}');
+    await pendingText;
+    await screen.settle();
+
+    const textarea = document.querySelector<HTMLTextAreaElement>('[data-testid="upload-json-input"]')!;
+    expect(textarea.value).toBe('');
+  });
 });

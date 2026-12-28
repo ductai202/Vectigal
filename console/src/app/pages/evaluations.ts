@@ -193,7 +193,7 @@ import {
     </div>
 
     @if (uploading()) {
-      <app-dialog [title]="t().evaluations.uploadTitle" [locked]="working()" (closed)="uploading.set(false)">
+      <app-dialog [title]="t().evaluations.uploadTitle" [locked]="working()" (closed)="closeUpload()">
         <form class="stack" (submit)="submitUpload($event)">
           <div>
             <label for="eval-file">{{ t().evaluations.uploadFile }}</label>
@@ -227,7 +227,7 @@ import {
           <p id="eval-upload-err" class="err" role="alert">{{ uploadError() }}</p>
           <p class="err" role="alert">{{ problem() }}</p>
           <div class="actions">
-            <button type="button" class="btn" [disabled]="working()" (click)="uploading.set(false)">
+            <button type="button" class="btn" [disabled]="working()" (click)="closeUpload()">
               {{ t().common.cancel }}
             </button>
             <button type="submit" class="btn main" data-testid="upload-submit" [disabled]="working()">
@@ -321,6 +321,7 @@ export class EvaluationsPage {
   });
 
   private generation = 0;
+  private fileReadGen = 0;
   protected readonly uploading = signal(false);
   protected readonly working = signal(false);
   protected readonly jsonText = signal('');
@@ -332,6 +333,7 @@ export class EvaluationsPage {
       this.account.tenantId.set(this.tenant());
       this.project();
       this.generation++;
+      this.fileReadGen++;
       this.uploading.set(false);
       this.working.set(false);
       this.jsonText.set('');
@@ -369,13 +371,20 @@ export class EvaluationsPage {
   }
 
   protected openUpload() {
+    this.fileReadGen++;
     this.jsonText.set('');
     this.uploadError.set('');
     this.problem.set('');
     this.uploading.set(true);
   }
 
+  protected closeUpload() {
+    this.fileReadGen++;
+    this.uploading.set(false);
+  }
+
   protected setJsonText(value: string) {
+    this.fileReadGen++;
     this.jsonText.set(value);
     this.uploadError.set('');
     this.problem.set('');
@@ -387,6 +396,7 @@ export class EvaluationsPage {
     if (!file) {
       return;
     }
+    this.fileReadGen++;
     this.uploadError.set('');
     this.problem.set('');
     if (file.size > MAX_EVALUATION_BYTES) {
@@ -395,8 +405,9 @@ export class EvaluationsPage {
       return;
     }
     const gen = this.generation;
+    const readGen = this.fileReadGen;
     const text = await file.text();
-    if (gen !== this.generation) {
+    if (gen !== this.generation || readGen !== this.fileReadGen || !this.uploading()) {
       return;
     }
     this.jsonText.set(text);
@@ -441,6 +452,7 @@ export class EvaluationsPage {
       if (gen !== this.generation || this.tenant() !== tenant || this.project() !== project) {
         return;
       }
+      this.fileReadGen++;
       this.uploading.set(false);
       this.jsonText.set('');
       void this.list.reload();

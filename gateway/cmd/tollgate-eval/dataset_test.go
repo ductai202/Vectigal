@@ -158,6 +158,36 @@ func TestParseDatasetValidationErrors(t *testing.T) {
 			json:    `{"name":"a","model":"chat","cases":[{"id":"c1","messages":[{"role":"user","content":"hi"}],"checks":{"max_latency_ms":-1}}]}`,
 			wantErr: "max_latency_ms",
 		},
+		{
+			name:    "name with leading or trailing whitespace",
+			json:    `{"name":" support-golden ","model":"chat","cases":[{"id":"c1","messages":[{"role":"user","content":"hi"}],"checks":{}}]}`,
+			wantErr: "whitespace",
+		},
+		{
+			name:    "model with leading or trailing whitespace",
+			json:    `{"name":"a","model":" chat","cases":[{"id":"c1","messages":[{"role":"user","content":"hi"}],"checks":{}}]}`,
+			wantErr: "whitespace",
+		},
+		{
+			name:    "prompt.id with leading or trailing whitespace",
+			json:    `{"name":"a","model":"chat","prompt":{"id":"support-reply "},"cases":[{"id":"c1","checks":{}}]}`,
+			wantErr: "whitespace",
+		},
+		{
+			name:    "case id with leading or trailing whitespace",
+			json:    `{"name":"a","model":"chat","cases":[{"id":" c1","messages":[{"role":"user","content":"hi"}],"checks":{}}]}`,
+			wantErr: "whitespace",
+		},
+		{
+			name:    "invalid prompt.environment",
+			json:    `{"name":"a","model":"chat","prompt":{"id":"support-reply","environment":"canary"},"cases":[{"id":"c1","checks":{}}]}`,
+			wantErr: "prompt.environment",
+		},
+		{
+			name:    "prompt.environment with whitespace",
+			json:    `{"name":"a","model":"chat","prompt":{"id":"support-reply","environment":" staging "},"cases":[{"id":"c1","checks":{}}]}`,
+			wantErr: "prompt.environment",
+		},
 	}
 
 	for _, tc := range tests {
@@ -168,6 +198,17 @@ func TestParseDatasetValidationErrors(t *testing.T) {
 			}
 			if !strings.Contains(strings.ToLower(err.Error()), strings.ToLower(tc.wantErr)) {
 				t.Errorf("error = %q, want substring %q", err.Error(), tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseDatasetValidPromptEnvironments(t *testing.T) {
+	for _, env := range []string{"", "development", "staging", "production"} {
+		t.Run("env_"+env, func(t *testing.T) {
+			raw := `{"name":"a","model":"chat","prompt":{"id":"support-reply","environment":"` + env + `"},"cases":[{"id":"c1","checks":{}}]}`
+			if _, err := ParseDataset([]byte(raw)); err != nil {
+				t.Fatalf("ParseDataset(env=%q) unexpected error: %v", env, err)
 			}
 		})
 	}

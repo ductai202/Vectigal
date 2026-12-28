@@ -147,12 +147,12 @@ The model provider is the scripted fake, and Dex is the identity provider.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Evaluation CLI tests (Go) | `go test -v ./cmd/tollgate-eval` in `gateway/` | 15 of 15 test functions pass (`dataset_test.go`, `checks_test.go`, `runner_test.go`, `baseline_upload_cli_test.go`) |
-| Control-plane evaluation, access, session, and migration tests | `dotnet test` in `control-plane/` (`EvaluationTests`, `AccessTests`, `SessionTests`, `MigrationTests`) | Verified for Phase 8d endpoints, live ledger cost, forced RLS/append-only SQL, cookie CSRF header, SPA routes, and `Evaluations` migration |
+| Evaluation CLI tests (Go, with race detector & linter) | `go test -race -count=1 ./cmd/tollgate-eval/...` and `golangci-lint run ./cmd/tollgate-eval/...` in `gateway/` | 16 of 16 test functions pass (`dataset_test.go`, `checks_test.go`, `runner_test.go`, `baseline_upload_cli_test.go`), `0 issues` in `golangci-lint` |
+| Control-plane evaluation, access, session, migration, database, and contract tests | `dotnet test` in `control-plane/` (`EvaluationTests`, `AccessTests`, `SessionTests`, `MigrationTests`, `DatabaseTests`, `StartupTests`) + `dotnet format --no-restore --verify-no-changes --exclude src/ControlPlane/Data/Migrations` | 252 of 252 pass (6 of 6 in `EvaluationTests` re-verified after review fixes), 0 formatting issues |
+| Functions and components of the console | `npx prettier --check . && npx ng build && npx ng test --watch=false` in `console/` | 182 of 182 pass (26 test files) |
+| The whole system, used in Chrome | `python -u tests/console/run.py` | 18 of 18 pass (6.7 minutes; 30 screens × 2 languages × 2 looks × 2 widths, axe WCAG 2.2 AA and zero horizontal overflow), no secret in any service log |
 
-<!-- CONSOLE_8D -->
-
-<!-- PLAYWRIGHT_8D -->
+![Comparing two evaluation runs with worse cases first, technical errors apart, and live ledger cost](images/phase-8d-compare.png)
 
 ### Acceptance criteria
 

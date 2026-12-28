@@ -353,22 +353,6 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
                 .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(x => x.TenantId == tenantId);
         });
-        modelBuilder.Entity<Evaluation>(e =>
-        {
-            e.ToTable("evaluations", t =>
-            {
-                t.HasCheckConstraint("ck_evaluations_sha256", "test_set_sha256 ~ '^[0-9a-f]{64}$'");
-                t.HasCheckConstraint("ck_evaluations_repeat", "repeat >= 1");
-                t.HasCheckConstraint("ck_evaluations_counts",
-                    "total_cases >= 1 AND passed_cases >= 0 AND failed_cases >= 0 AND error_cases >= 0 AND total_requests >= 0 AND median_latency_ms >= 0");
-            });
-            e.Property(x => x.Results).HasColumnType("jsonb");
-            e.HasIndex(x => new { x.TenantId, x.ProjectId, x.CreatedAt, x.Id }).IsDescending(false, false, true, true);
-            e.HasIndex(x => new { x.TenantId, x.ProjectId, x.TestSetSha256 });
-            e.HasOne<Project>().WithMany().HasForeignKey(x => new { x.TenantId, x.ProjectId })
-                .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
-            e.HasQueryFilter(x => x.TenantId == tenantId);
-        });
 
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {

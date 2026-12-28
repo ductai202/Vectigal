@@ -430,7 +430,7 @@ public static partial class EvaluationEndpoints
                     .Check($"{rPrefix}.attempt", r.Attempt >= 1, "Use 1 or higher.")
                     .Check($"{rPrefix}.status", r.Status is not null && ValidStatuses.Contains(r.Status), "Use passed, failed, or error.")
                     .Check($"{rPrefix}.latency_ms", r.LatencyMs >= 0, "Use 0 or higher.")
-                    .Check($"{rPrefix}.request_id", r.RequestId is null || (r.RequestId.Length is >= 1 and <= 128 && !r.RequestId.Any(char.IsControl)), "Use 1 to 128 characters without control characters.")
+                    .Check($"{rPrefix}.request_id", string.IsNullOrEmpty(r.RequestId) || (r.RequestId.Length <= 128 && !r.RequestId.Any(char.IsControl)), "Use at most 128 characters without control characters.")
                     .Check($"{rPrefix}.prompt_version", r.PromptVersion is null or >= 1, "Use version 1 or higher.")
                     .Check($"{rPrefix}.error_code", r.ErrorCode is null || (r.ErrorCode.Length <= 100 && !r.ErrorCode.Any(char.IsControl)), "Use at most 100 characters without control characters.");
 
@@ -443,7 +443,7 @@ public static partial class EvaluationEndpoints
                         input
                             .Check($"{cPrefix}.kind", chk.Kind is not null && ValidCheckKinds.Contains(chk.Kind),
                                 "Use exact, contains, not_contains, json_schema, tool_call, max_latency_ms, or finish_reason.")
-                            .Check($"{cPrefix}.detail", chk.Detail is null || chk.Detail.Length <= 256, "Use at most 256 characters.");
+                            .Check($"{cPrefix}.detail", chk.Detail is null || (chk.Detail.Length <= 256 && !chk.Detail.Any(char.IsControl)), "Use at most 256 characters without control characters.");
                     }
                 }
             }
@@ -455,7 +455,11 @@ public static partial class EvaluationEndpoints
     private static List<EvaluationCase> NormalizeCases(IReadOnlyList<EvaluationCase> cases) =>
         [.. cases.Select(c => c with
         {
-            Runs = [.. c.Runs.Select(r => r with { Checks = r.Checks ?? [] })],
+            Runs = [.. c.Runs.Select(r => r with
+            {
+                RequestId = string.IsNullOrEmpty(r.RequestId) ? null : r.RequestId,
+                Checks = r.Checks ?? [],
+            })],
         })];
 
     private static IReadOnlyList<EvaluationCase> DeserializeCases(string json) =>

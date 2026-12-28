@@ -203,7 +203,7 @@ func (r *Runner) executeAttempt(
 		req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, endpoint, bytes.NewReader(bodyBytes))
 		if err != nil {
 			cancel()
-			return errorRun(attempt, "", nil, 0, "network_error"), false
+			return errorRun(attempt, nil, nil, 0, "network_error"), false
 		}
 		req.Header.Set("Authorization", "Bearer "+r.APIKey)
 		req.Header.Set("Content-Type", "application/json")
@@ -213,7 +213,7 @@ func (r *Runner) executeAttempt(
 		if err != nil {
 			latencyMs := nonNegativeLatencyMs(nowFn().Sub(start))
 			cancel()
-			return errorRun(attempt, "", nil, latencyMs, classifyTransportError(reqCtx, err)), false
+			return errorRun(attempt, nil, nil, latencyMs, classifyTransportError(reqCtx, err)), false
 		}
 
 		respBody, readErr := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
@@ -221,7 +221,7 @@ func (r *Runner) executeAttempt(
 		latencyMs := nonNegativeLatencyMs(nowFn().Sub(start))
 		cancel()
 
-		requestID := strings.TrimSpace(resp.Header.Get("X-Request-Id"))
+		requestID := optionalString(resp.Header.Get("X-Request-Id"))
 		promptVersion := parsePromptVersionHeader(resp.Header.Get("X-Tollgate-Prompt-Version"))
 
 		if readErr != nil {
@@ -288,10 +288,10 @@ func (r *Runner) executeAttempt(
 		}, false
 	}
 
-	return errorRun(attempt, "", nil, 0, "rate_limited"), false
+	return errorRun(attempt, nil, nil, 0, "rate_limited"), false
 }
 
-func errorRun(attempt int, requestID string, promptVersion *int, latencyMs int64, code string) RunResult {
+func errorRun(attempt int, requestID *string, promptVersion *int, latencyMs int64, code string) RunResult {
 	return RunResult{
 		Attempt:       attempt,
 		Status:        "error",
@@ -301,6 +301,14 @@ func errorRun(attempt int, requestID string, promptVersion *int, latencyMs int64
 		ErrorCode:     &code,
 		Checks:        []CheckResult{},
 	}
+}
+
+func optionalString(raw string) *string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	return &trimmed
 }
 
 func nonNegativeLatencyMs(d time.Duration) int64 {

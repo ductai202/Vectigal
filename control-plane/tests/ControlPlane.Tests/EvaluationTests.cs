@@ -436,6 +436,8 @@ public sealed class EvaluationTests(PostgresServer server)
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(path, SamplePayload(cases: [CaseObj("dup", "passed", null), CaseObj("dup", "passed", null)]))).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(path, SamplePayload(cases: [CaseObj("c1", "passed", null, checkKind: "llm_judge")]))).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(path, SamplePayload(cases: [CaseObj("c1", "failed", null, checkPassed: false, checkDetail: new string('x', 257))]))).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(path, SamplePayload(cases: [CaseObj("c1", "failed", null, checkPassed: false, checkDetail: "line1\nline2")]))).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(path, SamplePayload(cases: [CaseObj("c1", "failed", null, checkPassed: false, checkDetail: "bell\u0007char")]))).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(path, SamplePayload(cases: [CaseObj("c1", "passed", null, latencyMs: -1)]))).Status);
 
         // cases.Count * repeat > 3000 -> 400.
@@ -462,6 +464,27 @@ public sealed class EvaluationTests(PostgresServer server)
         var hugePadding = new string(' ', 1_048_600);
         var hugeBody = "{\"schema_version\":1" + hugePadding + "}";
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await admin.PostAsync(path, hugeBody)).Status);
+    }
+
+    [Fact]
+    public async Task Upload_accepts_empty_request_id_and_normalizes_to_null()
+    {
+        var world = await World.CreateAsync(server.Api);
+        var admin = server.Api.As(world.Admin);
+        var viewer = server.Api.As(world.Viewer);
+        var path = world.ProjectPath + "/evaluations";
+
+        var uploaded = await admin.PostAsync(path, SamplePayload(
+            cases: [CaseObj("c-err", "error", "", errorCode: "network_error")]));
+        Assert.Equal(HttpStatusCode.Created, uploaded.Status);
+
+        var uploadedRun = uploaded.Json.GetProperty("cases")[0].GetProperty("runs")[0];
+        Assert.Equal(JsonValueKind.Null, uploadedRun.GetProperty("request_id").ValueKind);
+
+        var detail = await viewer.GetAsync($"{path}/{uploaded["id"]}");
+        Assert.Equal(HttpStatusCode.OK, detail.Status);
+        var storedRun = detail.Json.GetProperty("cases")[0].GetProperty("runs")[0];
+        Assert.Equal(JsonValueKind.Null, storedRun.GetProperty("request_id").ValueKind);
     }
 
     [Fact]

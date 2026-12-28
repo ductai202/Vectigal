@@ -660,6 +660,7 @@ select {
   border: 2px solid #fff;
   background: var(--road);
   color: #fff;
+  max-width: 100%;
 }
 .road label {
   color: var(--on-road-quiet);
@@ -1155,11 +1156,13 @@ summary {
 }
 .eval-compare-bar {
   width: 100%;
+  min-width: 0;
   padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--card);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .eval-compare-fields {
@@ -1167,8 +1170,29 @@ summary {
   flex-wrap: wrap;
   gap: 12px 20px;
   align-items: flex-end;
+  min-width: 0;
 }
 .eval-compare-fields > div {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+.eval-compare-fields select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+[data-testid='compare-with-control'] {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-testid='compare-with-control'] > div {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+[data-testid='compare-with-control'] select {
+  width: 100%;
   min-width: 0;
   max-width: 100%;
 }

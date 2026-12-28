@@ -38,9 +38,9 @@ import {
               <span class="mono">{{ data.model }}</span>
               @if (data.prompt_id) {
                 ·
-                <a [routerLink]="['/tenants', tenant(), 'projects', project(), 'prompts', data.prompt_id]">{{
-                  data.prompt_id
-                }}</a>
+                <a [routerLink]="promptLink(data.prompt_id)"
+                  ><span class="mono">{{ data.prompt_id }}</span></a
+                >
               }
               @if (data.prompt_version != null) {
                 {{ t().prompts.versionShort(data.prompt_version) }}
@@ -311,6 +311,12 @@ export class EvaluationPage {
       this.evaluation();
       this.pickedOther.set('');
     });
+  }
+
+  protected promptLink(promptId: string): string[] {
+    return /^prm_/.test(promptId)
+      ? ['/tenants', this.tenant(), 'projects', this.project(), 'prompts', promptId]
+      : ['/tenants', this.tenant(), 'projects', this.project(), 'prompts'];
   }
 
   protected optionLabel(run: Schema['EvaluationSummary']): string {

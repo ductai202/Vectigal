@@ -48,7 +48,7 @@ type CaseResult struct {
 type RunResult struct {
 	Attempt       int           `json:"attempt"`
 	Status        string        `json:"status"`
-	RequestID     string        `json:"request_id"`
+	RequestID     *string       `json:"request_id"`
 	PromptVersion *int          `json:"prompt_version"`
 	LatencyMs     int64         `json:"latency_ms"`
 	ErrorCode     *string       `json:"error_code"`

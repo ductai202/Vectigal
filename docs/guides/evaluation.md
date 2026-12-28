@@ -29,7 +29,7 @@ A dataset is a JSON file that lives in your application repository. See [eval-da
   "name": "support-golden",
   "model": "chat",
   "prompt": {
-    "id": "prm_01J...",
+    "id": "support-reply",
     "environment": "staging"
   },
   "cases": [
@@ -51,7 +51,7 @@ A dataset is a JSON file that lives in your application repository. See [eval-da
 Rules for datasets:
 
 - `name`, `model`, and `cases` are required. Every case must have a unique, non-empty `id`.
-- `prompt`, `variables`, and `tools` are optional.
+- `prompt`, `variables`, and `tools` are optional. Set `prompt.id` to the prompt's name in the project (for example `"support-reply"`).
 - When `prompt` is set, `messages` may be omitted on a case (the tool sends `"messages": []`).
 - To test a new prompt version, deploy it to `staging` in the console or Admin API and set `"environment": "staging"`. There is no way to call an unpublished prompt version directly.
 - `test_set_sha256` in the output is the lowercase hex SHA-256 of the exact raw dataset file bytes.

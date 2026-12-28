@@ -125,7 +125,7 @@ func TestRunnerHappyPathAndPrivacy(t *testing.T) {
 	if len(res.Cases) != 2 {
 		t.Fatalf("len(Cases) = %d, want 2", len(res.Cases))
 	}
-	if res.Cases[0].Status != "passed" || res.Cases[0].PassedRuns != 1 || res.Cases[0].Runs[0].RequestID != "req_1" {
+	if res.Cases[0].Status != "passed" || res.Cases[0].PassedRuns != 1 || res.Cases[0].Runs[0].RequestID == nil || *res.Cases[0].Runs[0].RequestID != "req_1" {
 		t.Errorf("case 0 unexpected: %+v", res.Cases[0])
 	}
 
@@ -453,7 +453,44 @@ func TestRunnerTechnicalFailuresAreErrorsNotFailures(t *testing.T) {
 		if run.Status != "error" || run.ErrorCode == nil || *run.ErrorCode != "network_error" {
 			t.Errorf("run = %+v, want error network_error", run)
 		}
+		if run.RequestID != nil {
+			t.Errorf("run.RequestID = %q, want nil", *run.RequestID)
+		}
+		assertNullRequestIDInJSON(t, res)
 	})
+}
+
+func assertNullRequestIDInJSON(t *testing.T, res *Result) {
+	t.Helper()
+	raw, err := MarshalResult(res)
+	if err != nil {
+		t.Fatalf("MarshalResult() error: %v", err)
+	}
+	var doc struct {
+		Cases []struct {
+			Runs []map[string]any `json:"runs"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("json.Unmarshal: %v", err)
+	}
+	if len(doc.Cases) == 0 || len(doc.Cases[0].Runs) == 0 {
+		t.Fatalf("expected at least one case run in marshaled result")
+	}
+	val, present := doc.Cases[0].Runs[0]["request_id"]
+	if !present {
+		t.Fatalf("marshaled run missing request_id key: %s", string(raw))
+	}
+	if val != nil {
+		t.Fatalf("marshaled run request_id = %#v, want null", val)
+	}
+	compact, err := json.Marshal(res)
+	if err != nil {
+		t.Fatalf("json.Marshal: %v", err)
+	}
+	if !strings.Contains(string(compact), `"request_id":null`) {
+		t.Fatalf("compact JSON did not contain \"request_id\":null: %s", string(compact))
+	}
 }
 
 func TestMarshalResultEnforcesOneMiBLimit(t *testing.T) {
@@ -467,11 +504,12 @@ func TestMarshalResultEnforcesOneMiBLimit(t *testing.T) {
 		FinishedAt:    time.Now().UTC(),
 		Cases:         make([]CaseResult, 0, 6000),
 	}
+	reqID := "req_1234567890"
 	for i := 0; i < 6000; i++ {
 		res.Cases = append(res.Cases, CaseResult{
 			ID:     "case-" + strconv.Itoa(i) + "-" + strings.Repeat("x", 150),
 			Status: "passed",
-			Runs:   []RunResult{{Attempt: 1, Status: "passed", RequestID: "req_1234567890", Checks: []CheckResult{}}},
+			Runs:   []RunResult{{Attempt: 1, Status: "passed", RequestID: &reqID, Checks: []CheckResult{}}},
 		})
 	}
 	_, err := MarshalResult(res)

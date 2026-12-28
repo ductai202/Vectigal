@@ -224,6 +224,24 @@ describe('EvaluationPage', () => {
     );
     expect(reqLink).toBeDefined();
     expect(reqLink!.getAttribute('href')).toBe('/tenants/ten_1/requests/req_pass_1');
+
+    // prm_ ID links directly to the prompt detail screen
+    const promptLink = [...document.querySelectorAll<HTMLAnchorElement>('.road a')].find(
+      (a) => a.textContent!.trim() === 'prm_1',
+    );
+    expect(promptLink).toBeDefined();
+    expect(promptLink!.getAttribute('href')).toBe('/tenants/ten_1/projects/prj_1/prompts/prm_1');
+  });
+
+  it('links prompt names (non-prm_ identifiers) to the project prompts list instead of a broken prompt ID route', async () => {
+    const screen = await open({ ...EVAL_VIEW, prompt_id: 'support-reply' }, [EVAL_VIEW]);
+    expect(screen.text).toContain('support-reply');
+
+    const promptLink = [...document.querySelectorAll<HTMLAnchorElement>('.road a')].find(
+      (a) => a.textContent!.trim() === 'support-reply',
+    );
+    expect(promptLink).toBeDefined();
+    expect(promptLink!.getAttribute('href')).toBe('/tenants/ten_1/projects/prj_1/prompts');
   });
 
   it('shows Compare with control when another run shares the same test_set_sha256', async () => {

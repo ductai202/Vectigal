@@ -257,6 +257,36 @@ public sealed class PromptRollout : ITenantOwned, IPolicyInput
     public required DateTimeOffset CreatedAt { get; init; }
 }
 
+/// <summary>One stored evaluation run. Append-only: rows are never updated or deleted, and hold no questions or answers.</summary>
+public sealed class Evaluation : ITenantOwned
+{
+    public required string Id { get; init; }
+    public required string TenantId { get; init; }
+    public required string ProjectId { get; init; }
+    public required string TestSetName { get; init; }
+    public required string TestSetSha256 { get; init; }
+    public required string Model { get; init; }
+    public string? PromptId { get; init; }
+    public string? PromptEnvironment { get; init; }
+    public int? PromptVersion { get; init; }
+    public required int Repeat { get; init; }
+    public required bool Incomplete { get; init; }
+    public string? StopReason { get; init; }
+    public required int TotalCases { get; init; }
+    public required int PassedCases { get; init; }
+    public required int FailedCases { get; init; }
+    public required int ErrorCases { get; init; }
+    public required int TotalRequests { get; init; }
+    public required int MedianLatencyMs { get; init; }
+    public required DateTimeOffset StartedAt { get; init; }
+    public required DateTimeOffset FinishedAt { get; init; }
+    public required string UploaderIssuer { get; init; }
+    public required string UploaderSubject { get; init; }
+    public required DateTimeOffset CreatedAt { get; init; }
+    /// <summary>Validated cases/runs JSON document without questions or answers.</summary>
+    public required string Results { get; init; }
+}
+
 /// <summary>A browser in which a person signed in to the console. Written with SQL, because it is no change that an audit needs.</summary>
 public sealed class Session
 {

@@ -735,6 +735,14 @@ bucket = binary.BigEndian.Uint64(sum[:8]) % rolloutBucketCount
 
 In C#, the equivalent is `SHA256.HashData(bytes)` (or `TryHashData` into a `stackalloc byte[32]`) followed by `BinaryPrimitives.ReadUInt64BigEndian(sum[..8]) % 10_000`.
 
+### Evaluation CLI patterns (Phase 8d)
+
+[`cmd/tollgate-eval/`](../../gateway/cmd/tollgate-eval) is a second executable in the same Go module (`gateway/go.mod`), so it ships as one static binary with no new dependencies:
+
+- **Reusing an existing dependency (`santhosh-tekuri/jsonschema/v6`).** The gateway already uses this package for contract tests, so [`dataset.go`](../../gateway/cmd/tollgate-eval/dataset.go) compiles each case's `json_schema` once at load time and [`checks.go`](../../gateway/cmd/tollgate-eval/checks.go) validates assistant JSON against it without pulling in another library.
+- **Standard-library `flag` and `net/http`, testable in-process.** [`main.go`](../../gateway/cmd/tollgate-eval/main.go) puts all CLI parsing and execution in `runCLI(ctx, args, getenv, stdout, stderr) int` using `flag.NewFlagSet("tollgate-eval", flag.ContinueOnError)` instead of the global `flag.CommandLine`, and `main()` only calls `os.Exit(runCLI(...))`. That lets [`baseline_upload_cli_test.go`](../../gateway/cmd/tollgate-eval/baseline_upload_cli_test.go) run the entire CLI end to end against `httptest.NewServer` without spawning a subprocess. HTTP calls use plain `net/http` (`http.NewRequestWithContext`, `http.ParseTime` for `Retry-After`).
+- **Injectable clock and sleep on `Runner`.** [`runner.go`](../../gateway/cmd/tollgate-eval/runner.go) exposes `Now func() time.Time` and `Sleep func(context.Context, time.Duration) error` fields on `Runner` (defaulting to `time.Now` and `sleepContext`). In C# this is the role of `TimeProvider`; here two function fields make timestamps, latencies, and `429 Retry-After` backoff deterministic in tests without waiting in real time.
+
 ## 6. How the tests work
 
 | Go | C# with xUnit |

@@ -81,7 +81,7 @@ What you can also do there, instead of the calls in this guide:
 | --- | --- |
 | 2. Create a tenant | **Tenants**, then create. Its limits open next |
 | 3 and 6. Budget and limits | **Limits** of the tenant, a project, or a key. If somebody else saved first, you see both versions and choose |
-| 4. Projects and keys | Also rename or pause a project, change the models of a key, and manage **Prompts** (versions, comparison, rollouts, and rollbacks) |
+| 4. Projects and keys | Also rename or pause a project, change the models of a key, manage **Prompts** (versions, comparison, rollouts, and rollbacks), and upload or compare **Evaluations** |
 | 7. See what it cost | **Usage**, one month by day and by project, key, model, deployment, prompt, or prompt version. **Audit log** for who changed what |
 | 8. Replace or revoke a key | The buttons next to the key |
 
@@ -158,6 +158,21 @@ curl -isS "$GATEWAY/chat/completions" -H "Authorization: Bearer $KEY" \
 ```
 
 The gateway prepends the rendered prompt messages before the client's `messages`, strips `prompt` before calling the provider, and returns the chosen version in the `X-Tollgate-Prompt-Version` response header. With the OpenAI Python SDK, pass it via `extra_body={"prompt": {...}}`.
+
+### Evaluate prompts and models
+
+Before promoting a prompt version from `staging` to `production` or switching models, run a golden dataset through the gateway with `tollgate-eval`. It uses a normal API key (so limits, budgets, routing, and the ledger apply), checks deterministic rules (`exact`, `contains`, `not_contains`, `json_schema`, `tool_call`, `max_latency_ms`, `finish_reason`), stores only scores and `request_id`s (never questions or answers), and exits non-zero on `--baseline` regressions so CI can stop a release.
+
+```sh
+cd gateway && go build -o ../tollgate-eval ./cmd/tollgate-eval && cd ..
+TOLLGATE_API_KEY="$KEY" ./tollgate-eval \
+  --dataset docs/examples/eval-dataset.json \
+  --gateway http://127.0.0.1:18080 \
+  --repeat 2 \
+  --out eval-run.json
+```
+
+Upload `eval-run.json` with `--upload` (using `TOLLGATE_TOKEN`) or in the console under the project's **Evaluations** tab to view live cost from the ledger and compare runs of the same dataset. See the [evaluation guide](evaluation.md) and sample dataset [`eval-dataset.json`](../examples/eval-dataset.json) for all flags and check formats.
 
 ## 6. Limit one key
 

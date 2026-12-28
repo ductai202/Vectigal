@@ -6,7 +6,7 @@ Which automated test covers each [invariant](#invariants) and each [failure scen
 
 Where the tests are:
 
-- Go tests: under `gateway/`, named here as `package.Test`. `server`, `sse`, `admission`, `api`, `policy`, `provider`, and `distribution` are in `gateway/internal/`.
+- Go tests: under `gateway/`, named here as `package.Test`. `server`, `sse`, `admission`, `api`, `policy`, `provider`, and `distribution` are in `gateway/internal/`, and `tollgate-eval` is in `gateway/cmd/tollgate-eval/`.
 - .NET tests: [`control-plane/tests/ControlPlane.Tests`](../../control-plane/tests/ControlPlane.Tests), named as `Class.Method`.
 - End to end: [`policy.py`](../../tests/e2e/policy.py), [`telemetry.py`](../../tests/e2e/telemetry.py), [`faults.py`](../../tests/e2e/faults.py), [`upgrade.py`](../../tests/e2e/upgrade.py), and, in Kubernetes, [`updates.py`](../../tests/e2e/updates.py).
 - Recorded by hand: the [incidents](../incidents/README.md).
@@ -18,7 +18,7 @@ The main tests for each [invariant](invariants-and-failures.md#invariants), not 
 
 | ID | Tests |
 | --- | --- |
-| INV-01 | `AccessTests.Another_tenant_looks_like_nothing`, `DatabaseTests.A_query_without_a_filter_sees_only_its_tenant`, `DatabaseTests.A_row_cannot_be_written_into_another_tenant`, `PromptTests.Prompt_tables_have_forced_rls_tenant_isolation_and_compiler_read`, `server.TestPromptNotFoundIdenticalAcrossIsolationCases` |
+| INV-01 | `AccessTests.Another_tenant_looks_like_nothing`, `DatabaseTests.A_query_without_a_filter_sees_only_its_tenant`, `DatabaseTests.A_row_cannot_be_written_into_another_tenant`, `PromptTests.Prompt_tables_have_forced_rls_tenant_isolation_and_compiler_read`, `EvaluationTests.Evaluations_table_has_forced_rls_and_is_append_only_for_app_role`, `EvaluationTests.Live_ledger_cost_includes_adjustments_and_excludes_other_tenants_and_projects`, `server.TestPromptNotFoundIdenticalAcrossIsolationCases` |
 | INV-02 | `policy.TestNoDecisionBreaksAHardRule` |
 | INV-03 | `policy.TestAuthenticate`, `server.TestAcceptance06InvalidKeysLookTheSame`, `admission.TestAMarkerRevokesAtEveryScope`, `PromptTests.Compiled_snapshot_omits_prompts_when_unused_and_keeps_key_revocation_on_rollback`. The time is in the [benchmarks](../benchmarks/README.md) |
 | INV-04 | `admission.TestGatewaysTogetherNeverPassALimit`, `server.TestGatewaysShareOneConcurrencyLimit`, `updates.py` (`one_limit`) |
@@ -27,13 +27,13 @@ The main tests for each [invariant](invariants-and-failures.md#invariants), not 
 | INV-07 | `server.TestOutputOfTwoAttemptsNeverMixes` |
 | INV-08 | `server.TestChargesWhatWasReallyUsed`, the tests in `server/cost_test.go`, `admission.TestSweepChargesWhatNobodyClosed`, `updates.py` (`killed`) |
 | INV-09 | `distribution.TestFreshnessDuringAnOutage`, `distribution.TestTheExactLimits` |
-| INV-10 | `server.TestAcceptance09TelemetryHoldsNoSecretsOrContent`, `server.TestPromptINV10CanaryAndTelemetry`, `AuditTests.Secrets_and_tokens_never_reach_logs_or_audit`, `PromptTests.Audit_events_have_hashes_and_zero_template_text`, `telemetry.py` |
+| INV-10 | `server.TestAcceptance09TelemetryHoldsNoSecretsOrContent`, `server.TestPromptINV10CanaryAndTelemetry`, `AuditTests.Secrets_and_tokens_never_reach_logs_or_audit`, `PromptTests.Audit_events_have_hashes_and_zero_template_text`, `tollgate-eval.TestRunnerHappyPathAndPrivacy`, `tollgate-eval.TestCLIEndToEndOutUploadBaselineAndSecretHygiene`, `telemetry.py` |
 | INV-11 | `api.TestEveryOpenAIFieldIsHonoredOrRejected`, `provider.TestAnthropicHonorsOrRefusesEveryField` |
 | INV-12 | `server.TestEveryAttemptHasItsOwnReservation`, `server.TestPromptReservationCoversBuiltMessages`, `policy.py` |
 | INV-13 | `server.TestEveryRequestRecordsPolicyVersion`, `server.TestOneRequestUsesOneSnapshot` |
 | INV-14 | `server.TestOutputOfTwoAttemptsNeverMixes`, which includes tool calls. The gateway has no code that runs a tool |
 | INV-15 | `server.TestRetryAndFallbackKeepPromptVersionAndMessages`, `server.TestSnapshotSwapMidRequestKeepsStartingPromptVersion` |
-| INV-16 | `SessionTests` (cookie without console header and cross-origin checks) |
+| INV-16 | `SessionTests` (cookie without console header and cross-origin checks, including `A_signed_in_administrator_can_upload_and_read_evaluations_only_with_the_header`) |
 | INV-17 | `PromptTests.Published_prompt_versions_and_rollouts_cannot_be_changed_or_deleted_by_app_role` |
 
 ## Provider and stream
@@ -97,3 +97,19 @@ Covers every row of the [Phase 8c failure table](console-and-prompts.md#8c-promp
 | Rollback after 10% and 50%, after promotion, and repeated rollbacks | `PromptTests.Rollouts_concurrency_idempotency_rollback_and_history` | Full | Always writes the full target state; identical state is idempotent |
 | Tenant 1 MiB and global 16 MiB snapshot size caps | `PromptTests.Size_limits_1mib_tenant_16mib_global_dedup_disabled_and_shrink_always_allowed`, `PromptTests.Snapshot_bytes_matches_serialized_snapshot_version_for_utf8_emoji_and_markup` | Full | Dedupes shared versions per prompt; shrinking is always allowed |
 | Prompt text tries to override instructions | Documented limit | N/A | Variables stay inside their message and cannot add a role |
+
+## Evaluation (Phase 8d)
+
+Covers every row of the [Phase 8d failure table](console-and-prompts.md#8d-evaluation) and the upload/comparison guards.
+
+| Case | Tests | Coverage | Remark |
+| --- | --- | --- | --- |
+| Rate limit (`429`) honors `Retry-After` and records `"error"` after exhaustion | `tollgate-eval.TestRunnerRateLimit429RetriesWithRetryAfterAndExhaustion`, `tollgate-eval.TestParseRetryAfterHeaderAndMedianLatencyAndCaseStatus` | Full | Retries up to 5 times using numeric or HTTP-date `Retry-After` (capped at 60 s); exhausted attempt gets `status: "error"`, `error_code: "rate_limited"` |
+| Budget exhausted (`429 budget_exceeded`) stops immediately and marks run incomplete | `tollgate-eval.TestRunnerBudgetExceededStopsImmediately` | Full | Stops remaining cases/attempts, sets `incomplete: true` and `stop_reason: "budget_exceeded"`, and still writes the result |
+| Technical failure recorded as `"error"`, never `"failed"`, and shown apart in comparison | `tollgate-eval.TestRunnerTechnicalFailuresAreErrorsNotFailures`, `EvaluationTests.Compare_orders_worse_then_better_then_errors_apart_with_cost_and_latency_deltas` | Full | Covers timeout, network error, non-200 HTTP, and malformed JSON; comparison puts `errors` apart from `worse` and `better` |
+| Cross-tenant or cross-project `request_id` yields `$0` cost | `EvaluationTests.Live_ledger_cost_includes_adjustments_and_excludes_other_tenants_and_projects` | Full | `LookupCostsAsync` filters `usage_entries` by `(tenant_id, project_id)` and sums adjustments |
+| Cross-tenant/cross-project evaluation access, forced RLS, and append-only grants | `AccessTests`, `EvaluationTests.Evaluations_table_has_forced_rls_and_is_append_only_for_app_role` | Full | `tollgate_app` has `SELECT` and `INSERT` only; updates and deletes fail in PostgreSQL |
+| Mismatched dataset hash (`test_set_sha256`) refused | `EvaluationTests.Compare_orders_worse_then_better_then_errors_apart_with_cost_and_latency_deltas`, `tollgate-eval.TestCompareBaseline`, `tollgate-eval.TestCLIEndToEndOutUploadBaselineAndSecretHygiene` | Full | Control plane returns `409 Conflict`; CLI `--baseline` refuses before sending any request |
+| 1 MiB payload cap and 3,000-answer cap | `tollgate-eval.TestMarshalResultEnforcesOneMiBLimit`, `tollgate-eval.TestRunnerRefusesOver3000TotalRunsBeforeSendingAnyRequest`, `EvaluationTests.Upload_validation_rejects_unknown_fields_oversized_body_and_over_3000_runs` | Full | Oversized upload returns `413`; `cases * repeat > 3000` is refused before any gateway call and rejected with `400` on upload |
+| Unknown JSON fields rejected in datasets and uploads | `tollgate-eval.TestParseDatasetValidationErrors`, `EvaluationTests.Upload_validation_rejects_unknown_fields_oversized_body_and_over_3000_runs` | Full | Enforces no questions, answers, or arbitrary fields can be smuggled into stored results |
+| Somebody uploads false scores | Documented limit | N/A | `uploader_issuer`, `uploader_subject`, and an `evaluation.uploaded` audit event are recorded; only cost comes from the ledger |

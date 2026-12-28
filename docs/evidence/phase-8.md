@@ -1,6 +1,6 @@
 # Phase 8 Evidence
 
-Each part is tested and recorded on its own. So far: [8a](#phase-8a), [8b](#phase-8b), and [8c](#phase-8c).
+Each part is tested and recorded on its own. So far: [8a](#phase-8a), [8b](#phase-8b), [8c](#phase-8c), and [8d](#phase-8d).
 
 ## Phase 8a
 
@@ -134,3 +134,38 @@ The model provider is the scripted fake, and Dex is the identity provider.
 - Only Chrome for console browser checks. Safari refuses secure cookies on `http://localhost`.
 - Prompt injection through variable values is not prevented; variables stay inside their message and cannot add a role.
 - The Vietnamese prompt UI texts were not checked by a second person.
+
+## Phase 8d
+
+- Date: 2026-12-28
+- Code: the commit that adds this section
+- Environment: the same laptop and versions as in [8c](#phase-8c)
+
+The model provider is the scripted fake, and Dex is the identity provider.
+
+### Results
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Evaluation CLI tests (Go) | `go test -v ./cmd/tollgate-eval` in `gateway/` | 15 of 15 test functions pass (`dataset_test.go`, `checks_test.go`, `runner_test.go`, `baseline_upload_cli_test.go`) |
+| Control-plane evaluation, access, session, and migration tests | `dotnet test` in `control-plane/` (`EvaluationTests`, `AccessTests`, `SessionTests`, `MigrationTests`) | Verified for Phase 8d endpoints, live ledger cost, forced RLS/append-only SQL, cookie CSRF header, SPA routes, and `Evaluations` migration |
+
+<!-- CONSOLE_8D -->
+
+<!-- PLAYWRIGHT_8D -->
+
+### Acceptance criteria
+
+| Criterion of 8d | Where |
+| --- | --- |
+| Golden dataset parsing, exact raw-byte `test_set_sha256`, all seven deterministic checks, and sample dataset validity | [`dataset_test.go`](../../gateway/cmd/tollgate-eval/dataset_test.go), [`checks_test.go`](../../gateway/cmd/tollgate-eval/checks_test.go), and [`runner_test.go`](../../gateway/cmd/tollgate-eval/runner_test.go) (`TestExampleDatasetIsValid`) |
+| A worse prompt/run is found by comparison, and `--baseline` ends with a non-zero exit code; mismatched dataset hashes are refused | [`baseline_upload_cli_test.go`](../../gateway/cmd/tollgate-eval/baseline_upload_cli_test.go) (`TestCompareBaseline`, `TestCLIEndToEndOutUploadBaselineAndSecretHygiene`) and [`EvaluationTests.cs`](../../control-plane/tests/ControlPlane.Tests/EvaluationTests.cs) (`Compare_orders_worse_then_better_then_errors_apart_with_cost_and_latency_deltas`) |
+| Questions, variable values, answers, and secrets never enter result JSON or uploads (INV-10); unknown JSON fields are rejected | [`runner_test.go`](../../gateway/cmd/tollgate-eval/runner_test.go) (`TestRunnerHappyPathAndPrivacy`), [`baseline_upload_cli_test.go`](../../gateway/cmd/tollgate-eval/baseline_upload_cli_test.go), and [`EvaluationTests.cs`](../../control-plane/tests/ControlPlane.Tests/EvaluationTests.cs) (`Upload_validation_rejects_unknown_fields_oversized_body_and_over_3000_runs`) |
+| Live ledger cost includes adjustments and ignores cross-tenant and cross-project `request_id`s (INV-01); `evaluations` has forced RLS and `SELECT, INSERT`-only grants | [`EvaluationTests.cs`](../../control-plane/tests/ControlPlane.Tests/EvaluationTests.cs) (`Live_ledger_cost_includes_adjustments_and_excludes_other_tenants_and_projects`, `Evaluations_table_has_forced_rls_and_is_append_only_for_app_role`), [`AccessTests.cs`](../../control-plane/tests/ControlPlane.Tests/AccessTests.cs), and [`SessionTests.cs`](../../control-plane/tests/ControlPlane.Tests/SessionTests.cs) |
+| Rate-limit `Retry-After`, `budget_exceeded` stop (`incomplete: true`), technical `"error"` separation, and 1 MiB / 3,000-run caps | [`runner_test.go`](../../gateway/cmd/tollgate-eval/runner_test.go) and [`EvaluationTests.cs`](../../control-plane/tests/ControlPlane.Tests/EvaluationTests.cs) |
+
+### Limits of this evidence
+
+- Uploaded pass/fail scores are self-reported by the uploader; only cost is sourced from the ledger, and uploader identity is recorded on the run and in the audit log.
+- Small test sets detect clear regressions, not subtle quality differences; the console shows a sample-size note next to comparisons.
+- Because questions and answers are not stored, diagnosing why an old case failed requires re-running `tollgate-eval --show-answers` locally.

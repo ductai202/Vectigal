@@ -10,6 +10,7 @@ erDiagram
     TENANTS ||--o{ PROJECTS : owns
     PROJECTS ||--o{ API_KEYS : owns
     PROJECTS ||--o{ PROMPTS : owns
+    PROJECTS ||--o{ EVALUATIONS : owns
     PROMPTS ||--o{ PROMPT_VERSIONS : has
     PROMPTS ||--o{ PROMPT_ROLLOUTS : "rolled out by"
     TENANTS ||--o{ MEMBERSHIPS : has
@@ -86,9 +87,13 @@ Open reservations exist only in Redis.
 
 All three prompt tables have forced row-level security with `tenant_isolation` (for API requests) and `compiler_read` (for the snapshot compiler). `tollgate_app` can update only `description`, `owner`, `updated_at`, and `row_version` on `prompts`, and `prompt_bytes` on `policy_counter`.
 
-### Later (Phase 8d)
+### Evaluations (Phase 8d)
 
-`evaluations`. Designed in [Phase 8d](console-and-prompts.md#8d-evaluation).
+| Table | Key columns | Constraints |
+| --- | --- | --- |
+| `evaluations` | `id`, `tenant_id`, `project_id`, `test_set_name`, `test_set_sha256`, `model`, `prompt_id`, `prompt_environment`, `prompt_version`, `repeat`, `incomplete`, `stop_reason`, `total_cases`, `passed_cases`, `failed_cases`, `error_cases`, `total_requests`, `median_latency_ms`, `started_at`, `finished_at`, `uploader_issuer`, `uploader_subject`, `created_at`, `results` | `PK (id)`, `FK (tenant_id, project_id)` to `projects`, `ck_evaluations_counts` (`total_cases >= 1` and non-negative counts/latency), `ck_evaluations_repeat` (`repeat >= 1`), `ck_evaluations_sha256` (`^[0-9a-f]{64}$`). Indexed by `(tenant_id, project_id, created_at DESC, id DESC)` and `(tenant_id, project_id, test_set_sha256)`. Append-only: `tollgate_app` has `SELECT` and `INSERT` only |
+
+`evaluations` has forced row-level security with `tenant_isolation` (`tenant_id = NULLIF(current_setting('app.tenant_id', true), '')`). `results` (`jsonb`) stores per-case and per-run scores, check kinds, latencies, and `request_id`s only — never questions, variable values, or answers. Cost is never stored in `evaluations`; it is summed live from `usage_entries` for `(tenant_id, project_id)` on read.
 
 ## Rules
 
@@ -98,7 +103,7 @@ All three prompt tables have forced row-level security with `tenant_isolation` (
 - **Transactions.** A configuration change and its audit event commit together. From Phase 5, a revocation, its audit event, and its outbox row commit together. A usage event is deleted from Redis only after its ledger entry is committed.
 - **Duplicates** from the usage stream hit the unique constraint and change nothing.
 - **Migrations** are backward-compatible for one release (expand, then contract) and run as a separate job, never at application startup.
-- **Retention:** sent rows of the `outbox` are deleted after 30 days. The plan for the ledger is 13 months, and for the audit log 12 months, but **nothing deletes them yet**. Prompt templates and versions are stored in PostgreSQL and active versions travel in policy snapshots; request inputs, variable values, and model responses are not stored.
+- **Retention:** sent rows of the `outbox` are deleted after 30 days. The plan for the ledger is 13 months, and for the audit log 12 months, but **nothing deletes them yet** (nor `evaluations`). Prompt templates and versions are stored in PostgreSQL and active versions travel in policy snapshots; request inputs, variable values, and model responses are not stored.
 - **Partitioning** `usage_entries` by month is deferred until measured volume needs it. Partitioning would force the partition column into the unique constraint that prevents double charging, so it is not a free change.
 
 ## Why there is no `organizations` table

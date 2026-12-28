@@ -67,4 +67,17 @@ describe('App', () => {
     await screen.press('Tiếng Việt');
     expect(screen.text).toContain('Bạn chưa có quyền truy cập');
   });
+
+  it('keeps the top-level viewer menu unchanged on tenant projects and adds Prompts inside a project route', async () => {
+    const screen = await Screen.open(App);
+    await TestBed.inject(Router).navigateByUrl('/tenants/ten_1/projects');
+    await screen.answer('/me', me('tenant_viewer'));
+    await screen.answer('/tenants/ten_1', TENANT);
+    const navTexts = () => [...document.querySelectorAll('nav a')].map((a) => a.textContent!.trim());
+    expect(navTexts()).toEqual(['Projects', 'Usage', 'Tenant limits', 'Request lookup']);
+
+    await TestBed.inject(Router).navigateByUrl('/tenants/ten_1/projects/prj_1');
+    await screen.settle();
+    expect(navTexts()).toEqual(['Projects', 'Prompts', 'Usage', 'Tenant limits', 'Request lookup']);
+  });
 });

@@ -51,9 +51,21 @@ import { Problem } from './ui/problem';
                 <nav [attr.aria-label]="t().menu.label">
                   @if (account.tenantId(); as tenant) {
                     @for (page of pages(); track page) {
-                      <a [routerLink]="['/tenants', tenant, page]" routerLinkActive ariaCurrentWhenActive="page">{{
-                        t().menu[page]
-                      }}</a>
+                      <a
+                        [routerLink]="['/tenants', tenant, page]"
+                        routerLinkActive
+                        [routerLinkActiveOptions]="{ exact: page === 'projects' && onPromptsRoute() }"
+                        ariaCurrentWhenActive="page"
+                        >{{ t().menu[page] }}</a
+                      >
+                      @if (page === 'projects' && projectId(); as project) {
+                        <a
+                          [routerLink]="['/tenants', tenant, 'projects', project, 'prompts']"
+                          routerLinkActive
+                          ariaCurrentWhenActive="page"
+                          >{{ t().menu.prompts }}</a
+                        >
+                      }
                     }
                   }
                   @if (many()) {
@@ -125,6 +137,15 @@ export class App {
     const me = this.account.me();
     return !!me && (me.platform_administrator || me.tenants.length > 1);
   });
+  /** Active project ID from the URL, so Prompts only appears in the sidebar inside a project route. */
+  protected readonly projectId = computed(() => {
+    const path = this.url()?.split('?')[0] ?? '';
+    const match = /^\/tenants\/[^/]+\/projects\/([^/]+)/.exec(path);
+    return match ? decodeURIComponent(match[1]) : null;
+  });
+  protected readonly onPromptsRoute = computed(() =>
+    /^\/tenants\/[^/]+\/projects\/[^/]+\/prompts(\/|$)/.test(this.url()?.split('?')[0] ?? ''),
+  );
   /** Only what the server lets this person read. */
   protected readonly pages = computed(() =>
     this.account.mayEdit()

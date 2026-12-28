@@ -57,6 +57,22 @@ import { Problem } from '../ui/problem';
             <dt>{{ t().request.policy }}</dt>
             <dd>{{ request.policy_version }}</dd>
           </div>
+          @if (request.prompt_id; as promptId) {
+            <div>
+              <dt>{{ t().request.prompt }}</dt>
+              <dd class="mono">
+                <a [routerLink]="['/tenants', tenant(), 'projects', request.project_id, 'prompts', promptId]">{{
+                  promptId
+                }}</a>
+              </dd>
+            </div>
+          }
+          @if (request.prompt_version != null) {
+            <div>
+              <dt>{{ t().request.promptVersion }}</dt>
+              <dd>{{ request.prompt_version }}</dd>
+            </div>
+          }
           <div>
             <dt>{{ t().request.trace }}</dt>
             @if (request.trace_id; as trace) {

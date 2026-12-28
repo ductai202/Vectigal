@@ -948,6 +948,10 @@ summary {
 .card a.btn {
   color: var(--ink);
 }
+.body a.btn.main,
+.card a.btn.main {
+  color: #fff;
+}
 .note a {
   color: inherit;
 }

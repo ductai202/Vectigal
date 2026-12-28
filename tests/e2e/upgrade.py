@@ -124,9 +124,9 @@ def scenario(compose):
 
     # Before downgrading to 0.1.0: take all prompts out of use, remove new fields, wait for gateway + event drain.
     admin("PUT", f"{prompt_path}/environments/production", {"stable_version": None}, etag=rollout_etag)
-    wait("the gateway drops the removed prompt", lambda: prompt_chat("support-reply", {"customer": "Kim"})[0] == 404)
     version = routing({})
     wait("the gateway loads the policy without prompts or new fields", lambda: policy().get("version", 0) >= version and not policy().get("problem"))
+    assert prompt_chat("support-reply", {"customer": "Kim"})[0] == 404
     ledger("all events in ledger before downgrade")
     wait("no usage events remain in Redis before downgrade", lambda: redis("XLEN", "usage-events") == ["0"])
     totals("before downgrade", "4")

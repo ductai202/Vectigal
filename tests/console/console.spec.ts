@@ -196,6 +196,7 @@ test('the keyboard is enough', async ({ page }) => {
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Issue key' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Name')).toBeFocused();
@@ -375,6 +376,76 @@ test('a new tenant goes straight to its limits', async ({ page }) => {
   await expect(page.getByLabel('Monthly budget')).toHaveValue('500');
 });
 
+test('a prompt is rolled out to 20%, called through the gateway, and rolled back', async ({ page }) => {
+  await signIn(page, 'lan@acme.example', `${SHARED}/prompts`);
+  await page.getByTestId('create-prompt').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name').fill('support-reply');
+  await dialog.getByLabel('Description').fill('Answers customer questions');
+  await dialog.getByLabel('Owner').fill('Support team');
+  await dialog.locator('button[type=submit]').click();
+  await expect(page.getByRole('heading', { name: 'support-reply' })).toBeVisible();
+
+  await page.getByTestId('new-version').click();
+  await page.locator('textarea').first().fill('Help {{customer}}.');
+  await page.getByTestId('save-version').click();
+  await expect(page.getByTestId('versions-table')).toContainText('1');
+
+  await page.getByTestId('new-version').click();
+  await page.locator('textarea').first().fill('Greet {{customer}} warmly.');
+  await page.getByTestId('save-version').click();
+  await expect(page.getByTestId('versions-table')).toContainText('2');
+
+  await page.getByTestId('change-rollout').click();
+  await dialog.locator('#rollout-stable').selectOption('1');
+  await dialog.locator('#rollout-new').selectOption('2');
+  await dialog.locator('#rollout-percent').fill('20');
+  await dialog.locator('button[type=submit]').click();
+  await expect(page.getByTestId('rollout-lanes')).toContainText('80%');
+  await expect(page.getByTestId('rollout-lanes')).toContainText('20%');
+
+  const api = { 'X-Tollgate-Console': '1' };
+  const issued = await page.request.post(`/admin/v1${SHARED}/keys`, {
+    headers: api,
+    data: { name: `prompt-check-${Date.now()}`, aliases: ['chat'] },
+  });
+  expect(issued.status()).toBe(201);
+  const { id: keyId, token } = await issued.json();
+  const callPrompt = async (rolloutKey: string) => {
+    const res = await page.request.post('http://127.0.0.1:18080/v1/chat/completions', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        model: 'chat',
+        prompt: { id: 'support-reply', variables: { customer: 'Kim' }, rollout_key: rolloutKey },
+        messages: [{ role: 'user', content: 'hi' }],
+      },
+    });
+    return { status: res.status(), version: res.headers()['x-tollgate-prompt-version'] ?? '' };
+  };
+  try {
+    await expect.poll(async () => (await callPrompt('conv-0')).status, { timeout: 15_000 }).toBe(200);
+    const seen = new Set<string>();
+    let keyOnV2 = 'conv-0';
+    for (let i = 0; i < 40 && seen.size < 2; i++) {
+      const k = `conv-${i}`;
+      const r = await callPrompt(k);
+      expect(r.status).toBe(200);
+      seen.add(r.version);
+      if (r.version === '2') {
+        keyOnV2 = k;
+      }
+    }
+    expect([...seen].sort()).toEqual(['1', '2']);
+
+    await page.getByTestId('rollback-rollout').click();
+    await dialog.locator('button[type=submit]').click();
+    await expect(page.getByTestId('rollout-lanes')).toContainText('100%');
+    await expect.poll(async () => (await callPrompt(keyOnV2)).version, { timeout: 15_000 }).toBe('1');
+  } finally {
+    await page.request.post(`/admin/v1${SHARED}/keys/${keyId}/revoke`, { headers: api });
+  }
+});
+
 for (const look of ['light', 'dark'] as const) {
   test(`every screen can be read in the ${look} look, in both languages, and on a phone`, async ({ page }, info) => {
     test.setTimeout(8 * 60_000); // every screen, four times
@@ -394,6 +465,8 @@ for (const look of ['light', 'dark'] as const) {
     };
     const api = { 'X-Tollgate-Console': '1' };
     const { items } = await (await page.request.get(`/admin/v1${SUPPORT}/keys`, { headers: api })).json();
+    const { items: prompts } = await (await page.request.get(`/admin/v1${SHARED}/prompts`, { headers: api })).json();
+    const promptId = prompts[0].id;
     // Somebody else saves the limits between opening and saving, so the screen asks which should stay.
     const conflict = async () => {
       await see(page.locator('#limit-rpm'));
@@ -417,6 +490,10 @@ for (const look of ['light', 'dark'] as const) {
       ['no-budget', `${NORTHWIND}/projects`, () => see(page.locator('.note'))],
       ['project', SUPPORT, () => see(page.locator('tbody tr'))],
       ['project-edit', SUPPORT, () => open(main.locator('.road button:not(.main)'), dialog.locator('input'))],
+      ['prompts', `${SHARED}/prompts`, () => see(page.getByTestId('prompts-table'))],
+      ['prompt', `${SHARED}/prompts/${promptId}`, () => see(page.getByTestId('versions-table'))],
+      ['prompt-version', `${SHARED}/prompts/${promptId}/versions/new`, () => see(page.getByTestId('save-version'))],
+      ['prompt-compare', `${SHARED}/prompts/${promptId}/compare?a=1&b=2`, () => see(page.getByTestId('compare-grid'))],
       ['key-models', SUPPORT, () => open(main.locator('tbody button'), dialog.locator('input'))],
       ['tenant-limits', `${ACME}/limits`, () => see(page.locator('#limit-rpm'))],
       ['project-limits', `${SUPPORT}/limits`, () => see(page.locator('#limit-rpm'))],

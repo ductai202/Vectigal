@@ -26,9 +26,11 @@ export class SignIn {
   protected readonly t = inject(Language).texts;
   private readonly router = inject(Router);
   // The browser goes to the identity provider, so this is a real address and not a route.
-  protected readonly address =
-    '/signin?return=' + encodeURIComponent(this.router.url.startsWith('/?') ? '/' : this.router.url);
-  private readonly result = this.router.parseUrl(this.router.url).queryParams['signin'];
+  private readonly target =
+    this.router.currentNavigation()?.extractedUrl.toString() ||
+    (this.router.url !== '/' ? this.router.url : location.pathname + location.search);
+  protected readonly address = '/signin?return=' + encodeURIComponent(this.target.startsWith('/?') ? '/' : this.target);
+  private readonly result = this.router.parseUrl(this.target).queryParams['signin'];
   protected readonly problem = computed(() =>
     this.result === 'failed'
       ? this.t().signIn.failed

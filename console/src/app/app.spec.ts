@@ -13,6 +13,15 @@ describe('App', () => {
     expect(link.getAttribute('href')).toBe('/signin?return=%2Ftenants%2Ften_1%2Fprojects');
   });
 
+  it('keeps the return address when a lazy route is still loading at sign-in', async () => {
+    const screen = await Screen.open(App);
+    const pending = TestBed.inject(Router).navigateByUrl('/tenants/ten_1/projects/prj_1/prompts');
+    await screen.answer('/me', null, 401);
+    await pending;
+    const link = screen.button('Sign in with your company account') as unknown as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/signin?return=%2Ftenants%2Ften_1%2Fprojects%2Fprj_1%2Fprompts');
+  });
+
   it('shows a person without a tenant what to send to an administrator', async () => {
     const screen = await Screen.open(App);
     await screen.answer('/me', me(null));

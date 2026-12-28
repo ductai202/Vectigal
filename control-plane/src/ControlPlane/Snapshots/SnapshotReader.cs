@@ -38,13 +38,23 @@ public static class SnapshotReader
                 .Where(p => promptIds.Contains(p.Id))
                 .ToListAsync(cancel);
             var referenced = activeRollouts
-                .SelectMany(r => r.NewVersion is { } n ? new[] { (r.PromptId, r.StableVersion!.Value), (r.PromptId, n) } : [(r.PromptId, r.StableVersion!.Value)])
-                .ToHashSet();
-            promptVersions = (await db.PromptVersions.IgnoreQueryFilters().AsNoTracking()
-                .Where(v => promptIds.Contains(v.PromptId))
-                .ToListAsync(cancel))
-                .Where(v => referenced.Contains((v.PromptId, v.Version)))
-                .ToList();
+                .SelectMany(r => r.NewVersion is { } n
+                    ? new[] { (r.PromptId, Version: r.StableVersion!.Value), (r.PromptId, Version: n) }
+                    : [(r.PromptId, Version: r.StableVersion!.Value)])
+                .Distinct()
+                .ToArray();
+            var refPromptIds = referenced.Select(x => x.PromptId).ToArray();
+            var refVersions = referenced.Select(x => x.Version).ToArray();
+            promptVersions = await db.PromptVersions
+                .FromSql($"""
+                    SELECT v.*
+                    FROM prompt_versions v
+                    JOIN unnest({refPromptIds}, {refVersions}) AS r(prompt_id, version)
+                        ON v.prompt_id = r.prompt_id AND v.version = r.version
+                    """)
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .ToListAsync(cancel);
         }
 
         var input = new SnapshotInput(counter.Version, counter.ChangedAt, await PolicyVersions.CurrentRoutingAsync(db, cancel),

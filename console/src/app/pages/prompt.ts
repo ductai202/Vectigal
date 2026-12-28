@@ -14,6 +14,10 @@ const ENVIRONMENTS = ['production', 'staging', 'development'] as const;
 type EnvName = (typeof ENVIRONMENTS)[number];
 const CONTROL = /[\x00-\x1f\x7f]/;
 
+function validationMessage(error: ApiError): string {
+  return Object.values(error.fields).flat()[0] || error.message;
+}
+
 @Component({
   selector: 'app-prompt',
   imports: [Changed, Dialog, Problem, RouterLink],
@@ -114,14 +118,13 @@ const CONTROL = /[\x00-\x1f\x7f]/;
 
       <div class="body wide">
         <div class="row between wide">
-          <div class="env-tabs" role="tablist" [attr.aria-label]="t().prompts.environment">
+          <div class="env-tabs" role="group" [attr.aria-label]="t().prompts.environment">
             @for (e of environments; track e) {
               <button
                 type="button"
-                role="tab"
                 class="env-tab"
                 [attr.data-testid]="'env-tab-' + e"
-                [attr.aria-selected]="selectedEnv() === e"
+                [attr.aria-pressed]="selectedEnv() === e"
                 (click)="selectedEnv.set(e)"
               >
                 {{ t().prompts.env[e] }}
@@ -524,6 +527,8 @@ export class PromptPage {
     return this.versionChoices().filter((v) => v !== stable);
   });
 
+  private generation = 0;
+
   // Edit details dialog state
   protected readonly editing = signal(false);
   protected readonly editDescription = signal<string | null>(null);
@@ -532,16 +537,24 @@ export class PromptPage {
   protected readonly editOwnerErr = signal('');
   private editEtag = '';
   protected editBase = { description: '', owner: '' };
-  protected readonly editSaving = new Saving(this.language, async () => {
-    const now = await this.api.read('/admin/v1/tenants/{tenant}/projects/{project}/prompts/{prompt}', {
-      path: this.path(),
-    });
-    this.editEtag = now.etag ?? now.body.etag;
-    this.editBase = { description: now.body.description, owner: now.body.owner };
-    const desc = now.body.description || '—';
-    const owner = now.body.owner || '—';
-    return `${desc}, ${owner}`;
-  });
+  protected readonly editSaving = new Saving(
+    this.language,
+    async () => {
+      const gen = this.generation;
+      const path = this.path();
+      const now = await this.api.read('/admin/v1/tenants/{tenant}/projects/{project}/prompts/{prompt}', {
+        path,
+      });
+      if (gen === this.generation) {
+        this.editEtag = now.etag ?? now.body.etag;
+        this.editBase = { description: now.body.description, owner: now.body.owner };
+      }
+      const desc = now.body.description || '—';
+      const owner = now.body.owner || '—';
+      return `${desc}, ${owner}`;
+    },
+    (error: ApiError) => (error.status === 400 ? validationMessage(error) || undefined : undefined),
+  );
 
   // Rollout dialog state
   protected readonly rollingOut = signal(false);
@@ -553,7 +566,12 @@ export class PromptPage {
   protected readonly rolloutSaving = new Saving(
     this.language,
     () => this.refreshEnvEtag(),
-    (error: ApiError) => (error.status === 409 || error.status === 400 ? error.message || undefined : undefined),
+    (error: ApiError) =>
+      error.status === 409
+        ? error.message || undefined
+        : error.status === 400
+          ? validationMessage(error) || undefined
+          : undefined,
   );
 
   // Rollback dialog state
@@ -562,7 +580,12 @@ export class PromptPage {
   protected readonly rollbackSaving = new Saving(
     this.language,
     () => this.refreshRollbackEtag(),
-    (error: ApiError) => (error.status === 409 || error.status === 400 ? error.message || undefined : undefined),
+    (error: ApiError) =>
+      error.status === 409
+        ? error.message || undefined
+        : error.status === 400
+          ? validationMessage(error) || undefined
+          : undefined,
   );
 
   protected readonly parsedPercent = computed(() => {
@@ -592,6 +615,7 @@ export class PromptPage {
       this.account.tenantId.set(this.tenant());
       this.project();
       this.prompt();
+      this.generation++;
       this.editing.set(false);
       this.rollingOut.set(false);
       this.rollingBack.set(null);
@@ -781,20 +805,30 @@ export class PromptPage {
   }
 
   private async refreshEnvEtag(): Promise<string> {
+    const gen = this.generation;
+    const envName = this.selectedEnv();
+    const path = this.path();
     const now = await this.api.read('/admin/v1/tenants/{tenant}/projects/{project}/prompts/{prompt}', {
-      path: this.path(),
+      path,
     });
-    const env = now.body.environments.find((e) => e.environment === this.selectedEnv());
-    this.rolloutEtag = env?.etag ?? '"0"';
+    const env = now.body.environments.find((e) => e.environment === envName);
+    if (gen === this.generation && envName === this.selectedEnv()) {
+      this.rolloutEtag = env?.etag ?? '"0"';
+    }
     return this.describeState(env?.stable_version ?? null, env?.new_version ?? null, env?.percent ?? null);
   }
 
   private async refreshRollbackEtag(): Promise<string> {
+    const gen = this.generation;
+    const envName = this.selectedEnv();
+    const path = this.path();
     const now = await this.api.read('/admin/v1/tenants/{tenant}/projects/{project}/prompts/{prompt}', {
-      path: this.path(),
+      path,
     });
-    const env = now.body.environments.find((e) => e.environment === this.selectedEnv());
-    this.rollbackEtag = env?.etag ?? '"0"';
+    const env = now.body.environments.find((e) => e.environment === envName);
+    if (gen === this.generation && envName === this.selectedEnv()) {
+      this.rollbackEtag = env?.etag ?? '"0"';
+    }
     return this.describeState(env?.stable_version ?? null, env?.new_version ?? null, env?.percent ?? null);
   }
 }

@@ -623,7 +623,7 @@ func safeDecodeReason(err error) string {
 	if semantic, ok := errors.AsType[*json.SemanticError](err); ok {
 		ptr := string(semantic.JSONPointer)
 		if len(ptr) > 64 {
-			ptr = ptr[:64]
+			ptr = strings.ToValidUTF8(ptr[:64], "")
 		}
 		if errors.Is(err, json.ErrUnknownName) {
 			return "unknown field at " + ptr

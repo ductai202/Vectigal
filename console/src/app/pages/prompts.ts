@@ -191,11 +191,14 @@ export class PromptsPage {
   );
   protected readonly bytes = signal<{ used: number; limit: number } | null>(null);
   protected readonly list = new PagedList<Schema['PromptSummary']>(async (cursor) => {
+    const gen = this.generation;
     const page = await this.api.get('/admin/v1/tenants/{tenant}/projects/{project}/prompts', {
       path: { tenant: this.tenant(), project: this.project() },
       query: { Cursor: cursor },
     });
-    this.bytes.set({ used: page.tenant_prompt_bytes, limit: page.tenant_prompt_bytes_limit });
+    if (gen === this.generation) {
+      this.bytes.set({ used: page.tenant_prompt_bytes, limit: page.tenant_prompt_bytes_limit });
+    }
     return page;
   });
 
@@ -280,7 +283,7 @@ export class PromptsPage {
       if (error instanceof ApiError && error.status === 409) {
         this.problem.set(error.message || this.t().prompts.conflict);
       } else if (error instanceof ApiError && error.status === 400) {
-        this.problem.set(error.message || this.t().prompts.badName);
+        this.problem.set(Object.values(error.fields).flat()[0] || error.message || this.t().prompts.badName);
       } else {
         this.problem.set(this.language.problem(error));
       }

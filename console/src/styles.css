@@ -1016,7 +1016,7 @@ summary {
 .env-tab:hover {
   border-color: var(--ink);
 }
-.env-tab[aria-selected='true'] {
+.env-tab[aria-pressed='true'] {
   background: var(--brand);
   border-color: var(--brand);
   color: #fff;

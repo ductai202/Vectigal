@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
@@ -414,5 +415,25 @@ func TestDuplicateProjectAndNameBlocksAmbiguousPrompt(t *testing.T) {
 	}
 	if off := s.Unusable(nil); len(off) == 0 {
 		t.Error("expected Unusable to report duplicate prompt")
+	}
+}
+
+func TestSafeDecodeReasonPreservesValidUTF8OnLongPointer(t *testing.T) {
+	// Pointer "/a" + 30*"ế" (92 bytes): byte 64 splits the 21st 3-byte 'ế' rune.
+	longField := "a" + strings.Repeat("ế", 30)
+	bad := fmt.Sprintf(`{"id":"prm_utf8","tenant_id":"t_dev","project_id":"p_dev","name":"utf8-prompt",%q:1,"environments":[{"name":"production","stable_version":1}],"versions":[{"version":1,"messages":[{"role":"user","content":"hi"}]}]}`, longField)
+	s, err := Parse(snapshotWithPrompts(t, validPromptJSON+","+bad), devOptions)
+	if err != nil {
+		t.Fatalf("Parse failed: %v", err)
+	}
+	off := s.Unusable(nil)
+	if len(off) != 1 {
+		t.Fatalf("Unusable = %+v, want 1 entry", off)
+	}
+	if !utf8.ValidString(off[0].Reason) {
+		t.Errorf("Unusable reason contains invalid UTF-8: %q", off[0].Reason)
+	}
+	if len(off[0].Reason) > len("unknown field at ")+64 {
+		t.Errorf("Unusable reason too long (%d): %q", len(off[0].Reason), off[0].Reason)
 	}
 }

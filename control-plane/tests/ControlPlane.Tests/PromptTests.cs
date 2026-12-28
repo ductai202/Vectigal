@@ -1,8 +1,12 @@
+using System.Data.Common;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
+using Tollgate.ControlPlane.Data;
 using Tollgate.ControlPlane.Prompts;
 using Tollgate.ControlPlane.Snapshots;
 
@@ -623,5 +627,55 @@ public sealed class PromptTests(PostgresServer server, RoutingDatabase isolated)
         // Taking out of use removes prompt from snapshot.
         await admin.SendAsync("PUT", promptPath + "/environments/production", new { stable_version = (long?)null }, rb.ETag);
         Assert.Null((await isolated.Compile()).Prompts);
+    }
+
+    [Fact]
+    public async Task Snapshot_reader_loads_only_referenced_prompt_versions_from_postgres()
+    {
+        var world = await World.CreateAsync(isolated.Api);
+        var admin = isolated.Api.As(world.Admin);
+
+        var prompt = await admin.PostAsync(world.ProjectPath + "/prompts", new { name = "only-active-version" });
+        var promptId = prompt["id"];
+        var promptPath = $"{world.ProjectPath}/prompts/{promptId}";
+        await admin.PostAsync(promptPath + "/versions", new { messages = new[] { new { role = "system", content = "historical-v1" } } });
+        await admin.PostAsync(promptPath + "/versions", new { messages = new[] { new { role = "system", content = "historical-v2" } } });
+        await admin.PostAsync(promptPath + "/versions", new { messages = new[] { new { role = "system", content = "active-v3" } } });
+
+        var rolled = await admin.SendAsync("PUT", promptPath + "/environments/production", new { stable_version = 3 }, "\"0\"");
+        Assert.Equal(HttpStatusCode.OK, rolled.Status);
+
+        try
+        {
+            var counter = new PromptVersionReadCounter();
+            await using var db = new ControlPlaneDb(new DbContextOptionsBuilder<ControlPlaneDb>()
+                .UseNpgsql(isolated.AppConnection)
+                .AddInterceptors(counter)
+                .Options);
+            var input = await SnapshotReader.ReadAsync(db, CancellationToken.None);
+
+            var version = Assert.Single(input.PromptVersions!);
+            Assert.Equal((promptId, 3L), (version.PromptId, version.Version));
+            Assert.Equal(1, counter.RowsRead);
+        }
+        finally
+        {
+            await admin.SendAsync("PUT", promptPath + "/environments/production", new { stable_version = (long?)null }, rolled.ETag);
+        }
+    }
+
+    private sealed class PromptVersionReadCounter : DbCommandInterceptor
+    {
+        public int RowsRead { get; private set; }
+
+        public override InterceptionResult DataReaderDisposing(DbCommand command, DataReaderDisposingEventData eventData, InterceptionResult result)
+        {
+            if (command.CommandText.Contains("prompt_versions", StringComparison.Ordinal))
+            {
+                // ReadCount counts DbDataReader.Read/ReadAsync calls: N rows returned plus 1 EOF call returning false.
+                RowsRead += Math.Max(0, eventData.ReadCount - 1);
+            }
+            return result;
+        }
     }
 }

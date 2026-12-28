@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"go.opentelemetry.io/otel/attribute"
@@ -485,6 +486,26 @@ func TestPromptVariableErrorsAndBuiltSizeLimit(t *testing.T) {
 	e = readError(t, resp.Body)
 	if resp.StatusCode != http.StatusBadRequest || e.Code != "invalid_request" || !strings.Contains(e.Message, "mystery") || strings.Contains(e.Message, secretVal) {
 		t.Errorf("unknown var: status=%d err=%+v", resp.StatusCode, e)
+	}
+
+	// Oversized multi-byte unknown variable name is truncated to valid UTF-8 in both Param and Message.
+	longVar := "a" + strings.Repeat("ế", 80) // 241 bytes; byte 128 splits a 3-byte rune
+	resp = h.post(`{"model":"chat-default","prompt":{"id":"vars-prompt","variables":{"first":"a","second":"b","` + longVar + `":"` + secretVal + `"}},"messages":[]}`)
+	e = readError(t, resp.Body)
+	if resp.StatusCode != http.StatusBadRequest || e.Code != "invalid_request" {
+		t.Errorf("long unknown var: status=%d err=%+v", resp.StatusCode, e)
+	}
+	if e.Param == nil {
+		t.Fatalf("long unknown var: expected non-nil param, err=%+v", e)
+	}
+	if !utf8.ValidString(*e.Param) || !utf8.ValidString(e.Message) {
+		t.Errorf("invalid UTF-8 in error: param=%q msg=%q", *e.Param, e.Message)
+	}
+	if len(*e.Param) > 131 || !strings.HasSuffix(*e.Param, "...") {
+		t.Errorf("param not bounded: len=%d param=%q", len(*e.Param), *e.Param)
+	}
+	if len(e.Message) > 200 || !strings.Contains(e.Message, "...") || strings.Contains(e.Message, secretVal) {
+		t.Errorf("message not bounded or leaked secret: len=%d msg=%q", len(e.Message), e.Message)
 	}
 
 	// Built messages > MaxRequestBytes (1024): raw body ~260 bytes, expanded x*10 > 1200 bytes -> 413.

@@ -107,4 +107,15 @@ describe('PromptVersionPage', () => {
     expect(screen.text).toContain('Your role cannot create prompt versions');
     expect(screen.button('Save as version 9')).toBeUndefined();
   });
+
+  it('displays the field validation error from a 400 ValidationProblem response', async () => {
+    const screen = await open('tenant_admin', 8);
+    await screen.press('Save as version 9');
+    await screen.answer(
+      PROMPT_URL + '/versions',
+      { errors: { messages: ['Total prompt text must be at most 32768 UTF-8 bytes.'] } },
+      400,
+    );
+    expect(screen.text).toContain('Total prompt text must be at most 32768 UTF-8 bytes.');
+  });
 });

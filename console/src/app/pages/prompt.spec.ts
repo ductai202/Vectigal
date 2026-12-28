@@ -279,4 +279,72 @@ describe('PromptPage', () => {
     await screen.answer(PROMPT_URL + '/environments/production/history', { items: HISTORY, next_cursor: null });
     expect(screen.text).toContain('Production: Not in use');
   });
+
+  it('uses an accessible button group with aria-pressed for the environment switcher', async () => {
+    const screen = await open('tenant_admin');
+    expect(document.querySelector('[role="tablist"]')).toBeNull();
+    expect(document.querySelector('[role="tab"]')).toBeNull();
+    expect(document.querySelector('.env-tabs')?.getAttribute('role')).toBe('group');
+    expect(document.querySelector('[data-testid="env-tab-production"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('[data-testid="env-tab-staging"]')?.getAttribute('aria-pressed')).toBe('false');
+
+    await screen.press('Staging');
+    await screen.answer(PROMPT_URL + '/environments/staging/history', { items: [], next_cursor: null });
+    expect(document.querySelector('[data-testid="env-tab-production"]')?.getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('[data-testid="env-tab-staging"]')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shows server 400 ValidationProblem field error on rollout save', async () => {
+    const screen = await open('tenant_admin');
+    await screen.press('Change share');
+    document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!.click();
+    await screen.answer(
+      PROMPT_URL + '/environments/production',
+      { errors: { percent: ['Percent must be between 0 and 99.'] } },
+      400,
+    );
+    expect(screen.text).toContain('Percent must be between 0 and 99.');
+  });
+
+  it('ignores a stale 412 re-read when switching to another prompt', async () => {
+    const screen = await open('tenant_admin');
+    await screen.press('Edit details');
+    await screen.type('Owner', 'First change');
+    document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!.click();
+
+    await screen.answer(PROMPT_URL, {}, 412);
+    // The 412 triggers a re-read GET for prm_1; hold it pending while switching to prm_2.
+    const staleReread = screen.server.expectOne((r) => r.method === 'GET' && r.urlWithParams.endsWith(PROMPT_URL));
+
+    const prompt2Url = '/tenants/ten_1/projects/prj_1/prompts/prm_2';
+    const prompt2View = {
+      ...PROMPT_VIEW,
+      id: 'prm_2',
+      name: 'billing-reply',
+      description: 'Prompt 2 description',
+      owner: 'Billing team',
+      etag: '"10"',
+    };
+    screen.fixture.componentRef.setInput('prompt', 'prm_2');
+    await screen.answer(prompt2Url, prompt2View, 200, { ETag: '"10"' });
+
+    await screen.press('Edit details');
+
+    // Now the stale prm_1 re-read arrives; it must NOT overwrite prm_2's ETag or base values.
+    staleReread.flush(
+      { ...PROMPT_VIEW, description: 'Stale description', owner: 'Stale owner', etag: '"6"' },
+      { status: 200, statusText: '200', headers: { ETag: '"6"' } },
+    );
+    await screen.settle();
+
+    expect(screen.field('Description').value).toBe('Prompt 2 description');
+    expect(screen.field('Owner').value).toBe('Billing team');
+
+    await screen.type('Owner', 'Updated Billing');
+    document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!.click();
+    const patch = await screen.answer(prompt2Url, { ...prompt2View, owner: 'Updated Billing', etag: '"11"' }, 200, {
+      ETag: '"11"',
+    });
+    expect(patch.headers.get('If-Match')).toBe('"10"');
+  });
 });

@@ -87,16 +87,21 @@ func errPromptUnavailable() *api.Error {
 	return &api.Error{Status: http.StatusServiceUnavailable, Type: "api_error", Code: "prompt_unavailable", NoRetry: true, Message: "This prompt cannot be used on this gateway."}
 }
 
+func boundParam(name string) string {
+	const maxLength = 128
+	if len(name) > maxLength {
+		name = strings.ToValidUTF8(name[:maxLength], "") + "..."
+	}
+	return name
+}
+
 func errPromptVariable(err *policy.VariableError) *api.Error {
-	const maxParam = 128
-	param := "prompt.variables." + err.Name
-	if len(param) > maxParam {
-		param = strings.ToValidUTF8(param[:maxParam], "") + "..."
-	}
+	param := boundParam("prompt.variables." + err.Name)
+	name := boundParam(err.Name)
 	if err.Missing {
-		return api.Invalid(param, fmt.Sprintf("Missing required prompt variable %q.", err.Name))
+		return api.Invalid(param, fmt.Sprintf("Missing required prompt variable %q.", name))
 	}
-	return api.Invalid(param, fmt.Sprintf("Unknown prompt variable %q.", err.Name))
+	return api.Invalid(param, fmt.Sprintf("Unknown prompt variable %q.", name))
 }
 
 func errProvider(message string, noRetry bool) *api.Error {

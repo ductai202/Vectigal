@@ -140,4 +140,62 @@ describe('PromptsPage', () => {
     const screen = await open('tenant_admin', []);
     expect(screen.text).toContain('No prompts yet');
   });
+
+  it('shows server 400 ValidationProblem field message when create is rejected', async () => {
+    const screen = await open('tenant_admin');
+    await screen.press('Create prompt');
+    await screen.type('Name', 'valid-name');
+    document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!.click();
+    await screen.answer(
+      PROJECT + '/prompts',
+      { errors: { description: ['Description must be at most 500 characters.'] } },
+      400,
+    );
+    expect(screen.text).toContain('Description must be at most 500 characters.');
+  });
+
+  it('ignores stale list bytes when switching to another project while a list request is in flight', async () => {
+    const screen = await Screen.open(PromptsPage, { tenant: 'ten_1', project: 'prj_1' });
+    void TestBed.inject(Account).load();
+    await screen.answer('/me', me('tenant_admin'));
+    await screen.answer('/tenants/ten_1', TENANT);
+    await screen.answer(PROJECT, {
+      id: 'prj_1',
+      name: 'First project',
+      status: 'active',
+      created_at: '2026-12-01T00:00:00Z',
+    });
+
+    // Leave prj_1's prompts list request pending while switching to prj_2.
+    await screen.settle();
+    const staleList = screen.server.expectOne((r) => r.urlWithParams.endsWith(PROJECT + '/prompts'));
+
+    screen.fixture.componentRef.setInput('project', 'prj_2');
+    await screen.settle();
+
+    await screen.answer('/tenants/ten_1/projects/prj_2', {
+      id: 'prj_2',
+      name: 'Second project',
+      status: 'active',
+      created_at: '2026-12-02T00:00:00Z',
+    });
+    await screen.answer('/tenants/ten_1/projects/prj_2/prompts', {
+      items: [],
+      next_cursor: null,
+      tenant_prompt_bytes: 2 * 1024,
+      tenant_prompt_bytes_limit: 1024 * 1024,
+    });
+    expect(screen.text).toContain('Versions in use: 2 KiB of 1 MiB.');
+
+    // Now the stale prj_1 response arrives and must NOT overwrite prj_2's bytes.
+    staleList.flush({
+      items: [PROMPT_1],
+      next_cursor: null,
+      tenant_prompt_bytes: 99 * 1024,
+      tenant_prompt_bytes_limit: 1024 * 1024,
+    });
+    await screen.settle();
+    expect(screen.text).toContain('Versions in use: 2 KiB of 1 MiB.');
+    expect(screen.text).not.toContain('99 KiB');
+  });
 });

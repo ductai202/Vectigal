@@ -298,11 +298,9 @@ export class PromptVersionPage {
       if (gen !== this.generation || this.prompt() !== prompt) {
         return;
       }
-      this.problem.set(
-        error instanceof ApiError && error.status === 400 && error.message
-          ? error.message
-          : this.language.problem(error),
-      );
+      const validation =
+        error instanceof ApiError && error.status === 400 ? Object.values(error.fields).flat()[0] || error.message : '';
+      this.problem.set(validation || this.language.problem(error));
     } finally {
       if (gen === this.generation) {
         this.working.set(false);

@@ -96,11 +96,13 @@ type Role = Member['role'];
                 class="mono"
                 maxlength="255"
                 autocomplete="off"
-                aria-describedby="member-hint member-problem"
+                aria-describedby="member-hint member-subject-problem"
+                [attr.aria-invalid]="!!bad().subject"
                 (input)="subjectText = subject.value"
               />
             </label>
             <p id="member-hint" class="quiet small">{{ t().members.subjectHint }}</p>
+            <p id="member-subject-problem" class="err" role="alert">{{ bad().subject }}</p>
             <label>
               {{ t().members.issuer }}
               <input
@@ -108,12 +110,13 @@ type Role = Member['role'];
                 class="mono"
                 maxlength="500"
                 autocomplete="off"
-                aria-describedby="member-problem"
+                aria-describedby="member-issuer-problem"
+                [attr.aria-invalid]="!!bad().issuer"
                 [value]="issuerText"
                 (input)="issuerText = issuer.value"
               />
             </label>
-            <p id="member-problem" class="err" role="alert">{{ bad() }}</p>
+            <p id="member-issuer-problem" class="err" role="alert">{{ bad().issuer }}</p>
           } @else {
             <p class="mono">{{ member()!.subject }}</p>
           }
@@ -167,20 +170,26 @@ export class MembersPage {
   protected readonly t = this.language.texts;
   protected readonly roles: Role[] = ['tenant_viewer', 'tenant_admin'];
 
-  private readonly read = (cursor: string | null) =>
-    this.api.get('/admin/v1/tenants/{tenant}/members', { path: { tenant: this.tenant() }, query: { Cursor: cursor } });
+  private readonly readTenant = (tenant: string) => (cursor: string | null) =>
+    this.api.get('/admin/v1/tenants/{tenant}/members', { path: { tenant }, query: { Cursor: cursor } });
+  private readonly read = (cursor: string | null) => this.readTenant(this.tenant())(cursor);
   protected readonly list = new PagedList<Member>(this.read);
 
   protected readonly question = signal<'add' | 'role' | 'remove' | null>(null);
   protected readonly member = signal<Member | null>(null);
   protected readonly role = signal<Role>('tenant_viewer');
-  protected readonly bad = signal('');
+  protected readonly bad = signal<{ subject?: string; issuer?: string }>({});
   protected subjectText = '';
   protected issuerText = '';
+  private active: { tenant: string; member: Member | null } | null = null;
   protected readonly saving = new Saving(
     this.language,
     async () => {
-      const now = await findItem(this.read, (m) => m.id === this.member()!.id);
+      const { tenant, member } = this.active!;
+      const now = await findItem(this.readTenant(tenant), (m) => m.id === member!.id);
+      if (this.tenant() !== tenant || this.active?.member?.id !== member!.id) {
+        return '';
+      }
       if (!now) {
         return this.t().members.gone;
       }
@@ -193,6 +202,8 @@ export class MembersPage {
   constructor() {
     effect(() => {
       this.account.tenantId.set(this.tenant());
+      this.active = null;
+      this.saving.reset();
       this.question.set(null);
       void this.list.restart();
     });
@@ -223,7 +234,7 @@ export class MembersPage {
   protected ask(question: 'add' | 'role' | 'remove', member: Member | null = null) {
     this.saving.problem.set('');
     this.saving.changed.set(null);
-    this.bad.set('');
+    this.bad.set({});
     this.subjectText = '';
     this.issuerText = this.account.me()!.issuer;
     this.member.set(member);
@@ -241,25 +252,36 @@ export class MembersPage {
 
   protected async answer(event: Event) {
     event.preventDefault();
-    const [question, role, path] = [this.question(), this.role(), { tenant: this.tenant() }];
+    const tenant = this.tenant();
+    const member = this.member();
+    const [question, role, path] = [this.question(), this.role(), { tenant }];
     const [issuer, subject] = [this.issuerText, this.subjectText];
     const wrong = (text: string) => text === '' || text.trim() !== text;
-    this.bad.set(question === 'add' && (wrong(issuer) || wrong(subject)) ? this.t().members.bad : '');
-    if (this.bad()) {
-      return;
+    if (question === 'add') {
+      const bad: { subject?: string; issuer?: string } = {
+        ...(wrong(subject) && { subject: this.t().members.bad }),
+        ...(wrong(issuer) && { issuer: this.t().members.bad }),
+      };
+      this.bad.set(bad);
+      if (bad.subject || bad.issuer) {
+        return;
+      }
+    } else {
+      this.bad.set({});
     }
+    this.active = { tenant, member };
     const one = '/admin/v1/tenants/{tenant}/members/{member}';
     const saved = await this.saving.run(() => {
       if (question === 'add') {
         return this.api.post('/admin/v1/tenants/{tenant}/members', { issuer, subject, role }, { path });
       }
-      const { id, etag } = this.member()!;
+      const { id, etag } = member!;
       return question === 'role'
         ? this.api.patch(one, { role }, { path: { ...path, member: id }, ifMatch: etag })
         : this.api.delete(one, { path: { ...path, member: id } });
     });
-    if (saved) {
-      const own = this.member() !== null && this.isMe(this.member()!);
+    if (saved && this.tenant() === tenant) {
+      const own = member !== null && this.isMe(member);
       this.question.set(null);
       if (own) {
         void this.account.load(); // the menu and the screens follow the new role

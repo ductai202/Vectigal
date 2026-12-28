@@ -5,7 +5,7 @@
 
 Related: [API contract](api-contract.md) · [Data model](data-model.md) · [Invariants and failures](invariants-and-failures.md) · [Threat model](../security/threat-model.md) · [ADRs](../adr/README.md)
 
-This page is the overview that was approved first. Everything in it is built. Of the console, only projects and keys are. The details, and what changed since, are in the design of each part: [control plane](control-plane.md), [limits and ledger](limits-and-ledger.md), [routing](routing-and-resilience.md), [telemetry, faults, and load](observability-and-load.md), and [Kubernetes](kubernetes.md).
+This page is the overview that was approved first. Everything in it is built. Of the console, sign-in, projects, keys, and the other screens of the Admin API are. Prompts and evaluation are not. The details, and what changed since, are in the design of each part: [control plane](control-plane.md), [limits and ledger](limits-and-ledger.md), [routing](routing-and-resilience.md), [telemetry, faults, and load](observability-and-load.md), and [Kubernetes](kubernetes.md).
 
 ## System context (C4 level 1)
 
@@ -38,7 +38,7 @@ flowchart TB
     subgraph tollgate["Tollgate AI"]
         gw["<b>Gateway</b> (Go)<br/>Stateless replicas<br/>Auth, admission, routing,<br/>streaming, adapters"]
         cp["<b>Control plane</b> (ASP.NET Core)<br/>Admin API, snapshot compiler,<br/>ledger consumer"]
-        console["<b>Console</b> (Angular)<br/>Projects and keys"]
+        console["<b>Console</b> (Angular)<br/>Administration"]
         redis[("<b>Redis</b><br/>Limits, budget counters,<br/>revocations, usage stream")]
         pg[("<b>PostgreSQL</b><br/>Configuration, ledger, audit")]
         otel["<b>Prometheus, Jaeger, Grafana</b><br/>Metrics, traces, dashboards"]

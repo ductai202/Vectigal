@@ -35,7 +35,7 @@ type Group = (typeof GROUPS)[number];
       </div>
       @if (days.hasValue()) {
         <div>
-          <div class="bars" role="img" [attr.aria-label]="t().usage.perDay">
+          <div class="bars" role="img" [attr.aria-label]="perDay()">
             @for (bar of bars(); track bar.day) {
               <div class="bar" [class.today]="bar.today" [title]="bar.label">
                 @if (bar.highest) {
@@ -46,7 +46,7 @@ type Group = (typeof GROUPS)[number];
               </div>
             }
           </div>
-          <p>{{ t().usage.perDay }}</p>
+          <p>{{ perDay() }}</p>
         </div>
       }
     </div>
@@ -145,6 +145,9 @@ export class UsagePage {
   protected readonly months = lastMonths(12);
   protected readonly now = this.months[0];
   protected readonly month = signal(this.now);
+  protected readonly perDay = computed(() =>
+    this.month() === this.now ? this.t().usage.perDay : this.t().usage.perDayPast,
+  );
   protected readonly groups = GROUPS;
   protected readonly group = signal<Group>('project');
 

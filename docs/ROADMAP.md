@@ -18,7 +18,7 @@ As of 2026-12-27. Phase 8 is being built, in four parts.
 | 6 | Merged | [6a](evidence/phase-6.md#phase-6a), [6b](evidence/phase-6.md#phase-6b), [6c](evidence/phase-6.md#phase-6c) | |
 | 7 | Merged, waits for the developer's review | [7a](evidence/phase-7.md#phase-7a), [7b](evidence/phase-7.md#phase-7b), [7c](evidence/phase-7.md#phase-7c), [benchmarks](benchmarks/README.md) | [Decisions](#decisions-for-the-developer) |
 | 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9.md#phase-9a), [9b](evidence/phase-9.md#phase-9b), [9c](evidence/phase-9.md#phase-9c) | The autoscaler under real load |
-| 8 | Part 8a is built. 8b to 8d are [designed](architecture/console-and-prompts.md) | [8a](evidence/phase-8.md#phase-8a) | The other screens, prompts, and evaluation |
+| 8 | 8a merged. 8b built and in review. 8c and 8d are next, and are [designed](architecture/console-and-prompts.md) | [8a](evidence/phase-8.md#phase-8a), [8b](evidence/phase-8.md#phase-8b) | Review of 8b, prompts, and evaluation |
 | 10 | Built, waits for the developer's review | [10](evidence/phase-10.md) | The Codespace was not tried, and the ledger was not compared with the usage pages of the providers |
 
 ### Decisions for the developer

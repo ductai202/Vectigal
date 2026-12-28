@@ -11,6 +11,7 @@ export class Saving {
   readonly problem = signal('');
   /** What is there now, as text, after somebody else was faster. */
   readonly changed = signal<string | null>(null);
+  private generation = 0;
 
   constructor(
     private readonly language: Language,
@@ -20,27 +21,46 @@ export class Saving {
     private readonly explain: (error: ApiError) => string | undefined = () => undefined,
   ) {}
 
+  /** Abandons any in-flight save and clears its visible state. */
+  reset() {
+    this.generation++;
+    this.working.set(false);
+    this.problem.set('');
+    this.changed.set(null);
+  }
+
   /** True if it was saved. */
   async run(send: () => Promise<unknown>): Promise<boolean> {
+    const gen = ++this.generation;
     this.working.set(true);
     this.problem.set('');
     this.changed.set(null);
     try {
       await send();
-      return true;
+      return gen === this.generation;
     } catch (error) {
-      try {
-        if (error instanceof ApiError && error.status === 412) {
-          this.changed.set(await this.look());
-        } else {
-          this.fail(error);
+      if (gen !== this.generation) {
+        return false;
+      }
+      if (error instanceof ApiError && error.status === 412) {
+        try {
+          const latest = await this.look();
+          if (gen === this.generation) {
+            this.changed.set(latest);
+          }
+        } catch (second) {
+          if (gen === this.generation) {
+            this.problem.set(`${this.language.texts().problem.changed} ${this.language.problem(second)}`);
+          }
         }
-      } catch (second) {
-        this.fail(second);
+      } else {
+        this.fail(error);
       }
       return false;
     } finally {
-      this.working.set(false);
+      if (gen === this.generation) {
+        this.working.set(false);
+      }
     }
   }
 

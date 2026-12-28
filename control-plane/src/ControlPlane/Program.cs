@@ -75,7 +75,7 @@ builder.Services.AddHostedService<UsageRecorder>();
 builder.Services.AddHostedService<TotalsCheck>();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(PublishedContract.Configure);
-builder.Services.Configure<RouteHandlerOptions>(routes => routes.ThrowOnBadRequest = false);
+builder.Services.Configure<RouteHandlerOptions>(routes => routes.ThrowOnBadRequest = true);
 builder.Services.ConfigureHttpJsonOptions(json =>
 {
     json.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
@@ -94,6 +94,23 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     StatusCodeSelector = error => TenantTransaction.IsUnavailable(error) ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status500InternalServerError,
 });
 app.UseStatusCodePages();
+app.Use(async (http, next) =>
+{
+    try
+    {
+        await next(http);
+    }
+    catch (BadHttpRequestException bad) when (!http.Response.HasStarted)
+    {
+        IResult reply = TenantTransaction.Find<JsonException>(bad) is { } json
+            ? TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                [JsonPath(json)] = ["This JSON field is missing, unknown, or has the wrong type."],
+            })
+            : TypedResults.Problem(statusCode: bad.StatusCode);
+        await reply.ExecuteAsync(http);
+    }
+});
 if (console is not null)
 {
     app.UseConsoleFiles();
@@ -143,5 +160,8 @@ static async Task<IResult> ReadyAsync(ControlPlaneDb db, CancellationToken cance
         return TypedResults.StatusCode(503);
     }
 }
+
+static string JsonPath(JsonException json) =>
+    string.IsNullOrEmpty(json.Path) || json.Path == "$" ? "$" : json.Path.TrimStart('$').TrimStart('.');
 
 public partial class Program;

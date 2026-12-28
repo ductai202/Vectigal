@@ -2,7 +2,7 @@
 
 From an empty system to a key that calls a model, stays within its budget, and is revoked in the end. It takes about 15 minutes and costs nothing, because a fake provider answers.
 
-This guide uses the Admin API, because it can do everything. For projects and keys there is also a [web console](#the-same-in-a-browser). You need Docker, Python, and a shell. On Windows, use Git Bash. In a [GitHub Codespace](https://codespaces.new/ductai202/tollgate-ai) all of this should be there, and step 1 has already run. That way was not tried yet. Run all commands from the repository root, in the same terminal.
+This guide uses the Admin API, because it can do everything. There is also a [web console](#the-same-in-a-browser) for most of it. You need Docker, Python, and a shell. On Windows, use Git Bash. In a [GitHub Codespace](https://codespaces.new/ductai202/tollgate-ai) all of this should be there, and step 1 has already run. That way was not tried yet. Run all commands from the repository root, in the same terminal.
 
 | Who | Does what | Steps |
 | --- | --- | --- |
@@ -74,6 +74,20 @@ The token is shown only in this answer. The database keeps only a hash of it. A 
 ### The same in a browser
 
 Open `http://localhost:18090`, and sign in as `admin@tollgate.example`. The password is in `deploy/compose/.console-password`. Choose the tenant, then create a project and issue a key. The console shows the key once too.
+
+What you can also do there, instead of the calls in this guide:
+
+| Step | In the console |
+| --- | --- |
+| 2. Create a tenant | **Tenants**, then create. Its limits open next |
+| 3 and 6. Budget and limits | **Limits** of the tenant, a project, or a key. If somebody else saved first, you see both versions and choose |
+| 4. Projects and keys | Also rename or pause a project, and change the models of a key |
+| 7. See what it cost | **Usage**, one month by day and by project, key, model, or deployment. **Audit log** for who changed what |
+| 8. Replace or revoke a key | The buttons next to the key |
+
+A tenant administrator manages the people of a tenant under **Members**. A platform administrator edits the routing draft, reviews the changes, publishes, and can go back to an older version.
+
+**Look up one request.** Each answer of the gateway has the header `x-request-id` (see it with `curl -i`). Open **Request lookup** in the tenant, and paste the ID. It shows each attempt that was charged, with its deployment, tokens, cost, and price version, and the trace ID if the trace was kept. The ledger is a few seconds behind. An attempt that cost nothing is not there. Scripts can use `GET /admin/v1/tenants/{tenant}/requests/{request}`.
 
 ## 5. Call a model
 

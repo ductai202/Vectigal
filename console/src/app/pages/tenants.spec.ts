@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Account } from '../core/account';
+import { Language } from '../core/language';
 import { me, Screen, TENANT } from '../../testing';
 import { TenantsPage } from './tenants';
 
@@ -57,5 +58,40 @@ describe('TenantsPage', () => {
     expect(request.headers.get('If-Match')).toBe('"2"');
     // Only what changed, so another person's change of another field is not undone. A model that is not in force any more stays.
     expect(request.body).toEqual({ status: 'disabled' });
+  });
+
+  it('updates the base and model choices on 412, sending only touched fields even when reverted to original', async () => {
+    const screen = await open(true);
+    await screen.press('Edit');
+    await screen.answer('/tenants/ten_1', TENANT, 200, { ETag: '"2"' });
+    await versions(screen);
+    await screen.type('Name', 'Acme 2');
+    document.querySelector<HTMLButtonElement>('dialog button[type=submit]')!.click();
+    await screen.answer('/tenants/ten_1', {}, 412);
+    await screen.answer(
+      '/tenants/ten_1',
+      { ...TENANT, name: 'Acme Elsewhere', status: 'disabled', allowed_aliases: ['chat-default', 'chat-added'] },
+      200,
+      { ETag: '"3"' },
+    );
+    expect(screen.field('chat-added')).toBeDefined();
+    // Revert to original name: differs from the server's new name, so it must still be sent; untouched fields stay untouched.
+    await screen.type('Name', 'Acme Health');
+    await screen.press('Save mine anyway');
+    const second = await screen.answer('/tenants/ten_1', { ...TENANT, status: 'disabled' });
+    expect(second.headers.get('If-Match')).toBe('"3"');
+    expect(second.body).toEqual({ name: 'Acme Health' });
+  });
+
+  it('updates the data rules column live when switching language to Vietnamese without reloading the API', async () => {
+    const screen = await open(true);
+    expect(screen.text).toContain('No storage');
+
+    TestBed.inject(Language).use('vi');
+    await screen.settle();
+
+    screen.server.expectNone(() => true);
+    expect(screen.text).toContain('Không lưu');
+    expect(screen.text).not.toContain('No storage');
   });
 });

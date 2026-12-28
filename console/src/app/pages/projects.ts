@@ -161,6 +161,7 @@ export class ProjectsPage {
     }),
   );
 
+  private generation = 0;
   protected readonly creating = signal(false);
   protected readonly working = signal(false);
   protected readonly problem = signal('');
@@ -168,6 +169,10 @@ export class ProjectsPage {
   constructor() {
     effect(() => {
       this.account.tenantId.set(this.tenant());
+      this.generation++;
+      this.creating.set(false);
+      this.working.set(false);
+      this.problem.set('');
       void this.list.restart();
     });
   }
@@ -188,17 +193,21 @@ export class ProjectsPage {
       this.problem.set(this.t().projects.badName);
       return;
     }
+    const tenant = this.tenant();
+    const gen = this.generation;
     this.problem.set('');
     this.working.set(true);
     try {
-      const made = await this.api.post(
-        '/admin/v1/tenants/{tenant}/projects',
-        { name },
-        { path: { tenant: this.tenant() } },
-      );
+      const made = await this.api.post('/admin/v1/tenants/{tenant}/projects', { name }, { path: { tenant } });
+      if (gen !== this.generation || this.tenant() !== tenant) {
+        return;
+      }
       this.creating.set(false);
-      await this.router.navigate(['/tenants', this.tenant(), 'projects', made.id]);
+      await this.router.navigate(['/tenants', tenant, 'projects', made.id]);
     } catch (error) {
+      if (gen !== this.generation || this.tenant() !== tenant) {
+        return;
+      }
       const status = error instanceof ApiError ? error.status : -1;
       this.problem.set(
         status === 409
@@ -208,7 +217,9 @@ export class ProjectsPage {
             : this.language.problem(error),
       );
     } finally {
-      this.working.set(false);
+      if (gen === this.generation) {
+        this.working.set(false);
+      }
     }
   }
 }

@@ -7,11 +7,10 @@ import { PagedList } from '../core/paged-list';
 import { Problem } from '../ui/problem';
 import { TenantForm } from './tenant-form';
 
-type Row = Omit<Schema['OwnTenant'], 'role'> & {
-  role: Schema['OwnTenant']['role'] | 'platform';
-  /** Only a platform administrator reads the whole tenant here. */
-  rules?: string;
-};
+type Row = Omit<Schema['OwnTenant'], 'role'> &
+  Partial<Pick<Schema['TenantView'], 'allowed_regions' | 'allowed_retention'>> & {
+    role: Schema['OwnTenant']['role'] | 'platform';
+  };
 
 /** A platform administrator sees all tenants, and everybody else their own. */
 @Component({
@@ -53,7 +52,7 @@ type Row = Omit<Schema['OwnTenant'], 'role'> & {
                     <a [routerLink]="['/tenants', tenant.id, 'projects']">{{ tenant.name }}</a>
                     <div class="mono quiet">{{ tenant.id }}</div>
                   </th>
-                  <td>{{ tenant.rules ?? t().roles[tenant.role] }}</td>
+                  <td>{{ rules(tenant) }}</td>
                   <td>
                     <span class="tag" [class.go]="tenant.status === 'active'">{{ t().tenants[tenant.status] }}</span>
                   </td>
@@ -107,7 +106,8 @@ export class TenantsPage {
         name: t.name,
         status: t.status,
         role: 'platform' as const,
-        rules: `${t.allowed_regions.join(', ')} · ${t.allowed_retention.map((r) => (r === 'zero' ? this.t().tenantForm.zero : this.t().tenantForm.days)).join(', ')}`,
+        allowed_regions: t.allowed_regions,
+        allowed_retention: t.allowed_retention,
       })),
       next_cursor: page.next_cursor,
     };
@@ -120,6 +120,16 @@ export class TenantsPage {
         void this.list.reload();
       }
     });
+  }
+
+  protected rules(tenant: Row): string {
+    if (!tenant.allowed_regions || !tenant.allowed_retention) {
+      return this.t().roles[tenant.role];
+    }
+    const retention = tenant.allowed_retention
+      .map((r) => (r === 'zero' ? this.t().tenantForm.zero : this.t().tenantForm.days))
+      .join(', ');
+    return `${tenant.allowed_regions.join(', ')} · ${retention}`;
   }
 
   protected stop() {

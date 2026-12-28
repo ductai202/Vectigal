@@ -14,6 +14,11 @@ export function differences(from: unknown, to: unknown, path = ''): Row[] {
   }
   const [before, after] = [isTree(from) ? from : {}, isTree(to) ? to : {}] as Record<string, unknown>[];
   const names = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  if (names.length === 0) {
+    return isTree(from) && isTree(to) && Array.isArray(from) === Array.isArray(to)
+      ? []
+      : [{ path, from: from ?? null, to: to ?? null }];
+  }
   return names.flatMap((name) => differences(before[name], after[name], path ? `${path}.${name}` : name));
 }
 
@@ -50,6 +55,10 @@ export class ChangeList {
         ? this.money.test(row.path)
           ? this.language.money(value)
           : this.language.number(value)
-        : String(value);
+        : Array.isArray(value)
+          ? '[]'
+          : typeof value === 'object'
+            ? '{}'
+            : String(value);
   }
 }

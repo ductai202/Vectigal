@@ -1,6 +1,6 @@
 # Phase 8 Plan: Console, Prompts, and Evaluation
 
-- Status: **Direction agreed. The [detailed design](../architecture/console-and-prompts.md) was approved on 2026-12-27.** Where it differs from this plan, the design counts
+- Status: **Direction agreed. The [detailed design](../architecture/console-and-prompts.md) was approved on 2026-12-27.** Where it differs from this plan, the design counts. 8a is merged. 8b is built and in [review](../guides/review/phase-8b.md). 8c and 8d are next
 - Date: 2026-12-27
 - Order: after Phase 9. The project is presentable without this phase
 
@@ -47,6 +47,7 @@ flowchart LR
 ### 8b: The other screens
 
 - Tenant: limits and budget, usage, members. Platform: tenants, routing draft and publish, versions and rollback, audit log, costs that are uncertain.
+- Built, except a screen for uncertain costs and their corrections, which stay in the Admin API.
 
 ### 8c: Prompt registry
 

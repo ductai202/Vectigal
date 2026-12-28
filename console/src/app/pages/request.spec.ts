@@ -56,4 +56,39 @@ describe('RequestPage', () => {
     screen.server.expectNone(() => true);
     expect(screen.field('Request ID').value).toBe('');
   });
+
+  it('says when no trace ID is recorded for a missing attempt', async () => {
+    const screen = await open('req_3');
+    await screen.answer('/tenants/ten_1/requests/req_3', {
+      request_id: 'req_3',
+      project_id: 'prj_1',
+      api_key_id: 'key_1',
+      alias: 'chat',
+      policy_version: 7,
+      trace_id: null,
+      cost_micro_usd: 1250,
+      attempts: [{ ...attempt, attempt_no: 2, deployment_id: 'd_2' }],
+    });
+    expect(screen.text).toContain('Not in the ledger. No trace ID is recorded for this request.');
+    expect(screen.text).not.toContain('The trace has the reason');
+  });
+
+  it('shows when an attempt cost was corrected or is uncertain', async () => {
+    const screen = await open('req_4');
+    await screen.answer('/tenants/ten_1/requests/req_4', {
+      request_id: 'req_4',
+      project_id: 'prj_1',
+      api_key_id: 'key_1',
+      alias: 'chat',
+      policy_version: 7,
+      trace_id: 'b'.repeat(32),
+      cost_micro_usd: 2500,
+      attempts: [
+        { ...attempt, attempt_no: 1, deployment_id: 'd_1', basis: 'reconciled', corrected: true },
+        { ...attempt, attempt_no: 2, deployment_id: 'd_2', basis: 'estimated', uncertain: true },
+      ],
+    });
+    expect(screen.text).toContain('Cost was corrected');
+    expect(screen.text).toContain('Uncertain, charged with its estimate');
+  });
 });

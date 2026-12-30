@@ -132,11 +132,21 @@ public sealed class ProviderAccountTests(PostgresServer server)
         var updated = await platform.PatchAsync($"/providers/{id}", new { name = "OpenRouter Primary" }, detail.ETag);
         Assert.Equal(HttpStatusCode.OK, updated.Status);
         Assert.Equal("OpenRouter Primary", updated["name"]);
+        Assert.Equal(3_000_000L, updated.Json.GetProperty("ledger_spent_micro_usd").GetInt64());
+        Assert.Equal(15_000_000L, updated.Json.GetProperty("remaining_micro_usd").GetInt64());
+        Assert.Equal(1, updated.Json.GetProperty("deployments_count").GetInt32());
+        Assert.Equal(200L, updated.Json.GetProperty("month_tokens").GetInt64());
+        Assert.Equal("idle", updated.Json.GetProperty("live_status").GetString());
 
         // External balance sync appends balance_synced and updates remaining for external_synced mode.
         var synced = await platform.PostAsync($"/providers/{id}/balance", new { remaining_micro_usd = 42_000_000, limit_micro_usd = 100_000_000, source = "console" });
         Assert.Equal(HttpStatusCode.OK, synced.Status);
         Assert.Equal(42_000_000L, synced.Json.GetProperty("external_remaining_micro_usd").GetInt64());
+        Assert.Equal(3_000_000L, synced.Json.GetProperty("ledger_spent_micro_usd").GetInt64());
+        Assert.Equal(15_000_000L, synced.Json.GetProperty("remaining_micro_usd").GetInt64());
+        Assert.Equal(1, synced.Json.GetProperty("deployments_count").GetInt32());
+        Assert.Equal(200L, synced.Json.GetProperty("month_tokens").GetInt64());
+        Assert.Equal("idle", synced.Json.GetProperty("live_status").GetString());
         Assert.Equal(3, (await platform.GetAsync($"/providers/{id}")).Json.GetProperty("history").GetArrayLength());
 
         // Append-only SQL enforcement: tollgate_app cannot UPDATE or DELETE provider_account_credits.
@@ -327,6 +337,148 @@ public sealed class ProviderAccountTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task Rotate_rejects_duplicate_priority_ids_and_diverged_draft()
+    {
+        var (app, _) = await server.NewDatabaseAsync($"prov_rot_err_{Guid.NewGuid():N}");
+        await using var api = new ControlPlaneApi(app);
+        var platform = api.As(ControlPlaneApi.Platform);
+
+        await PublishRoutingAsync(platform, new
+        {
+            deployments = new[]
+            {
+                new
+                {
+                    id = "d_1",
+                    provider = "openai",
+                    region = "eu",
+                    base_url = "https://api.openai.com",
+                    upstream_model = "gpt-4o-mini",
+                    credential_ref = "openai-1",
+                    retention = "zero",
+                    context_tokens = 128_000,
+                    capabilities = new[] { "tools" },
+                    price = new { input_micro_usd_per_mtok = 100_000, output_micro_usd_per_mtok = 400_000 },
+                },
+                new
+                {
+                    id = "d_2",
+                    provider = "openai",
+                    region = "us",
+                    base_url = "https://api.openai.com",
+                    upstream_model = "gpt-4o-mini",
+                    credential_ref = "openai-2",
+                    retention = "zero",
+                    context_tokens = 128_000,
+                    capabilities = new[] { "tools" },
+                    price = new { input_micro_usd_per_mtok = 100_000, output_micro_usd_per_mtok = 400_000 },
+                },
+            },
+            aliases = new[]
+            {
+                new
+                {
+                    name = "chat",
+                    strategy = "priority",
+                    default_max_output_tokens = 1024,
+                    retry_uncertain = false,
+                    deployments = new[]
+                    {
+                        new { id = "d_1", priority = 1 },
+                        new { id = "d_2", priority = 2 },
+                    },
+                },
+            },
+        });
+
+        var overview = await platform.GetAsync("/providers/overview");
+        var draftEtag = overview["draft_etag"];
+
+        // Duplicate priority IDs must return 400 ValidationProblem, not 500.
+        var dup = await platform.SendAsync("POST", "/providers/rotate",
+            new { alias = "chat", priorities = new[] { new { id = "d_1", priority = 1 }, new { id = "d_1", priority = 2 } } }, draftEtag);
+        Assert.Equal(HttpStatusCode.BadRequest, dup.Status);
+
+        // Save unrelated draft edit without publishing.
+        var draft = await platform.GetAsync("/routing/draft");
+        var saved = await platform.SendAsync("PUT", "/routing/draft", new
+        {
+            deployments = new[]
+            {
+                new
+                {
+                    id = "d_1",
+                    provider = "openai",
+                    region = "eu",
+                    base_url = "https://api.openai.com",
+                    upstream_model = "gpt-4o-mini",
+                    credential_ref = "openai-1",
+                    retention = "zero",
+                    context_tokens = 128_000,
+                    capabilities = new[] { "tools" },
+                    price = new { input_micro_usd_per_mtok = 100_000, output_micro_usd_per_mtok = 400_000 },
+                },
+                new
+                {
+                    id = "d_2",
+                    provider = "openai",
+                    region = "us",
+                    base_url = "https://api.openai.com",
+                    upstream_model = "gpt-4o-mini",
+                    credential_ref = "openai-2",
+                    retention = "zero",
+                    context_tokens = 128_000,
+                    capabilities = new[] { "tools" },
+                    price = new { input_micro_usd_per_mtok = 100_000, output_micro_usd_per_mtok = 400_000 },
+                },
+                new
+                {
+                    id = "d_3",
+                    provider = "openai",
+                    region = "us",
+                    base_url = "https://api.openai.com",
+                    upstream_model = "gpt-4o-mini",
+                    credential_ref = "openai-3",
+                    retention = "zero",
+                    context_tokens = 128_000,
+                    capabilities = new[] { "tools" },
+                    price = new { input_micro_usd_per_mtok = 100_000, output_micro_usd_per_mtok = 400_000 },
+                },
+            },
+            aliases = new[]
+            {
+                new
+                {
+                    name = "chat",
+                    strategy = "priority",
+                    default_max_output_tokens = 1024,
+                    retry_uncertain = false,
+                    deployments = new[]
+                    {
+                        new { id = "d_1", priority = 1 },
+                        new { id = "d_2", priority = 2 },
+                    },
+                },
+            },
+        }, draft.ETag);
+        Assert.Equal(HttpStatusCode.OK, saved.Status);
+
+        // Rotate must return 409 Conflict instead of silently publishing unrelated draft edits.
+        var diverged = await platform.SendAsync("POST", "/providers/rotate",
+            new { alias = "chat", priorities = new[] { new { id = "d_1", priority = 2 }, new { id = "d_2", priority = 1 } } }, saved.ETag);
+        Assert.Equal(HttpStatusCode.Conflict, diverged.Status);
+    }
+
+    [Fact]
+    public void Health_severity_treats_usable_as_healthy()
+    {
+        Assert.Equal(1, Tollgate.ControlPlane.Providers.ProviderHealthReader.Severity("usable"));
+        Assert.Equal(1, Tollgate.ControlPlane.Providers.ProviderHealthReader.Severity("ok"));
+        Assert.Equal(1, Tollgate.ControlPlane.Providers.ProviderHealthReader.Severity("healthy"));
+        Assert.True(Tollgate.ControlPlane.Providers.ProviderHealthReader.Severity("usable") > Tollgate.ControlPlane.Providers.ProviderHealthReader.Severity("idle"));
+    }
+
+    [Fact]
     public async Task Overview_merges_live_redis_health_when_available()
     {
         var redisPort = Environment.GetEnvironmentVariable("TOLLGATE_TEST_REDIS");
@@ -366,16 +518,29 @@ public sealed class ProviderAccountTests(PostgresServer server)
                 },
             },
         });
+        var created = await platform.PostAsync("/providers", new
+        {
+            name = "OpenAI Redis",
+            provider = "openai",
+            credential_ref = "openai-redis",
+            billing_mode = "tracked_ledger",
+        });
+        Assert.Equal(HttpStatusCode.Created, created.Status);
+        var unixNow = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         await using var mux = await ConnectionMultiplexer.ConnectAsync(redisPort);
         await mux.GetDatabase().HashSetAsync("tollgate:provider_status:d_redis_1",
         [
-            new HashEntry("status", "rate_limited"),
-            new HashEntry("remaining_requests", "0"),
+            new HashEntry("status", "usable"),
+            new HashEntry("remaining_requests", "99"),
             new HashEntry("limit_requests", "100"),
-            new HashEntry("last_seen_at", DateTimeOffset.UtcNow.ToString("O")),
+            new HashEntry("last_seen_unix", unixNow),
         ]);
         var overview = await platform.GetAsync("/providers/overview");
         Assert.Equal(HttpStatusCode.OK, overview.Status);
-        Assert.Equal(1, overview.Json.GetProperty("summary").GetProperty("rate_limited").GetInt32());
+        Assert.Equal(1, overview.Json.GetProperty("summary").GetProperty("gateways_reporting").GetInt32());
+        Assert.Equal(1, overview.Json.GetProperty("summary").GetProperty("usable_deployments").GetInt32());
+        var acct = overview.Json.GetProperty("accounts").EnumerateArray().Single(a => a.GetProperty("id").GetString() == created["id"]);
+        Assert.Equal("usable", acct.GetProperty("live_status").GetString());
+        Assert.True(acct.GetProperty("last_seen_at").ValueKind == JsonValueKind.String);
     }
 }

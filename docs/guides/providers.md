@@ -29,13 +29,14 @@ OpenRouter supports optional `HTTP-Referer` and `X-Title` headers for app attrib
 {
   "deployments": [
     {
-      "id": "or-free-llama",
+      "id": "d_or_free_llama",
       "provider": "openrouter",
       "base_url": "https://openrouter.ai/api/v1",
       "upstream_model": "meta-llama/llama-3.3-70b-instruct:free",
       "credential_ref": "openrouter-main",
       "region": "global",
-      "retention": "standard",
+      "retention": "zero",
+      "context_tokens": 131072,
       "headers": {
         "HTTP-Referer": "https://app.example.com",
         "X-Title": "Vectigal"
@@ -44,16 +45,17 @@ OpenRouter supports optional `HTTP-Referer` and `X-Title` headers for app attrib
         "input_micro_usd_per_mtok": 0,
         "output_micro_usd_per_mtok": 0
       },
-      "capabilities": ["streaming", "tools"]
+      "capabilities": ["tools"]
     },
     {
-      "id": "or-paid-llama",
+      "id": "d_or_paid_llama",
       "provider": "openrouter",
       "base_url": "https://openrouter.ai/api/v1",
       "upstream_model": "meta-llama/llama-3.3-70b-instruct",
       "credential_ref": "openrouter-main",
       "region": "global",
-      "retention": "standard",
+      "retention": "zero",
+      "context_tokens": 131072,
       "headers": {
         "HTTP-Referer": "https://app.example.com",
         "X-Title": "Vectigal"
@@ -62,16 +64,18 @@ OpenRouter supports optional `HTTP-Referer` and `X-Title` headers for app attrib
         "input_micro_usd_per_mtok": 120000,
         "output_micro_usd_per_mtok": 300000
       },
-      "capabilities": ["streaming", "tools"]
+      "capabilities": ["tools"]
     }
   ],
   "aliases": [
     {
       "name": "chat-fast",
       "strategy": "priority",
-      "targets": [
-        { "deployment": "or-free-llama", "priority": 1 },
-        { "deployment": "or-paid-llama", "priority": 2 }
+      "default_max_output_tokens": 4096,
+      "retry_uncertain": false,
+      "deployments": [
+        { "id": "d_or_free_llama", "priority": 1 },
+        { "id": "d_or_paid_llama", "priority": 2 }
       ]
     }
   ]
@@ -95,25 +99,28 @@ Groq exposes an OpenAI-compatible API at `https://api.groq.com/openai/v1`:
 {
   "deployments": [
     {
-      "id": "groq-llama-70b",
+      "id": "d_groq_llama",
       "provider": "openai_compatible",
       "base_url": "https://api.groq.com/openai/v1",
       "upstream_model": "llama-3.3-70b-versatile",
       "credential_ref": "groq-main",
       "region": "us",
       "retention": "zero",
+      "context_tokens": 131072,
       "price": {
         "input_micro_usd_per_mtok": 590000,
         "output_micro_usd_per_mtok": 790000
       },
-      "capabilities": ["streaming", "tools", "json_object"]
+      "capabilities": ["tools", "json_object"]
     }
   ],
   "aliases": [
     {
       "name": "chat-groq",
       "strategy": "static",
-      "targets": [{ "deployment": "groq-llama-70b" }]
+      "default_max_output_tokens": 4096,
+      "retry_uncertain": false,
+      "deployments": [{ "id": "d_groq_llama", "priority": 1 }]
     }
   ]
 }
@@ -129,26 +136,29 @@ DeepSeek exposes an OpenAI-compatible API at `https://api.deepseek.com` (or `htt
 {
   "deployments": [
     {
-      "id": "deepseek-chat",
+      "id": "d_deepseek_chat",
       "provider": "openai_compatible",
       "base_url": "https://api.deepseek.com/v1",
       "upstream_model": "deepseek-chat",
       "credential_ref": "deepseek-main",
       "region": "global",
-      "retention": "standard",
+      "retention": "30d",
+      "context_tokens": 65536,
       "price": {
         "input_micro_usd_per_mtok": 270000,
         "cached_input_micro_usd_per_mtok": 70000,
         "output_micro_usd_per_mtok": 1100000
       },
-      "capabilities": ["streaming", "tools", "json_object"]
+      "capabilities": ["tools", "json_object"]
     }
   ],
   "aliases": [
     {
       "name": "chat-deepseek",
       "strategy": "static",
-      "targets": [{ "deployment": "deepseek-chat" }]
+      "default_max_output_tokens": 4096,
+      "retry_uncertain": false,
+      "deployments": [{ "id": "d_deepseek_chat", "priority": 1 }]
     }
   ]
 }
@@ -168,26 +178,29 @@ The native adapter captures `cachedContentTokenCount` from Gemini's usage metada
 {
   "deployments": [
     {
-      "id": "gemini-flash",
+      "id": "d_gemini_flash",
       "provider": "gemini",
       "base_url": "https://generativelanguage.googleapis.com/v1beta",
       "upstream_model": "gemini-2.5-flash",
       "credential_ref": "gemini-main",
       "region": "global",
-      "retention": "standard",
+      "retention": "zero",
+      "context_tokens": 1048576,
       "price": {
         "input_micro_usd_per_mtok": 150000,
         "cached_input_micro_usd_per_mtok": 37500,
         "output_micro_usd_per_mtok": 600000
       },
-      "capabilities": ["streaming", "tools"]
+      "capabilities": ["tools"]
     }
   ],
   "aliases": [
     {
       "name": "chat-gemini",
       "strategy": "static",
-      "targets": [{ "deployment": "gemini-flash" }]
+      "default_max_output_tokens": 4096,
+      "retry_uncertain": false,
+      "deployments": [{ "id": "d_gemini_flash", "priority": 1 }]
     }
   ]
 }
@@ -201,7 +214,7 @@ If you prefer the OpenAI wire format, use `provider: "openai_compatible"` with `
 
 ## Local Ollama / vLLM
 
-Local servers usually run over plain HTTP with no API key. Add the exact host and port to `TOLLGATE_PROVIDER_HOSTS`, and enable `TOLLGATE_ALLOW_INSECURE_LOCAL=true` (in Helm, set `gateway.allowInsecureLocal: true`). Omit `credential_ref` because `openai_compatible` does not require one.
+Local servers usually run over plain HTTP with no API key. Add the exact host and port to `TOLLGATE_PROVIDER_HOSTS`, and enable `TOLLGATE_ALLOW_INSECURE_LOCAL=true` (in Helm, set `gateway.allowInsecureLocal: true`). Set `credential_ref` to `""` because `openai_compatible` does not require one.
 
 ```sh
 TOLLGATE_PROVIDER_HOSTS=127.0.0.1:11434 \
@@ -213,24 +226,28 @@ go run ./cmd/gateway
 {
   "deployments": [
     {
-      "id": "local-ollama",
+      "id": "d_local_ollama",
       "provider": "openai_compatible",
       "base_url": "http://127.0.0.1:11434/v1",
       "upstream_model": "llama3.2",
+      "credential_ref": "",
       "region": "local",
       "retention": "zero",
+      "context_tokens": 131072,
       "price": {
         "input_micro_usd_per_mtok": 0,
         "output_micro_usd_per_mtok": 0
       },
-      "capabilities": ["streaming"]
+      "capabilities": ["temperature", "top_p", "json_object"]
     }
   ],
   "aliases": [
     {
       "name": "chat-local",
       "strategy": "static",
-      "targets": [{ "deployment": "local-ollama" }]
+      "default_max_output_tokens": 4096,
+      "retry_uncertain": false,
+      "deployments": [{ "id": "d_local_ollama", "priority": 1 }]
     }
   ]
 }

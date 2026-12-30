@@ -61,6 +61,8 @@ import { PROVIDER_PRESETS, ProviderPreset, providerValidationMessage, statusTagC
                 [disabled]="working()"
                 (change)="protocol.set(protoField.value)"
               >
+                <option value="openai">openai</option>
+                <option value="anthropic">anthropic</option>
                 <option value="openrouter">openrouter</option>
                 <option value="openai_compatible">openai_compatible</option>
                 <option value="gemini">gemini</option>
@@ -211,7 +213,7 @@ export class ProviderAddDialog {
     this.problem.set('');
 
     const trimmedName = this.name().trim();
-    if (!trimmedName || trimmedName.length > 100) {
+    if (!trimmedName || trimmedName.length > 128) {
       this.nameError.set(this.t().providers.badName);
       return;
     }

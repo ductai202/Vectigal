@@ -92,7 +92,10 @@
       { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1/../../admin", "reason": "dot-dot traversal rejected" },
       { "provider": "openrouter", "base_url": "https://openrouter.ai/api%2fv1", "reason": "percent-encoding rejected" },
       { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1?x=1", "reason": "query string rejected" },
+      { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1?", "reason": "trailing question mark rejected" },
       { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1#frag", "reason": "fragment rejected" },
+      { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1#", "reason": "trailing hash rejected" },
+      { "provider": "openrouter", "base_url": "https://openrouter.ai/api/./v1", "reason": "dot segment rejected" },
       { "provider": "openai_compatible", "base_url": "https://user:pass@api.example.com/v1", "reason": "userinfo rejected" },
       { "provider": "openai_compatible", "base_url": "https://api.example.com/a/b/c/d/e/f/g/h/i", "reason": "more than 8 path segments rejected" }
     ]

@@ -185,7 +185,7 @@ public static partial class RoutingRules
             if (slash >= 0)
             {
                 var path = address[slash..];
-                if (!CleanPath().IsMatch(path) || path.Split('/', StringSplitOptions.RemoveEmptyEntries).Any(seg => seg == ".."))
+                if (!CleanPath().IsMatch(path) || path.Split('/', StringSplitOptions.RemoveEmptyEntries).Any(seg => seg is "." or ".."))
                 {
                     return false;
                 }

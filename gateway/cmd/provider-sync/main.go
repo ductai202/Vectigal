@@ -12,8 +12,11 @@ import (
 	"io"
 	"math/big"
 	"net/http"
+	"net/url"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -61,7 +64,9 @@ func main() {
 		controlPlane: strings.TrimRight(strings.TrimSpace(*controlPlane), "/"),
 		adminToken:   adminToken,
 	}
-	if err := syncBalance(cfg); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := syncBalance(ctx, cfg); err != nil {
 		fmt.Fprintln(os.Stderr, "provider-sync:", err)
 		os.Exit(1)
 	}
@@ -92,11 +97,16 @@ func readSecret(envName, filePath, label string) (string, error) {
 	return "", fmt.Errorf("set --%s-env or --%s-file", label, label)
 }
 
-func syncBalance(cfg config) error {
+func syncBalance(ctx context.Context, cfg config) error {
 	if cfg.accountID == "" || cfg.controlPlane == "" {
 		return errors.New("account-id and control-plane are required")
 	}
-	client := &http.Client{Timeout: 15 * time.Second}
+	client := &http.Client{
+		Timeout: 15 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
 	var payload balancePayload
 	var err error
 	switch cfg.providerType {
@@ -105,13 +115,13 @@ func syncBalance(cfg config) error {
 		if base == "" {
 			base = "https://openrouter.ai"
 		}
-		payload, err = fetchOpenRouterBalance(client, base, cfg.apiKey)
+		payload, err = fetchOpenRouterBalance(ctx, client, base, cfg.apiKey)
 	case "deepseek":
 		base := cfg.baseURL
 		if base == "" {
 			base = "https://api.deepseek.com"
 		}
-		payload, err = fetchDeepSeekBalance(client, base, cfg.apiKey)
+		payload, err = fetchDeepSeekBalance(ctx, client, base, cfg.apiKey)
 	default:
 		return fmt.Errorf("unsupported provider-type %q", cfg.providerType)
 	}
@@ -122,8 +132,8 @@ func syncBalance(cfg config) error {
 	if err != nil {
 		return err
 	}
-	url := strings.TrimRight(cfg.controlPlane, "/") + "/admin/v1/providers/" + cfg.accountID + "/balance"
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, url, bytes.NewReader(body))
+	targetURL := strings.TrimRight(cfg.controlPlane, "/") + "/admin/v1/providers/" + url.PathEscape(cfg.accountID) + "/balance"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
@@ -141,8 +151,8 @@ func syncBalance(cfg config) error {
 	return nil
 }
 
-func fetchOpenRouterBalance(client *http.Client, baseURL, apiKey string) (balancePayload, error) {
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, strings.TrimRight(baseURL, "/")+"/api/v1/auth/key", nil)
+func fetchOpenRouterBalance(ctx context.Context, client *http.Client, baseURL, apiKey string) (balancePayload, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, "/")+"/api/v1/auth/key", nil)
 	if err != nil {
 		return balancePayload{}, err
 	}
@@ -167,12 +177,12 @@ func fetchOpenRouterBalance(client *http.Client, baseURL, apiKey string) (balanc
 	if err := dec.Decode(&body); err != nil {
 		return balancePayload{}, errors.New("invalid openrouter balance response")
 	}
-	var rem int64
-	if body.Data.LimitRemaining != "" {
-		rem, err = dollarsStringToMicroUSD(body.Data.LimitRemaining.String())
-		if err != nil {
-			return balancePayload{}, errors.New("invalid openrouter limit_remaining")
-		}
+	if body.Data.LimitRemaining == "" {
+		return balancePayload{}, errors.New("openrouter key has no limit_remaining")
+	}
+	rem, err := dollarsStringToMicroUSD(body.Data.LimitRemaining.String())
+	if err != nil {
+		return balancePayload{}, errors.New("invalid openrouter limit_remaining")
 	}
 	payload := balancePayload{RemainingMicroUSD: rem, Source: "openrouter_auth_key"}
 	if body.Data.Limit != "" {
@@ -185,8 +195,8 @@ func fetchOpenRouterBalance(client *http.Client, baseURL, apiKey string) (balanc
 	return payload, nil
 }
 
-func fetchDeepSeekBalance(client *http.Client, baseURL, apiKey string) (balancePayload, error) {
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, strings.TrimRight(baseURL, "/")+"/user/balance", nil)
+func fetchDeepSeekBalance(ctx context.Context, client *http.Client, baseURL, apiKey string) (balancePayload, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(baseURL, "/")+"/user/balance", nil)
 	if err != nil {
 		return balancePayload{}, err
 	}
@@ -211,12 +221,18 @@ func fetchDeepSeekBalance(client *http.Client, baseURL, apiKey string) (balanceP
 	if len(body.BalanceInfos) == 0 {
 		return balancePayload{}, errors.New("deepseek balance_infos is empty")
 	}
-	chosen := body.BalanceInfos[0]
-	for _, info := range body.BalanceInfos {
-		if strings.EqualFold(info.Currency, "USD") {
-			chosen = info
+	var chosen *struct {
+		Currency     string `json:"currency"`
+		TotalBalance string `json:"total_balance"`
+	}
+	for i := range body.BalanceInfos {
+		if strings.EqualFold(body.BalanceInfos[i].Currency, "USD") {
+			chosen = &body.BalanceInfos[i]
 			break
 		}
+	}
+	if chosen == nil {
+		return balancePayload{}, errors.New("deepseek balance_infos has no USD entry")
 	}
 	rem, err := dollarsStringToMicroUSD(chosen.TotalBalance)
 	if err != nil {

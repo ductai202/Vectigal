@@ -389,14 +389,9 @@ public static class ProviderEndpoints
             aliases));
     }
 
-    private static async Task<IResult> DetailAsync(
-        string id, ControlPlaneDb db, ProviderHealthReader healthReader, HttpResponse response, CancellationToken cancel)
+    private static async Task<(ProviderAccountSummary Summary, List<Deployment> Linked, Dictionary<string, DeploymentHealth> HealthByDeployment)>
+        BuildAccountContextAsync(ProviderAccount account, ControlPlaneDb db, ProviderHealthReader healthReader, CancellationToken cancel)
     {
-        var account = await db.ProviderAccounts.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancel);
-        if (account is null)
-        {
-            return Answers.NotFound();
-        }
         var draft = await db.RoutingDrafts.AsNoTracking().SingleAsync(cancel);
         var currentVersion = await PolicyVersions.CurrentAsync(db, cancel);
         var routing = currentVersion is not null ? PolicyVersions.Routing(currentVersion) : RoutingDocument.From(draft.Content);
@@ -405,11 +400,23 @@ public static class ProviderEndpoints
             : routing.Deployments.Where(d => d.CredentialRef == account.CredentialRef).ToList();
 
         var funded = await db.ProviderAccountCredits.AsNoTracking()
-            .Where(c => c.AccountId == id && (c.EntryType == ProviderAccountCredit.TopUp || c.EntryType == ProviderAccountCredit.Adjustment))
+            .Where(c => c.AccountId == account.Id && (c.EntryType == ProviderAccountCredit.TopUp || c.EntryType == ProviderAccountCredit.Adjustment))
             .SumAsync(c => c.AmountMicroUsd, cancel);
         var usageByDeployment = await ReadUsageByDeploymentAsync(db, CurrentMonth(), cancel);
         var healthByDeployment = await healthReader.ReadAsync([.. linked.Select(d => d.Id)], cancel);
         var summary = BuildAccountSummary(account, funded, routing.Deployments, usageByDeployment, healthByDeployment);
+        return (summary, linked, healthByDeployment);
+    }
+
+    private static async Task<IResult> DetailAsync(
+        string id, ControlPlaneDb db, ProviderHealthReader healthReader, HttpResponse response, CancellationToken cancel)
+    {
+        var account = await db.ProviderAccounts.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancel);
+        if (account is null)
+        {
+            return Answers.NotFound();
+        }
+        var (summary, linked, healthByDeployment) = await BuildAccountContextAsync(account, db, healthReader, cancel);
 
         var deployments = linked.Select(d =>
         {
@@ -493,7 +500,7 @@ public static class ProviderEndpoints
     }
 
     private static async Task<IResult> UpdateAsync(
-        string id, UpdateProviderAccount body, ControlPlaneDb db, AuditLog audit, HttpContext http, CancellationToken cancel)
+        string id, UpdateProviderAccount body, ControlPlaneDb db, ProviderHealthReader healthReader, AuditLog audit, HttpContext http, CancellationToken cancel)
     {
         var input = new Input();
         if (body.Name is not null)
@@ -572,10 +579,8 @@ public static class ProviderEndpoints
                 await db.AdvancePolicyAsync(cancel);
             }
         }
-        var funded = await db.ProviderAccountCredits.AsNoTracking()
-            .Where(c => c.AccountId == id && (c.EntryType == ProviderAccountCredit.TopUp || c.EntryType == ProviderAccountCredit.Adjustment))
-            .SumAsync(c => c.AmountMicroUsd, cancel);
-        return Answers.WithVersion(http.Response, account, BuildAccountSummary(account, funded, [], [], []));
+        var (summary, _, _) = await BuildAccountContextAsync(account, db, healthReader, cancel);
+        return Answers.WithVersion(http.Response, account, summary);
     }
 
     private static async Task<IResult> RecordCreditAsync(
@@ -616,7 +621,7 @@ public static class ProviderEndpoints
     }
 
     private static async Task<IResult> SyncBalanceAsync(
-        string id, SyncProviderBalance body, ControlPlaneDb db, AuditLog audit, HttpContext http, CancellationToken cancel)
+        string id, SyncProviderBalance body, ControlPlaneDb db, ProviderHealthReader healthReader, AuditLog audit, HttpContext http, CancellationToken cancel)
     {
         var input = new Input()
             .Check("remaining_micro_usd", body.RemainingMicroUsd >= 0, "Use 0 or more.")
@@ -659,10 +664,8 @@ public static class ProviderEndpoints
         audit.Record(null, "provider_account.balance_synced", id, changes);
         await db.SaveChangesAsync(cancel);
 
-        var funded = await db.ProviderAccountCredits.AsNoTracking()
-            .Where(c => c.AccountId == id && (c.EntryType == ProviderAccountCredit.TopUp || c.EntryType == ProviderAccountCredit.Adjustment))
-            .SumAsync(c => c.AmountMicroUsd, cancel);
-        return Answers.WithVersion(http.Response, account, BuildAccountSummary(account, funded, [], [], []));
+        var (summary, _, _) = await BuildAccountContextAsync(account, db, healthReader, cancel);
+        return Answers.WithVersion(http.Response, account, summary);
     }
 
     private static async Task<IResult> RotateAsync(
@@ -677,6 +680,13 @@ public static class ProviderEndpoints
                 ["rotate"] = ["Provide either (alias + priorities) or (deployment_id + enabled), not both."],
             });
         }
+        if (isAliasMode && body.Priorities!.Select(p => p.Id).Distinct(StringComparer.Ordinal).Count() != body.Priorities!.Count)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["priorities"] = ["Duplicate deployment id in priorities."],
+            });
+        }
 
         var draftRow = await db.RoutingDrafts.SingleAsync(cancel);
         if (Answers.CheckVersion(http.Request, draftRow) is { } refusal)
@@ -684,9 +694,15 @@ public static class ProviderEndpoints
             return refusal;
         }
 
+        // First, because it makes other publishers wait. What is read after it cannot change any more.
+        var version = await db.AdvancePolicyAsync(cancel);
         var current = await PolicyVersions.CurrentAsync(db, cancel);
         var currentDoc = PolicyVersions.Routing(current);
         var draftDoc = RoutingDocument.From(draftRow.Content);
+        if (RoutingDiff.Between(currentDoc, draftDoc).Count > 0)
+        {
+            return Answers.Conflict("There are unpublished routing draft edits. Publish or discard them before rotating providers.");
+        }
         RoutingDocument nextDoc;
 
         if (isAliasMode)
@@ -749,7 +765,6 @@ public static class ProviderEndpoints
             return problem;
         }
 
-        var version = await db.AdvancePolicyAsync(cancel);
         var changes = RoutingDiff.Between(currentDoc, nextDoc);
         if (changes.Count == 0)
         {

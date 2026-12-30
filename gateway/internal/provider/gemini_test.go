@@ -3,6 +3,7 @@ package provider
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -186,5 +187,113 @@ func TestGeminiStreamAndErrors(t *testing.T) {
 	}
 	if _, apiErr := ad.Encode(req, "gemini-2.5-flash", 100); apiErr != nil {
 		t.Fatalf("tool round-trip Encode failed: %v", apiErr)
+	}
+}
+
+func TestGeminiStreamDoneWithoutFinishReason(t *testing.T) {
+	ad := ForDeployment(&policy.Deployment{
+		Provider: "gemini",
+		BaseURL:  "https://generativelanguage.googleapis.com/v1beta",
+	})
+	tr := ad.NewStream()
+	if _, done, err := tr.Translate(sse.Event{
+		Data: []byte(`{"candidates":[{"content":{"role":"model","parts":[{"text":"partial"}]}}]}`),
+	}); err != nil || done {
+		t.Fatalf("first event: done=%v err=%v", done, err)
+	}
+	_, done, err := tr.Translate(sse.Event{Data: []byte("[DONE]")})
+	if done || !errors.Is(err, errUnfinished) {
+		t.Fatalf("[DONE] without finishReason: done=%v err=%v, want done=false err=errUnfinished", done, err)
+	}
+}
+
+func TestGeminiStreamMidStreamError(t *testing.T) {
+	ad := ForDeployment(&policy.Deployment{
+		Provider: "gemini",
+		BaseURL:  "https://generativelanguage.googleapis.com/v1beta",
+	})
+	t.Run("valid status", func(t *testing.T) {
+		tr := ad.NewStream()
+		_, done, err := tr.Translate(sse.Event{
+			Data: []byte(`{"error":{"code":500,"status":"INTERNAL","message":"secret-leak"}}`),
+		})
+		if done {
+			t.Fatalf("expected done=false on error event")
+		}
+		var rep *ReportedError
+		if !errors.As(err, &rep) {
+			t.Fatalf("err = %v, want *ReportedError", err)
+		}
+		if rep.Kind != "INTERNAL" {
+			t.Errorf("Kind = %q, want INTERNAL", rep.Kind)
+		}
+		if strings.Contains(err.Error(), "secret-leak") {
+			t.Errorf("secret leaked in error: %v", err)
+		}
+	})
+	t.Run("invalid status falls back to unreadable", func(t *testing.T) {
+		tr := ad.NewStream()
+		_, done, err := tr.Translate(sse.Event{
+			Data: []byte(`{"error":{"status":"bad status with spaces!","message":"secret-leak"}}`),
+		})
+		if done {
+			t.Fatalf("expected done=false on error event")
+		}
+		var rep *ReportedError
+		if !errors.As(err, &rep) {
+			t.Fatalf("err = %v, want *ReportedError", err)
+		}
+		if rep.Kind != unreadable {
+			t.Errorf("Kind = %q, want %q", rep.Kind, unreadable)
+		}
+	})
+}
+
+func TestGeminiEncodeParallelAndMultipartToolResponses(t *testing.T) {
+	ad := ForDeployment(&policy.Deployment{
+		Provider: "gemini",
+		BaseURL:  "https://generativelanguage.googleapis.com/v1beta",
+	})
+	req := &api.ChatRequest{
+		Model: "gemini-2.5-flash",
+		Messages: []api.Message{
+			{Role: "user", Content: &api.Content{Text: "check both"}},
+			{Role: "assistant", ToolCalls: []api.ToolCall{
+				{ID: "c1", Type: "function", Function: api.ToolCallFunction{Name: "get_weather", Arguments: `{"city":"Hanoi"}`}},
+				{ID: "c2", Type: "function", Function: api.ToolCallFunction{Name: "get_time", Arguments: `{"tz":"UTC"}`}},
+			}},
+			{Role: "tool", ToolCallID: "c1", Content: &api.Content{Parts: []api.Part{{Type: "text", Text: "sunny"}, {Type: "text", Text: " 30C"}}}},
+			{Role: "tool", ToolCallID: "c2", Content: &api.Content{Text: `{"hour":12}`}},
+		},
+	}
+	call, apiErr := ad.Encode(req, "gemini-2.5-flash", 100)
+	if apiErr != nil {
+		t.Fatalf("Encode error: %v", apiErr)
+	}
+	var payload geminiRequest
+	if err := json.Unmarshal(call.Body, &payload); err != nil {
+		t.Fatalf("unmarshal payload: %v", err)
+	}
+	if len(payload.Contents) != 3 {
+		t.Fatalf("len(contents) = %d, want 3 (parallel tool responses merged in one user turn)", len(payload.Contents))
+	}
+	toolTurn := payload.Contents[2]
+	if toolTurn.Role != "user" {
+		t.Errorf("toolTurn.Role = %q, want user", toolTurn.Role)
+	}
+	if len(toolTurn.Parts) != 2 {
+		t.Fatalf("len(toolTurn.Parts) = %d, want 2", len(toolTurn.Parts))
+	}
+	if toolTurn.Parts[0].FunctionResponse == nil || toolTurn.Parts[0].FunctionResponse.Name != "get_weather" {
+		t.Fatalf("part 0 = %+v", toolTurn.Parts[0])
+	}
+	if string(toolTurn.Parts[0].FunctionResponse.Response) != `{"result":"sunny 30C"}` {
+		t.Errorf("part 0 response = %s, want {\"result\":\"sunny 30C\"}", toolTurn.Parts[0].FunctionResponse.Response)
+	}
+	if toolTurn.Parts[1].FunctionResponse == nil || toolTurn.Parts[1].FunctionResponse.Name != "get_time" {
+		t.Fatalf("part 1 = %+v", toolTurn.Parts[1])
+	}
+	if string(toolTurn.Parts[1].FunctionResponse.Response) != `{"hour":12}` {
+		t.Errorf("part 1 response = %s, want {\"hour\":12}", toolTurn.Parts[1].FunctionResponse.Response)
 	}
 }

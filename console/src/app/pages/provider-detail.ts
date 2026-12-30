@@ -5,7 +5,7 @@ import { Account } from '../core/account';
 import { Language } from '../core/language';
 import { Problem } from '../ui/problem';
 import { ProviderSyncDialog, ProviderTopUpDialog } from './provider-dialogs';
-import { creditSpentPercent, providerEtag, statusTagClass } from './provider-helpers';
+import { creditLimit, creditSpent, creditSpentPercent, providerEtag, statusTagClass } from './provider-helpers';
 
 @Component({
   selector: 'app-provider-detail',
@@ -58,12 +58,14 @@ import { creditSpentPercent, providerEtag, statusTagClass } from './provider-hel
             >
               {{ acct.enabled ? t().providers.pauseAccount : t().providers.resumeAccount }}
             </button>
-            <button type="button" class="btn" data-testid="detail-sync-balance" (click)="syncing.set(true)">
-              {{ t().providers.syncBalances }}
-            </button>
-            <button type="button" class="btn main" data-testid="detail-record-topup" (click)="toppingUp.set(true)">
-              {{ t().providers.recordTopUp }}
-            </button>
+            @if (acct.billing_mode !== 'free') {
+              <button type="button" class="btn" data-testid="detail-sync-balance" (click)="syncing.set(true)">
+                {{ t().providers.syncBalances }}
+              </button>
+              <button type="button" class="btn main" data-testid="detail-record-topup" (click)="toppingUp.set(true)">
+                {{ t().providers.recordTopUp }}
+              </button>
+            }
           </div>
         </div>
 
@@ -81,7 +83,7 @@ import { creditSpentPercent, providerEtag, statusTagClass } from './provider-hel
                 <small>{{ t().providers.billingModes['free'] }}</small>
               } @else {
                 {{ t().providers.creditLeft(language.money(acct.remaining_micro_usd)) }}
-                <small>{{ t().providers.creditOfFunded(language.money(acct.funded_micro_usd)) }}</small>
+                <small>{{ t().providers.creditOfFunded(language.money(accountLimit(acct))) }}</small>
               }
             </div>
           </div>
@@ -99,7 +101,7 @@ import { creditSpentPercent, providerEtag, statusTagClass } from './provider-hel
                 <span class="prov-lane-label">
                   {{
                     t().providers.creditSpentLabel(
-                      language.money(acct.ledger_spent_micro_usd),
+                      language.money(accountSpent(acct)),
                       acct.external_limit_micro_usd != null ? language.money(acct.external_limit_micro_usd) : null
                     )
                   }}
@@ -273,8 +275,21 @@ export class ProviderDetailPage {
     });
   }
 
+  protected accountLimit(acct: Schema['ProviderAccountSummary']): number {
+    return creditLimit(acct.billing_mode, acct.funded_micro_usd, acct.external_limit_micro_usd);
+  }
+
+  protected accountSpent(acct: Schema['ProviderAccountSummary']): number {
+    return creditSpent(
+      acct.billing_mode,
+      acct.ledger_spent_micro_usd,
+      acct.remaining_micro_usd,
+      acct.external_limit_micro_usd,
+    );
+  }
+
   protected spentPct(acct: Schema['ProviderAccountSummary']): number {
-    return creditSpentPercent(acct.ledger_spent_micro_usd, acct.funded_micro_usd);
+    return creditSpentPercent(this.accountSpent(acct), this.accountLimit(acct));
   }
 
   protected eventTagClass(entryType: string): string {

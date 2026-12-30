@@ -120,7 +120,14 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
         }
         finally
         {
-            await Database.ExecuteSqlAsync($"SELECT set_config('app.ledger', '', true)", cancel);
+            try
+            {
+                await Database.ExecuteSqlAsync($"SELECT set_config('app.ledger', '', true)", CancellationToken.None);
+            }
+            catch
+            {
+                // Best-effort reset: do not mask an earlier exception if the transaction is aborted or connection closed.
+            }
         }
     }
 

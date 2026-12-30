@@ -708,7 +708,7 @@ export const en = {
     createAccount: 'Create provider',
     createdHint: 'Provider account created. Attach or edit deployments on the Models and routing page.',
     goToRouting: 'Open Models and routing',
-    badName: 'Enter a name between 1 and 100 characters.',
+    badName: 'Enter a name between 1 and 128 characters.',
     badAmount: 'Enter a valid USD amount such as 25 or 15.50, without a comma.',
     badQuota: 'Enter a whole number up to 1,000,000,000, or leave empty.',
     presets: {
@@ -1489,7 +1489,7 @@ export const vi: Texts = {
     createAccount: 'Tạo nhà cung cấp',
     createdHint: 'Đã tạo tài khoản nhà cung cấp. Gắn hoặc sửa triển khai tại trang Mô hình và định tuyến.',
     goToRouting: 'Mở Mô hình và định tuyến',
-    badName: 'Nhập tên từ 1 đến 100 ký tự.',
+    badName: 'Nhập tên từ 1 đến 128 ký tự.',
     badAmount: 'Nhập số tiền USD hợp lệ như 25 hoặc 15.50, không dùng dấu phẩy.',
     badQuota: 'Nhập số nguyên tối đa 1.000.000.000 hoặc để trống.',
     presets: {

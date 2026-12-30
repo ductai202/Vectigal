@@ -139,7 +139,7 @@ public sealed class ProviderHealthReader : IAsyncDisposable
         "auth_error" or "invalid_key" => 4,
         "rate_limited" => 3,
         "error" or "degraded" => 2,
-        "ok" or "healthy" => 1,
+        "ok" or "healthy" or "usable" => 1,
         _ => 0,
     };
 
@@ -154,7 +154,10 @@ public sealed class ProviderHealthReader : IAsyncDisposable
             }
         }
         var status = map.GetValueOrDefault("status") ?? "idle";
-        var lastSeen = ParseTime(map.GetValueOrDefault("last_seen_at") ?? map.GetValueOrDefault("updated_at"));
+        var lastSeen = ParseTime(
+            map.GetValueOrDefault("last_seen_unix")
+            ?? map.GetValueOrDefault("last_seen_at")
+            ?? map.GetValueOrDefault("updated_at"));
         return new DeploymentHealth(
             status,
             ParseLong(map.GetValueOrDefault("remaining_requests")),

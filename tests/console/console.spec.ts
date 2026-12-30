@@ -284,6 +284,34 @@ test('the platform publishes the routing, and rolls it back', async ({ page }) =
   }
 });
 
+test('the platform adds a provider account, records a top-up, and reads its credit history', async ({ page }) => {
+  await signIn(page, 'admin@tollgate.example', '/providers');
+  await expect(page.getByTestId('providers-facts')).toBeVisible();
+  await page.getByTestId('add-provider').click();
+  await page.getByTestId('preset-openrouter').click();
+  await page.getByTestId('add-name').fill('OpenRouter Test Pool');
+  await page.getByTestId('add-credential-ref').fill('openrouter_test');
+  await page.getByTestId('add-submit').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('providers-table')).toContainText('OpenRouter Test Pool');
+
+  const api = { 'X-Tollgate-Console': '1' };
+  const overview = await (await page.request.get('/admin/v1/providers/overview', { headers: api })).json();
+  const created = overview.accounts.find((a: { name: string; id: string }) => a.name === 'OpenRouter Test Pool');
+  expect(created).toBeTruthy();
+
+  await page.getByTestId(`topup-${created.id}`).click();
+  await page.getByTestId('topup-amount').fill('25');
+  await page.getByTestId('topup-note').fill('Initial credit');
+  await page.getByTestId('topup-submit').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('providers-table')).toContainText('$25.00');
+
+  await page.goto(`/providers/${created.id}`);
+  await expect(page.getByTestId('credit-gate-lane')).toContainText('$25.00');
+  await expect(page.getByTestId('detail-history')).toContainText('Initial credit');
+});
+
 test('a viewer finds no button that the server would refuse', async ({ page }) => {
   await signIn(page, 'minh@acme.example');
   const menu = page.getByRole('navigation').getByRole('link');
@@ -631,6 +659,8 @@ for (const look of ['light', 'dark'] as const) {
     const { items: evals } = await (await page.request.get(`/admin/v1${SUPPORT}/evaluations`, { headers: api })).json();
     const evalNew = evals[0].id;
     const evalOld = evals[1].id;
+    const providerOverview = await (await page.request.get('/admin/v1/providers/overview', { headers: api })).json();
+    const providerId = providerOverview.accounts[0].id;
     // Somebody else saves the limits between opening and saving, so the screen asks which should stay.
     const conflict = async () => {
       await see(page.locator('#limit-rpm'));
@@ -648,6 +678,8 @@ for (const look of ['light', 'dark'] as const) {
 
     const screens: [string, string, () => Promise<void>][] = [
       ['tenants', '/tenants', () => see(page.getByRole('link', { name: 'Northwind' }))],
+      ['providers', '/providers', () => see(page.getByTestId('providers-table'))],
+      ['provider-detail', `/providers/${providerId}`, () => see(page.getByTestId('credit-gate-lane'))],
       ['tenant-create', '/tenants', () => open(main.locator('.road button.main'), dialog.locator('input'))],
       ['tenant-edit', '/tenants', () => open(main.locator('tbody button'), dialog.locator('input'))],
       ['projects', `${ACME}/projects`, () => expect(page.locator('.tag.stop')).toHaveCount(1)],

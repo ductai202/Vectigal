@@ -105,3 +105,23 @@ func TestHealthReporterAsyncAndNonBlocking(t *testing.T) {
 		hr2.report("d_x", http.StatusTooManyRequests, "rate_limited", h)
 	}
 }
+
+func TestHealthStatusFromFailure(t *testing.T) {
+	cases := []struct {
+		code       int
+		outOfFunds bool
+		want       string
+	}{
+		{http.StatusOK, false, "degraded"},
+		{http.StatusInternalServerError, false, "degraded"},
+		{http.StatusTooManyRequests, false, "rate_limited"},
+		{http.StatusPaymentRequired, false, "out_of_funds"},
+		{http.StatusForbidden, true, "out_of_funds"},
+		{0, false, "degraded"},
+	}
+	for _, tc := range cases {
+		if got := healthStatusFromResponse(tc.code, tc.outOfFunds); got != tc.want {
+			t.Errorf("healthStatusFromResponse(%d, %v) = %q, want %q", tc.code, tc.outOfFunds, got, tc.want)
+		}
+	}
+}

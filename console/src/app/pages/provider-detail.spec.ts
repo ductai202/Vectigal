@@ -149,4 +149,55 @@ describe('ProviderDetailPage', () => {
     expect(req.body).toEqual({ enabled: false });
     await screen.answer('/providers/prv_or_paid', SAMPLE_DETAIL, 200, { ETag: '"4"' });
   });
+
+  it('uses external_limit_micro_usd and derives spent amount for external_synced accounts', async () => {
+    const syncedDetail: Schema['ProviderAccountDetail'] = {
+      ...SAMPLE_DETAIL,
+      account: {
+        ...SAMPLE_DETAIL.account,
+        id: 'prv_synced',
+        name: 'DeepSeek Synced',
+        billing_mode: 'external_synced',
+        funded_micro_usd: 0,
+        ledger_spent_micro_usd: 0,
+        remaining_micro_usd: 15_000_000,
+        external_remaining_micro_usd: 15_000_000,
+        external_limit_micro_usd: 50_000_000,
+        live_status: 'usable',
+      },
+    };
+    const screen = await Screen.open(ProviderDetailPage, { id: 'prv_synced' });
+    await screen.answer('/providers/prv_synced', syncedDetail, 200, { ETag: '"1"' });
+
+    const lane = screen.fixture.nativeElement.querySelector('[data-testid="credit-gate-lane"]') as HTMLElement;
+    expect(lane.textContent).toContain('$15.00 left');
+    expect(lane.textContent).toContain('of $50.00 funded');
+    expect(lane.textContent).toContain('Spent $35.00 (synced limit: $50.00)');
+    const fill = lane.querySelector('.fill') as HTMLElement;
+    expect(fill.style.width).toBe('70%');
+  });
+
+  it('hides Sync balance and Record top-up buttons for free accounts', async () => {
+    const freeDetail: Schema['ProviderAccountDetail'] = {
+      ...SAMPLE_DETAIL,
+      account: {
+        ...SAMPLE_DETAIL.account,
+        id: 'prv_free',
+        name: 'OpenRouter Free',
+        billing_mode: 'free',
+        funded_micro_usd: 0,
+        ledger_spent_micro_usd: 0,
+        remaining_micro_usd: 0,
+        external_remaining_micro_usd: null,
+        external_limit_micro_usd: null,
+        live_status: 'usable',
+      },
+    };
+    const screen = await Screen.open(ProviderDetailPage, { id: 'prv_free' });
+    await screen.answer('/providers/prv_free', freeDetail, 200, { ETag: '"1"' });
+
+    expect(screen.fixture.nativeElement.querySelector('[data-testid="detail-sync-balance"]')).toBeNull();
+    expect(screen.fixture.nativeElement.querySelector('[data-testid="detail-record-topup"]')).toBeNull();
+    expect(screen.fixture.nativeElement.querySelector('[data-testid="detail-toggle-account"]')).not.toBeNull();
+  });
 });

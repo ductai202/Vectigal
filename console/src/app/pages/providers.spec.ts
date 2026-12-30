@@ -238,6 +238,9 @@ describe('ProvidersPage', () => {
     expect(nameInput.value).toBe('DeepSeek Main');
     const protoSelect = screen.fixture.nativeElement.querySelector('[data-testid="add-protocol"]') as HTMLSelectElement;
     expect(protoSelect.value).toBe('openai_compatible');
+    const protocolValues = Array.from(protoSelect.options).map((o) => o.value);
+    expect(protocolValues).toContain('openai');
+    expect(protocolValues).toContain('anthropic');
 
     const submit = screen.fixture.nativeElement.querySelector('[data-testid="add-submit"]') as HTMLButtonElement;
     submit.click();
@@ -361,5 +364,33 @@ describe('ProvidersPage', () => {
     await screen.answer('/providers/rotate', { detail: 'conflict' }, 412);
     await screen.answer('/providers/overview', SAMPLE_OVERVIEW);
     expect(screen.text).toContain('The routing draft or active policy changed since you loaded this page.');
+  });
+
+  it('uses external_limit_micro_usd as credit meter denominator for external_synced accounts', async () => {
+    const syncedOverview: Schema['ProviderOverview'] = {
+      ...SAMPLE_OVERVIEW,
+      accounts: [
+        {
+          ...SAMPLE_OVERVIEW.accounts[1],
+          id: 'prv_synced',
+          name: 'DeepSeek Synced',
+          billing_mode: 'external_synced',
+          funded_micro_usd: 0,
+          ledger_spent_micro_usd: 0,
+          remaining_micro_usd: 10_000_000,
+          external_remaining_micro_usd: 10_000_000,
+          external_limit_micro_usd: 40_000_000,
+          live_status: 'usable',
+        },
+      ],
+    };
+    const screen = await Screen.open(ProvidersPage);
+    await screen.answer('/providers/overview', syncedOverview);
+
+    const table = screen.fixture.nativeElement.querySelector('[data-testid="providers-table"]') as HTMLElement;
+    expect(table.textContent).toContain('$10.00');
+    expect(table.textContent).toContain('of $40.00');
+    const meterFill = table.querySelector('.prov-meter > span') as HTMLElement;
+    expect(meterFill.style.width).toBe('25%');
   });
 });

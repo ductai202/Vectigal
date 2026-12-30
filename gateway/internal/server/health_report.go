@@ -191,9 +191,8 @@ func healthStatusFromResponse(statusCode int, outOfFunds bool) string {
 		return "out_of_funds"
 	case statusCode == http.StatusTooManyRequests:
 		return "rate_limited"
-	case statusCode >= http.StatusOK && statusCode < http.StatusMultipleChoices:
-		return "usable"
 	default:
+		// Only called on failure branches; a failed HTTP 200 means degraded.
 		return "degraded"
 	}
 }

@@ -174,10 +174,11 @@ func (g gemini) Encode(request *api.ChatRequest, model string, defaultMaxOutput 
 			if name == "" {
 				name = "tool"
 			}
-			respText := ""
-			if msg.Content != nil {
-				respText = msg.Content.Text
+			var sb strings.Builder
+			for _, p := range geminiTextParts(msg.Content) {
+				sb.WriteString(p.Text)
 			}
+			respText := sb.String()
 			var respJSON jsontext.Value
 			raw := jsontext.Value(respText)
 			if raw.IsValid() && raw.Kind() == '{' {
@@ -186,10 +187,15 @@ func (g gemini) Encode(request *api.ChatRequest, model string, defaultMaxOutput 
 				encoded, _ := json.Marshal(map[string]string{"result": respText})
 				respJSON = encoded
 			}
-			out.Contents = append(out.Contents, geminiContent{
-				Role:  "user",
-				Parts: []geminiPart{{FunctionResponse: &geminiFunctionResponse{Name: name, Response: respJSON}}},
-			})
+			part := geminiPart{FunctionResponse: &geminiFunctionResponse{Name: name, Response: respJSON}}
+			if n := len(out.Contents); n > 0 && out.Contents[n-1].Role == "user" && len(out.Contents[n-1].Parts) > 0 && out.Contents[n-1].Parts[0].FunctionResponse != nil {
+				out.Contents[n-1].Parts = append(out.Contents[n-1].Parts, part)
+			} else {
+				out.Contents = append(out.Contents, geminiContent{
+					Role:  "user",
+					Parts: []geminiPart{part},
+				})
+			}
 		}
 	}
 
@@ -326,6 +332,10 @@ type geminiResponse struct {
 		FinishReason string        `json:"finishReason"`
 	} `json:"candidates"`
 	UsageMetadata *geminiUsageMetadata `json:"usageMetadata"`
+	Error         *struct {
+		Status string `json:"status"`
+		// Message intentionally omitted so it is never logged or leaked.
+	} `json:"error"`
 }
 
 func (gemini) Decode(raw []byte) (*api.Completion, error) {
@@ -410,17 +420,28 @@ func (gemini) NewStream() Stream {
 type geminiStream struct {
 	created   int64
 	sentRole  bool
+	finished  bool
 	toolCalls int
 	lastUsage *api.Usage
 }
 
 func (s *geminiStream) Translate(event sse.Event) ([]api.Chunk, bool, error) {
 	if string(event.Data) == "[DONE]" {
+		if !s.finished {
+			return nil, false, errUnfinished
+		}
 		return nil, true, nil
 	}
 	var resp geminiResponse
 	if err := json.Unmarshal(event.Data, &resp); err != nil {
 		return nil, false, err
+	}
+	if resp.Error != nil {
+		kind := resp.Error.Status
+		if !errorName.MatchString(kind) {
+			kind = unreadable
+		}
+		return nil, false, &ReportedError{Kind: kind}
 	}
 	if u := resp.UsageMetadata.tokens(); u != nil {
 		s.lastUsage = u
@@ -467,6 +488,7 @@ func (s *geminiStream) Translate(event sse.Event) ([]api.Chunk, bool, error) {
 		if err != nil {
 			return nil, false, err
 		}
+		s.finished = true
 		chunks = append(chunks, s.chunk(api.Delta{}, &finish))
 		if s.lastUsage != nil {
 			chunks = append(chunks, api.Chunk{

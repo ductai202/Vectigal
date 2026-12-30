@@ -444,7 +444,7 @@ func (d *Deployment) validate(options Options) error {
 		return errors.New("answer_timeout_seconds must be from 1 to 600")
 	}
 	u, err := url.Parse(d.BaseURL)
-	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.ForceQuery || strings.ContainsAny(d.BaseURL, "%?#") {
 		return errors.New("base_url must not contain userinfo, query, or fragment")
 	}
 	if !spec.allowPath {
@@ -452,7 +452,8 @@ func (d *Deployment) validate(options Options) error {
 			return errors.New("base_url must be only a scheme and host")
 		}
 	} else if u.Path != "" || u.RawPath != "" {
-		if u.RawPath != "" || strings.Contains(u.Path, "%") || !safePathPrefix.MatchString(u.Path) || slices.Contains(strings.Split(u.Path, "/"), "..") {
+		segs := strings.Split(u.Path, "/")
+		if u.RawPath != "" || strings.Contains(u.Path, "%") || !safePathPrefix.MatchString(u.Path) || slices.Contains(segs, ".") || slices.Contains(segs, "..") {
 			return errors.New("base_url path prefix is not allowed")
 		}
 	}

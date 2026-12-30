@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -34,7 +35,7 @@ func TestOpenRouterBalanceSync(t *testing.T) {
 	}))
 	defer cpServer.Close()
 
-	err := syncBalance(config{
+	err := syncBalance(context.Background(), config{
 		providerType: "openrouter",
 		apiKey:       "or-key",
 		baseURL:      orServer.URL,
@@ -74,7 +75,7 @@ func TestDeepSeekBalanceSync(t *testing.T) {
 	}))
 	defer cpServer.Close()
 
-	err := syncBalance(config{
+	err := syncBalance(context.Background(), config{
 		providerType: "deepseek",
 		apiKey:       "ds-key",
 		baseURL:      dsServer.URL,
@@ -107,5 +108,101 @@ func TestDollarsToMicroUSD(t *testing.T) {
 		if err != nil || got != tc.want {
 			t.Errorf("dollarsStringToMicroUSD(%q) = (%d, %v), want (%d, nil)", tc.in, got, err, tc.want)
 		}
+	}
+}
+
+func TestOpenRouterUnlimitedKeyReturnsError(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		body string
+	}{
+		{"null limit_remaining", `{"data":{"usage":1.25,"limit":null,"limit_remaining":null}}`},
+		{"empty data", `{"data":{}}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			orServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer orServer.Close()
+
+			_, err := fetchOpenRouterBalance(context.Background(), orServer.Client(), orServer.URL, "or-key")
+			if err == nil {
+				t.Fatalf("expected error for %s, got nil", tc.name)
+			}
+		})
+	}
+}
+
+func TestDeepSeekNonUSDOnlyReturnsError(t *testing.T) {
+	dsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"100.00"}]}`))
+	}))
+	defer dsServer.Close()
+
+	_, err := fetchDeepSeekBalance(context.Background(), dsServer.Client(), dsServer.URL, "ds-key")
+	if err == nil {
+		t.Fatal("expected error when no USD balance_infos entry exists, got nil")
+	}
+}
+
+func TestSyncBalanceRefusesRedirectAndEscapesAccountID(t *testing.T) {
+	var redirected bool
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		redirected = true
+		_, _ = w.Write([]byte(`{"data":{"limit_remaining":5}}`))
+	}))
+	defer target.Close()
+
+	orRedirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL, http.StatusFound)
+	}))
+	defer orRedirect.Close()
+
+	cpServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer cpServer.Close()
+
+	err := syncBalance(context.Background(), config{
+		providerType: "openrouter",
+		apiKey:       "or-key",
+		baseURL:      orRedirect.URL,
+		accountID:    "acc_1",
+		controlPlane: cpServer.URL,
+		adminToken:   "adm-tok",
+	})
+	if err == nil {
+		t.Fatal("expected error on redirect response, got nil")
+	}
+	if redirected {
+		t.Fatal("client followed redirect and could leak Authorization header")
+	}
+
+	// Verify accountID is path-escaped when posting to control plane
+	orOK := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"limit_remaining":5}}`))
+	}))
+	defer orOK.Close()
+
+	var gotRawPath string
+	cpEscape := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotRawPath = r.URL.EscapedPath()
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer cpEscape.Close()
+
+	err = syncBalance(context.Background(), config{
+		providerType: "openrouter",
+		apiKey:       "or-key",
+		baseURL:      orOK.URL,
+		accountID:    "acc/1?x=2",
+		controlPlane: cpEscape.URL,
+		adminToken:   "adm-tok",
+	})
+	if err != nil {
+		t.Fatalf("syncBalance escaped accountID failed: %v", err)
+	}
+	if gotRawPath != "/admin/v1/providers/acc%2F1%3Fx=2/balance" {
+		t.Errorf("got escaped path %q, want %q", gotRawPath, "/admin/v1/providers/acc%2F1%3Fx=2/balance")
 	}
 }

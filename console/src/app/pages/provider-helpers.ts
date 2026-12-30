@@ -112,6 +112,31 @@ export function formatCompactTokens(tokens: number): string {
   return String(tokens);
 }
 
+/** Denominator for credit meters and lanes: uses external_limit_micro_usd when available for external_synced accounts. */
+export function creditLimit(
+  billingMode: string,
+  fundedMicroUsd: number,
+  externalLimitMicroUsd: number | null | undefined,
+): number {
+  if (billingMode === 'external_synced') {
+    return externalLimitMicroUsd ?? fundedMicroUsd;
+  }
+  return fundedMicroUsd;
+}
+
+/** Spent amount for credit meters and lanes: computes max(0, limit - remaining) for external_synced accounts when limit is known. */
+export function creditSpent(
+  billingMode: string,
+  ledgerSpentMicroUsd: number,
+  remainingMicroUsd: number,
+  externalLimitMicroUsd: number | null | undefined,
+): number {
+  if (billingMode === 'external_synced' && externalLimitMicroUsd != null) {
+    return Math.max(0, externalLimitMicroUsd - remainingMicroUsd);
+  }
+  return ledgerSpentMicroUsd;
+}
+
 /** Percentage of funded credits still remaining (0..100). */
 export function creditRemainingPercent(remaining: number, funded: number, billingMode: string): number {
   if (billingMode === 'free') {

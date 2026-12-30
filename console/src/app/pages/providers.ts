@@ -12,6 +12,7 @@ import {
   RotationPlan,
 } from './provider-dialogs';
 import {
+  creditLimit,
   creditMeterClass,
   creditRemainingPercent,
   formatCompactTokens,
@@ -162,7 +163,7 @@ import {
                         } @else {
                           <b>{{ language.money(acct.remaining_micro_usd) }}</b>
                           <span class="quiet small">
-                            {{ t().providers.ofFunded(language.money(acct.funded_micro_usd)) }} ·
+                            {{ t().providers.ofFunded(language.money(accountLimit(acct))) }} ·
                             @if (acct.external_synced_at) {
                               {{
                                 t().providers.syncedAt(
@@ -275,6 +276,9 @@ import {
                         <span class="prov-dot" [class]="statusDotClass(dep.live_status)" aria-hidden="true"></span>
                         <div>
                           <b>{{ t().providers.priorityShort(dep.priority) }} · {{ dep.upstream_model }}</b>
+                          @if (!dep.enabled) {
+                            <span class="tag">{{ t().providers.status['paused'] }}</span>
+                          }
                           <span class="prov-sub">
                             {{ t().providers.pricePerM(language.money(dep.input_micro_usd_per_mtok)) }} ·
                             @if (dep.remaining_micro_usd != null) {
@@ -380,8 +384,12 @@ export class ProvidersPage {
     });
   }
 
+  protected accountLimit(acct: Schema['ProviderAccountSummary']): number {
+    return creditLimit(acct.billing_mode, acct.funded_micro_usd, acct.external_limit_micro_usd);
+  }
+
   protected remainingPct(acct: Schema['ProviderAccountSummary']): number {
-    return creditRemainingPercent(acct.remaining_micro_usd, acct.funded_micro_usd, acct.billing_mode);
+    return creditRemainingPercent(acct.remaining_micro_usd, this.accountLimit(acct), acct.billing_mode);
   }
 
   protected meterClass(acct: Schema['ProviderAccountSummary'], pct: number): string {

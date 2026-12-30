@@ -1326,7 +1326,6 @@ summary {
   background: var(--stop-soft);
 }
 .prov-node.paused {
-  opacity: 0.72;
   border-style: dashed;
 }
 .prov-dot {
@@ -1409,7 +1408,10 @@ summary {
 }
 .prov-lane-label {
   position: relative;
-  padding: 4px 16px;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--road);
   font-weight: 700;
   font-size: var(--text-m);
   color: #fff;
@@ -1460,7 +1462,7 @@ summary {
   gap: 8px;
   margin-top: 10px;
 }
-.dialog.prov-wide {
+.prov-wide .dialog {
   width: min(740px, calc(100vw - 24px));
 }
 

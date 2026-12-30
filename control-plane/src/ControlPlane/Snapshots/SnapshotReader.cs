@@ -62,7 +62,8 @@ public static class SnapshotReader
             await db.Projects.IgnoreQueryFilters().AsNoTracking().ToListAsync(cancel),
             await db.ApiKeys.IgnoreQueryFilters().AsNoTracking().Where(k => k.RevokedAt == null).ToListAsync(cancel),
             await db.Limits.IgnoreQueryFilters().AsNoTracking().ToListAsync(cancel),
-            prompts, promptVersions, activeRollouts);
+            prompts, promptVersions, activeRollouts,
+            await db.ProviderAccounts.AsNoTracking().ToListAsync(cancel));
         await transaction.CommitAsync(cancel);
         return input;
     }

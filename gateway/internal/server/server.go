@@ -79,6 +79,7 @@ type Server struct {
 	upstream    *http.Client
 	speeds      *speeds
 	circuits    *circuits
+	health      *healthReporter
 	public      *http.Server
 	ready       atomic.Bool
 	life        context.Context // cancelled when the drain window ends
@@ -122,6 +123,9 @@ func New(config Config, policies *policy.Store, credentials Credentials, gate Ga
 		settling:    make(chan struct{}, mostUnsettled),
 		doubtful:    make(chan struct{}, mostUnsettled/10),
 	}
+	if reporter, ok := gate.(StatusReporter); ok {
+		s.health = newHealthReporter(reporter, defaultGatewayID())
+	}
 	s.metrics = newMetrics(meters, s)
 	s.life, s.endLife = context.WithCancel(context.Background())
 	mux := http.NewServeMux()
@@ -161,6 +165,7 @@ func (s *Server) Shutdown() {
 		}
 	}
 	s.unsettled.Wait() // short, because endLife stops the waiting between attempts
+	s.health.close()
 	s.upstream.CloseIdleConnections()
 }
 

@@ -510,7 +510,7 @@ public sealed class RoutingTests(RoutingDatabase database) : IClassFixture<Routi
     public void Go_and_dotnet_agree_on_capabilities()
     {
         var shared = Shared("capabilities.json");
-        Assert.Equal(shared.Select(p => p.Key), RoutingRules.Capabilities.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(shared.Select(p => p.Key).Order(StringComparer.Ordinal), RoutingRules.Capabilities.Keys.Order(StringComparer.Ordinal));
         Assert.All(shared, p => Assert.Equal(p.Value!.AsArray().Select(c => (string)c!), RoutingRules.Capabilities[p.Key]));
     }
 

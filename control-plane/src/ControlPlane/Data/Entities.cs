@@ -287,6 +287,46 @@ public sealed class Evaluation : ITenantOwned
     public required string Results { get; init; }
 }
 
+/// <summary>
+/// A logical provider account for tracking credits, external balances, quotas, and pausing all linked deployments.
+/// Never stores raw API keys or secrets; links to gateway secrets by <see cref="CredentialRef"/>.
+/// </summary>
+public sealed class ProviderAccount : IVersioned
+{
+    public const string TrackedLedger = "tracked_ledger", Free = "free", ExternalSynced = "external_synced";
+
+    public required string Id { get; init; }
+    public required string Name { get; set; }
+    public required string Provider { get; init; }
+    public string? CredentialRef { get; set; }
+    public required string BillingMode { get; set; }
+    public bool Enabled { get; set; } = true;
+    public long? LowBalanceThresholdMicroUsd { get; set; }
+    public long? MonthlyTokenQuota { get; set; }
+    public long? ExternalRemainingMicroUsd { get; set; }
+    public long? ExternalLimitMicroUsd { get; set; }
+    public DateTimeOffset? ExternalSyncedAt { get; set; }
+    public string? Notes { get; set; }
+    public long RowVersion { get; set; } = 1;
+    public required DateTimeOffset CreatedAt { get; init; }
+    public required DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>An append-only credit, adjustment, or external balance sync entry for a provider account.</summary>
+public sealed class ProviderAccountCredit
+{
+    public const string TopUp = "top_up", Adjustment = "adjustment", BalanceSynced = "balance_synced";
+
+    public required string Id { get; init; }
+    public required string AccountId { get; init; }
+    public required string EntryType { get; init; }
+    public required long AmountMicroUsd { get; init; }
+    public string? Note { get; set; }
+    public required string AuthorIssuer { get; init; }
+    public required string AuthorSubject { get; init; }
+    public required DateTimeOffset CreatedAt { get; init; }
+}
+
 /// <summary>A browser in which a person signed in to the console. Written with SQL, because it is no change that an audit needs.</summary>
 public sealed class Session
 {

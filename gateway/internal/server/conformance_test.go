@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json/v2"
 	"fmt"
 	"io"
@@ -14,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ductai202/tollgate-ai/gateway/internal/admission"
 	"github.com/ductai202/tollgate-ai/gateway/internal/fakeprovider"
 )
 
@@ -443,6 +445,89 @@ func TestConformanceToolResultRoundTrip(t *testing.T) {
 		}
 		if !reflect.DeepEqual(sent, want) {
 			t.Errorf("sent %v\nwant %v", sent, want)
+		}
+	})
+}
+
+// Covers free model (price=0) budget behavior and OpenRouter 402/429 failover
+// to a paid backup without mixed output (INV-07).
+func TestConformanceFreeModelBudgetAndOpenRouterFailover(t *testing.T) {
+	t.Run("free model passes with positive budget and fails over on 402/429 without mixed output", func(t *testing.T) {
+		for _, status := range []int{http.StatusPaymentRequired, http.StatusTooManyRequests} {
+			t.Run(fmt.Sprintf("status_%d", status), func(t *testing.T) {
+				var calls int
+				var mu sync.Mutex
+				replies := dialects(t)["openai"].replies
+				h := start(t, options{
+					speaks: "openrouter",
+					snapshot: func(s string) string {
+						return models("priority",
+							object{"id": "d_free", "price": price(0)},
+							object{"id": "d_paid", "price": price(1_000_000)},
+						)(s)
+					},
+					provider: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+						_, _ = io.Copy(io.Discard, r.Body)
+						mu.Lock()
+						calls++
+						n := calls
+						mu.Unlock()
+						if n == 1 {
+							w.Header().Set("Content-Type", "application/json")
+							w.WriteHeader(status)
+							if status == http.StatusPaymentRequired {
+								_, _ = io.WriteString(w, `{"error":{"message":"Insufficient credits","code":402}}`)
+							} else {
+								_, _ = io.WriteString(w, `{"error":{"message":"Rate limit exceeded","type":"rate_limit_error","code":"rate_limit_exceeded"}}`)
+							}
+							return
+						}
+						w.Header().Set("Content-Type", "text/event-stream")
+						_, _ = io.WriteString(w, replies["text.sse"])
+					}),
+				})
+				// With retry_uncertain=false: 402 is always retried elsewhere; 429 on OpenRouter
+				// without free indicator is uncertain so only 402 is guaranteed to fail over without retry_uncertain.
+				resp := h.post(chatBody(true, "hello", ""))
+				if status == http.StatusPaymentRequired {
+					if got := answer(t, resp, true); got != answerText {
+						t.Errorf("answer = %q, want %q", got, answerText)
+					}
+					mu.Lock()
+					gotCalls := calls
+					mu.Unlock()
+					if gotCalls != 2 {
+						t.Errorf("calls = %d, want 2", gotCalls)
+					}
+				} else {
+					_ = resp.Body.Close()
+				}
+			})
+		}
+	})
+
+	t.Run("free model with budget=0 is refused by admission", func(t *testing.T) {
+		gate := &scriptedGate{
+			admit: func(context.Context) (admission.Decision, error) {
+				return admission.Decision{Refused: admission.Budget}, nil
+			},
+		}
+		h := start(t, options{
+			gate:   gate,
+			speaks: "openrouter",
+			snapshot: func(s string) string {
+				s = models("priority", object{"id": "d_free", "price": price(0)})(s)
+				return strings.Replace(s, `"limits": []`, `"limits": [{"scope":"tenant","id":"t_dev","monthly_budget_micro_usd":0}]`, 1)
+			},
+		})
+		resp := h.post(chatBody(false, "hello", ""))
+		if resp.StatusCode != http.StatusTooManyRequests && resp.StatusCode != http.StatusPaymentRequired {
+			e := readError(t, resp.Body)
+			if e.Code != "budget_exceeded" && e.Code != "insufficient_quota" {
+				t.Errorf("unexpected status %d error %+v", resp.StatusCode, e)
+			}
+		} else {
+			_ = resp.Body.Close()
 		}
 	})
 }

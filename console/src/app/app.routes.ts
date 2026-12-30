@@ -55,6 +55,14 @@ export const routes: Routes = [
   { path: 'tenants/:tenant/requests', component: RequestPage },
   { path: 'tenants/:tenant/requests/:id', component: RequestPage },
   { path: 'tenants/:tenant/audit', component: AuditPage },
+  {
+    path: 'providers',
+    loadComponent: () => import('./pages/providers').then((m) => m.ProvidersPage),
+  },
+  {
+    path: 'providers/:id',
+    loadComponent: () => import('./pages/provider-detail').then((m) => m.ProviderDetailPage),
+  },
   { path: 'routing/draft', component: DraftPage, canDeactivate: [(page: DraftPage) => page.mayLeave()] },
   { path: 'routing/versions', component: VersionsPage },
   { path: 'audit', component: AuditPage },

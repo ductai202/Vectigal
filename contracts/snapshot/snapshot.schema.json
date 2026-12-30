@@ -145,11 +145,21 @@
       "required": ["id", "provider", "region", "base_url", "upstream_model", "credential_ref", "retention", "context_tokens", "capabilities", "price"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
-        "provider": { "enum": ["fake", "openai", "anthropic"] },
+        "provider": { "enum": ["fake", "openai", "anthropic", "openai_compatible", "openrouter", "gemini"] },
         "region": { "type": "string", "minLength": 1 },
         "base_url": { "type": "string", "format": "uri" },
         "upstream_model": { "type": "string", "minLength": 1 },
-        "credential_ref": { "type": "string", "minLength": 1 },
+        "credential_ref": { "type": "string", "description": "Plain secret file name on the gateway. May be empty only for fake or unauthenticated local openai_compatible deployments." },
+        "enabled": { "type": "boolean", "description": "Absent means true. False pauses traffic to this deployment without deleting it." },
+        "headers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "HTTP-Referer": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "X-Title": { "type": "string", "minLength": 1, "maxLength": 128 }
+          },
+          "description": "Optional non-secret provider attribution headers (for OpenRouter and OpenAI-compatible providers). Absent when empty."
+        },
         "retention": { "$ref": "#/$defs/retention" },
         "context_tokens": { "type": "integer", "minimum": 1 },
         "answer_timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 600, "description": "The longest time for one attempt without streaming. Absent for no limit of its own. A gateway of v0.1.0 refuses this field." },

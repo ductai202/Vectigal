@@ -113,3 +113,18 @@ Covers every row of the [Phase 8d failure table](console-and-prompts.md#8d-evalu
 | 1 MiB payload cap and 3,000-answer cap | `tollgate-eval.TestMarshalResultEnforcesOneMiBLimit`, `tollgate-eval.TestRunnerRefusesOver3000TotalRunsBeforeSendingAnyRequest`, `EvaluationTests.Upload_validation_rejects_unknown_fields_oversized_body_and_over_3000_runs` | Full | Oversized upload returns `413`; `cases * repeat > 3000` is refused before any gateway call and rejected with `400` on upload |
 | Unknown JSON fields rejected in datasets and uploads | `tollgate-eval.TestParseDatasetValidationErrors`, `EvaluationTests.Upload_validation_rejects_unknown_fields_oversized_body_and_over_3000_runs` | Full | Enforces no questions, answers, or arbitrary fields can be smuggled into stored results |
 | Somebody uploads false scores | Documented limit | N/A | `uploader_issuer`, `uploader_subject`, and an `evaluation.uploaded` audit event are recorded; only cost comes from the ledger |
+
+## Extensible providers (Phase 11)
+
+Shared catalog and validation vectors live in [`contracts/providers/providers.json`](../../contracts/providers/providers.json), tested by both the Go gateway and the .NET control plane.
+
+| Case | Expected behavior |
+| --- | --- |
+| SSRF path traversal (`..` segments) in `base_url` | Rejected by both control plane and gateway validation |
+| Percent-encoded path separator (`%2f`) in `base_url` | Rejected by both control plane and gateway validation |
+| Plain `http://` without `TOLLGATE_ALLOW_INSECURE_LOCAL=true` (or on cloud providers `openrouter`, `gemini`, `openai`, `anthropic`) | Rejected; only `openai_compatible` with explicit opt-in and host in `TOLLGATE_PROVIDER_HOSTS` allows plain HTTP |
+| `402 OutOfFunds` response from provider | Circuit opens immediately and request fails over to the next eligible deployment before output commits; attempt is recorded as `charged: nothing`, `reason: refused` |
+| Free model (`price = 0`) with closed budget (`monthly_budget_micro_usd = 0`) | Request is still refused by the closed budget gate rather than silently bypassing admission |
+| Redis health/RPM/TPM telemetry TTL expiry or slow/unavailable Redis | Passive keys expire after 60 s automatically; publish is non-blocking so request latency and availability are unaffected |
+| CRLF injection or forbidden headers (`Authorization`, `Cookie`, `Host`) in deployment `headers` | Rejected by both control plane and gateway against the per-provider allowlist (`HTTP-Referer`, `X-Title`) |
+| Concurrent `provider_accounts` / `policy_versions` rotation with stale ETag | Returns `412 Precondition Failed` without overwriting concurrent edits |

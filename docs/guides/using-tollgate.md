@@ -263,6 +263,8 @@ This deletes all data of this guide.
 
 The adapters were tried with [a few real models](../evidence/phase-10.md#10b-real-providers). Set a hard spending limit at the provider too, and start with a small budget. Some OpenAI models refuse tools unless the request says `"reasoning_effort": "none"`, so declare the capability `reasoning_effort` for them.
 
+For copy-pasteable setups covering OpenRouter (`:free` + paid fallback), Groq, DeepSeek, Google Gemini, local Ollama/vLLM, and balance syncing with `provider-sync`, see [Configuring Providers](providers.md).
+
 ## Upgrade order
 
 Snapshots and usage events keep their older format until a new feature is used, so upgrades and rollbacks work without downtime when done in order:

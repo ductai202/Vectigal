@@ -245,6 +245,20 @@ func (r *Redis) Admit(ctx context.Context, request Request) (Decision, error) {
 	return Decision{Refused: Reason(reason), RetryAfter: time.Duration(max(wait, 0)) * time.Millisecond}, nil
 }
 
+// SetProviderStatus writes a non-secret live provider health and rate-limit hash
+// with a TTL so the control plane can display live upstream status.
+func (r *Redis) SetProviderStatus(ctx context.Context, deploymentID string, fields map[string]any, ttl time.Duration) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	key := "tollgate:provider_status:" + deploymentID
+	pipe := r.client.Pipeline()
+	pipe.HSet(ctx, key, fields)
+	pipe.Expire(ctx, key, ttl)
+	_, err := pipe.Exec(ctx)
+	return err
+}
+
 // Close ends a reservation and writes the usage event. A nil result means that the
 // provider did nothing, so nothing is charged. Closing twice does nothing.
 func (r *Redis) Close(ctx context.Context, request Request, result *Result) error {

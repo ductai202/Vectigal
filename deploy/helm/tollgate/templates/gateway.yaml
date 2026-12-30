@@ -41,6 +41,9 @@ spec:
             {{- if .Values.gateway.allowFakeProvider }}
             - { name: TOLLGATE_ALLOW_INSECURE_FAKE, value: "true" }
             {{- end }}
+            {{- if .Values.gateway.allowInsecureLocal }}
+            - { name: TOLLGATE_ALLOW_INSECURE_LOCAL, value: "true" }
+            {{- end }}
             {{- if .Values.secrets.providers }}
             - { name: TOLLGATE_CREDENTIALS_DIR, value: /secrets/providers }
             {{- end }}

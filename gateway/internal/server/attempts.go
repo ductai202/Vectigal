@@ -35,6 +35,8 @@ type attempt struct {
 	providerError     string // the provider's name for its error, safe to log
 	providerRequestID string // of the provider, safe to log
 	unexecuted        bool   // the provider surely did not run the request, or does not charge for it
+	outOfFunds        bool
+	respHeader        http.Header
 
 	outcome    string
 	measured   bool               // the answer was timed
@@ -118,8 +120,10 @@ func (ex *exchange) try(ctx context.Context, at *attempt) *failure {
 			ex.permit.good()
 		case failed != nil && failed.hopeless:
 			ex.permit.bad(true)
+			ex.server.health.report(at.deployment.ID, at.providerStatus, healthStatusFromResponse(at.providerStatus, at.outOfFunds), at.respHeader)
 		case at.isFailure():
 			ex.permit.bad(false)
+			ex.server.health.report(at.deployment.ID, at.providerStatus, healthStatusFromResponse(at.providerStatus, at.outOfFunds), at.respHeader)
 		}
 		ex.permit.leave()
 	}()
@@ -304,7 +308,7 @@ func (p *plan) next(ex *exchange) *attempt {
 // no form for a request, although no capability says so.
 func (p *plan) encode(ex *exchange, candidate *policy.Candidate) *attempt {
 	d := candidate.Deployment
-	at := &attempt{deployment: d, adapter: provider.For(d.Provider)}
+	at := &attempt{deployment: d, adapter: provider.ForDeployment(d)}
 	call, apiErr := at.adapter.Encode(p.request, d.UpstreamModel, ex.decision.Alias.DefaultMaxOutputTokens)
 	if apiErr != nil {
 		candidate.Refused = notExpressible

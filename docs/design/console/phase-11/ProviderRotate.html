@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Confirm rotation — Vectigal</title>
+<link rel="stylesheet" href="../phase-8/console.css">
+<style>
+  .dialog { --brand: var(--platform); --brand-dark: var(--platform-dark); --brand-text: var(--platform-text); }
+  .tag.stop { background: #fdecec; color: var(--stop-text); }
+</style>
+</head>
+<body>
+<div class="app platform">
+  <div class="sign"><div>
+    <div class="name">Vectigal</div>
+    <div class="who"><b>All tenants</b>Platform administrator</div>
+    <nav aria-label="Main">
+      <a href="#">Tenants</a>
+      <a href="#" aria-current="page">Providers</a>
+      <a href="#">Models and routing</a>
+      <a href="#">Policy versions</a>
+      <a href="#">Request lookup</a>
+      <a href="#">Audit log</a>
+    </nav>
+    <div class="foot">admin@vectigal.example</div>
+  </div></div>
+  <main><div class="road"><h1>Providers and models</h1></div></main>
+</div>
+
+<div class="dialog-back">
+  <div class="dialog">
+    <div>
+      <h1>Rotate chat-default to Gemini 2.5 Flash?</h1>
+      <p class="quiet small">This saves the routing draft and publishes immutable policy <b>version 48</b>. Gateways switch within seconds, and you can roll back to version 47 in one click.</p>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Priority</th>
+            <th scope="col">Now (v47)</th>
+            <th scope="col">After rotation (v48)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Priority 1</b></td>
+            <td><span class="mono">d_or_claude_sonnet</span> <span class="tag stop">Out of funds</span></td>
+            <td><b><span class="mono">d_gemini_flash</span></b> <span class="tag go">Usable · $23.76 left</span></td>
+          </tr>
+          <tr>
+            <td><b>Priority 2</b></td>
+            <td><span class="mono">d_gemini_flash</span></td>
+            <td><span class="mono">d_deepseek_chat</span> <span class="tag go">Usable · $18.42 left</span></td>
+          </tr>
+          <tr>
+            <td><b>Priority 3</b></td>
+            <td><span class="mono">d_deepseek_chat</span></td>
+            <td><span class="mono">d_or_claude_sonnet</span> <span class="tag">Paused</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="note"><b>Tenant impact check:</b> All 3 tenants using <span class="mono">chat-default</span> allow region <span class="mono">us</span> and retention <span class="mono">zero</span>. Zero tenants lose access.</p>
+
+    <div class="actions">
+      <a class="btn" href="#">Cancel</a>
+      <a class="btn main" href="#">Publish version 48</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

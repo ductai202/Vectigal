@@ -4657,6 +4657,569 @@
           }
         ]
       }
+    },
+    "/admin/v1/providers/overview": {
+      "get": {
+        "tags": [
+          "ProviderEndpoints"
+        ],
+        "summary": "Unified overview of provider accounts, credits, live Redis health, and routing aliases",
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or not valid."
+          },
+          "503": {
+            "description": "The database is not available. A change may or may not have been saved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/v1/providers/{id}": {
+      "get": {
+        "tags": [
+          "ProviderEndpoints"
+        ],
+        "summary": "Get a provider account with linked deployments and append-only credit history",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or not valid."
+          },
+          "503": {
+            "description": "The database is not available. A change may or may not have been saved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "ProviderEndpoints"
+        ],
+        "summary": "Update a provider account; toggling enabled bumps the policy version",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag of the version you read.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProviderAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The new version.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or not valid."
+          },
+          "503": {
+            "description": "The database is not available. A change may or may not have been saved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/v1/providers": {
+      "post": {
+        "tags": [
+          "ProviderEndpoints"
+        ],
+        "summary": "Create a provider account (never stores raw API keys)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProviderAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or not valid."
+          },
+          "503": {
+            "description": "The database is not available. A change may or may not have been saved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/v1/providers/{id}/credits": {
+      "post": {
+        "tags": [
+          "ProviderEndpoints"
+        ],
+        "summary": "Record an append-only top-up or adjustment on a provider account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordProviderCredit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderCreditEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or not valid."
+          },
+          "503": {
+            "description": "The database is not available. A change may or may not have been saved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/v1/providers/{id}/balance": {
+      "post": {
+        "tags": [
+          "ProviderEndpoints"
+        ],
+        "summary": "Record an external balance sync and append a balance_synced entry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncProviderBalance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderAccountSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or not valid."
+          },
+          "503": {
+            "description": "The database is not available. A change may or may not have been saved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/admin/v1/providers/rotate": {
+      "post": {
+        "tags": [
+          "ProviderEndpoints"
+        ],
+        "summary": "Atomically update routing draft priorities or deployment enabled state and publish a new PolicyVersion",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag of the version you read.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateProvider"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyVersionSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing or not valid."
+          },
+          "503": {
+            "description": "The database is not available. A change may or may not have been saved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -5021,6 +5584,59 @@
         },
         "additionalProperties": false
       },
+      "CreateProviderAccount": {
+        "required": [
+          "name",
+          "provider",
+          "credential_ref",
+          "billing_mode"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "credential_ref": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "billing_mode": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "low_balance_threshold_micro_usd": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "monthly_token_quota": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateTenant": {
         "required": [
           "name",
@@ -5111,6 +5727,21 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "headers": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
@@ -6750,6 +7381,472 @@
         },
         "additionalProperties": false
       },
+      "ProviderAccountDetail": {
+        "required": [
+          "account",
+          "deployments",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/ProviderAccountSummary"
+          },
+          "deployments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderDeploymentView"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderCreditEntry"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderAccountSummary": {
+        "required": [
+          "id",
+          "name",
+          "provider",
+          "credential_ref",
+          "billing_mode",
+          "enabled",
+          "low_balance_threshold_micro_usd",
+          "monthly_token_quota",
+          "funded_micro_usd",
+          "ledger_spent_micro_usd",
+          "remaining_micro_usd",
+          "external_remaining_micro_usd",
+          "external_limit_micro_usd",
+          "external_synced_at",
+          "month_tokens",
+          "cached_tokens",
+          "deployments_count",
+          "live_status",
+          "remaining_requests",
+          "limit_requests",
+          "remaining_tokens",
+          "limit_tokens",
+          "reset_requests",
+          "reset_tokens",
+          "last_seen_at",
+          "notes",
+          "row_version",
+          "updated_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "credential_ref": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "billing_mode": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "low_balance_threshold_micro_usd": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "monthly_token_quota": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "funded_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ledger_spent_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remaining_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "external_remaining_micro_usd": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "external_limit_micro_usd": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "external_synced_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "month_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cached_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deployments_count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "live_status": {
+            "type": "string"
+          },
+          "remaining_requests": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "limit_requests": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "remaining_tokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "limit_tokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "reset_requests": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reset_tokens": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "last_seen_at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "row_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderAliasView": {
+        "required": [
+          "name",
+          "strategy",
+          "deployments"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "strategy": {
+            "type": "string"
+          },
+          "deployments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderDeploymentView"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderCreditEntry": {
+        "required": [
+          "id",
+          "account_id",
+          "entry_type",
+          "amount_micro_usd",
+          "note",
+          "author_issuer",
+          "author_subject",
+          "created_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "account_id": {
+            "type": "string"
+          },
+          "entry_type": {
+            "type": "string"
+          },
+          "amount_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "author_issuer": {
+            "type": "string"
+          },
+          "author_subject": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderDeploymentView": {
+        "required": [
+          "id",
+          "provider",
+          "upstream_model",
+          "region",
+          "retention",
+          "priority",
+          "enabled",
+          "input_micro_usd_per_mtok",
+          "output_micro_usd_per_mtok",
+          "live_status",
+          "remaining_requests",
+          "remaining_tokens",
+          "account_id",
+          "account_name",
+          "remaining_micro_usd"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "upstream_model": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "retention": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "input_micro_usd_per_mtok": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "output_micro_usd_per_mtok": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "live_status": {
+            "type": "string"
+          },
+          "remaining_requests": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "remaining_tokens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "account_id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "account_name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "remaining_micro_usd": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderOverview": {
+        "required": [
+          "policy_version",
+          "draft_etag",
+          "summary",
+          "accounts",
+          "unlinked_credential_refs",
+          "aliases"
+        ],
+        "type": "object",
+        "properties": {
+          "policy_version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "draft_etag": {
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ProviderOverviewSummary"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderAccountSummary"
+            }
+          },
+          "unlinked_credential_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderAliasView"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderOverviewSummary": {
+        "required": [
+          "usable_deployments",
+          "total_deployments",
+          "needs_attention",
+          "out_of_funds",
+          "rate_limited",
+          "paused",
+          "total_remaining_micro_usd",
+          "month_tokens_used",
+          "free_tokens_share_percent",
+          "gateways_reporting"
+        ],
+        "type": "object",
+        "properties": {
+          "usable_deployments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total_deployments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "needs_attention": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "out_of_funds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate_limited": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paused": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total_remaining_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "month_tokens_used": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "free_tokens_share_percent": {
+            "type": "number",
+            "format": "double"
+          },
+          "gateways_reporting": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "Publish": {
         "required": [
           "current_version"
@@ -6762,6 +7859,29 @@
               "integer"
             ],
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecordProviderCredit": {
+        "required": [
+          "entry_type",
+          "amount_micro_usd"
+        ],
+        "type": "object",
+        "properties": {
+          "entry_type": {
+            "type": "string"
+          },
+          "amount_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -6845,6 +7965,56 @@
               "string"
             ],
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RotatePriority": {
+        "required": [
+          "id",
+          "priority"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RotateProvider": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "priorities": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RotatePriority"
+            }
+          },
+          "deployment_id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -6964,6 +8134,32 @@
           "active",
           "disabled"
         ]
+      },
+      "SyncProviderBalance": {
+        "required": [
+          "remaining_micro_usd"
+        ],
+        "type": "object",
+        "properties": {
+          "remaining_micro_usd": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "limit_micro_usd": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "TenantRole": {
         "enum": [
@@ -7137,6 +8333,50 @@
             ]
           },
           "owner": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateProviderAccount": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "billing_mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "enabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "low_balance_threshold_micro_usd": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "monthly_token_quota": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "notes": {
             "type": [
               "null",
               "string"
@@ -7443,6 +8683,9 @@
     },
     {
       "name": "LimitEndpoints"
+    },
+    {
+      "name": "ProviderEndpoints"
     }
   ]
 }

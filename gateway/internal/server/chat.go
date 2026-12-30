@@ -187,6 +187,8 @@ func refusal(resp *http.Response, at *attempt) *failure {
 	at.unexecuted = at.unexecuted || said.Free
 	failed := afterStatus(resp.StatusCode, errFromResponse(resp.StatusCode, resp.Header, said.OutOfFunds), said.OutOfFunds, at.unexecuted)
 	failed.hopeless = said.OutOfFunds || resp.StatusCode == http.StatusUnauthorized
+	at.outOfFunds = said.OutOfFunds
+	at.respHeader = resp.Header
 	if err != nil && resp.StatusCode == http.StatusTooManyRequests { // it can be a spending limit
 		failed.again = elsewhere
 	}

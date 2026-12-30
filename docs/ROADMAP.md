@@ -7,7 +7,7 @@ A phase is done when its acceptance tests pass in CI, its documentation is curre
 
 ## Progress
 
-As of 2026-12-28. Phase 8 is built, in four parts.
+As of 2026-12-30. Phases 2–10 are merged and released. Phase 11 (multi-provider engine & Providers console, `v0.4.0`) is in progress.
 
 | Phase | State | Evidence | Still open |
 | --- | --- | --- | --- |
@@ -20,6 +20,7 @@ As of 2026-12-28. Phase 8 is built, in four parts.
 | 9 | Merged and released as v0.1.0, waits for the developer's review | [9a](evidence/phase-9.md#phase-9a), [9b](evidence/phase-9.md#phase-9b), [9c](evidence/phase-9.md#phase-9c) | The autoscaler under real load |
 | 8 | Merged (8a, 8b, 8c, and 8d) and released as v0.2.0 | [8a](evidence/phase-8.md#phase-8a), [8b](evidence/phase-8.md#phase-8b), [8c](evidence/phase-8.md#phase-8c), [8d](evidence/phase-8.md#phase-8d) | |
 | 10 | Merged and released in v0.2.0 | [10](evidence/phase-10.md) | The Codespace was not tried, and the ledger was not compared with the usage pages of the providers |
+| 11 | Merged and released as v0.4.0 | [11](evidence/phase-11.md) | Live API checks against real OpenRouter/Groq/DeepSeek/Gemini/Ollama accounts |
 
 ### Decisions for the developer
 
@@ -119,6 +120,10 @@ The [plan](plans/phase-10.md) replaced the first idea, which was an MCP proxy, s
 
 - **Deliver:** prices for cached input, running totals, a time limit for silent answers, clear costs of server errors, tests with real providers, a demo, and an article.
 - **Accept:** the tests named in the plan pass, both providers were called for real, and somebody new can try the project without installing anything.
+
+### Phase 11: Multi-provider engine and Providers console (`v0.4.0`)
+
+- **Deliver:** shared provider catalog ([`contracts/providers/providers.json`](../contracts/providers/providers.json)), parameterized `openai_compatible` and `openrouter` adapters plus native `gemini` adapter without vendor SDKs, safe `base_url` prefixes, `TOLLGATE_ALLOW_INSECURE_LOCAL`, zero-secret `provider_accounts` and append-only `provider_account_credits` tables, passive 60s-TTL Redis telemetry, `provider-sync` CLI, atomic rotation, and the `/providers` console screen. See [ADR-0027](adr/0027-extensible-providers.md) and the [providers guide](guides/providers.md).
 
 ## First vertical slice
 

@@ -175,6 +175,9 @@ func policySource(getenv func(string) string, credentials server.Credentials, li
 	if options.AllowInsecureFake, err = flag(getenv, "TOLLGATE_ALLOW_INSECURE_FAKE"); err != nil {
 		return nil, nil, err
 	}
+	if options.AllowInsecureLocal, err = flag(getenv, "TOLLGATE_ALLOW_INSECURE_LOCAL"); err != nil {
+		return nil, nil, err
+	}
 	insecure, err := flag(getenv, "TOLLGATE_ALLOW_INSECURE_CONTROL_PLANE")
 	if err != nil {
 		return nil, nil, err

@@ -41,6 +41,12 @@ func (s *Server) send(ctx context.Context, at *attempt) (*http.Response, error) 
 		return nil, err
 	}
 	maps.Copy(req.Header, at.call.Header)
+	for name, val := range at.deployment.Headers {
+		if http.CanonicalHeaderKey(name) == "Content-Type" || http.CanonicalHeaderKey(name) == "Authorization" {
+			continue
+		}
+		req.Header.Set(name, val)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	if at.deployment.NeedsCredential() {
 		at.adapter.Authorize(req.Header, at.credential)
@@ -51,6 +57,9 @@ func (s *Server) send(ctx context.Context, at *attempt) (*http.Response, error) 
 		return nil, err
 	}
 	at.providerStatus, at.providerRequestID = resp.StatusCode, at.adapter.RequestID(resp.Header)
+	if resp.StatusCode == http.StatusOK {
+		s.health.report(at.deployment.ID, resp.StatusCode, "usable", resp.Header)
+	}
 	return resp, nil
 }
 

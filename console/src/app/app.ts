@@ -84,6 +84,9 @@ import { Problem } from './ui/problem';
                     >
                   }
                   @if (account.tenantId() === null && account.role() === 'platform') {
+                    <a routerLink="/providers" routerLinkActive ariaCurrentWhenActive="page">{{
+                      t().menu.providers
+                    }}</a>
                     <a routerLink="/routing/draft" routerLinkActive ariaCurrentWhenActive="page">{{
                       t().menu.routing
                     }}</a>

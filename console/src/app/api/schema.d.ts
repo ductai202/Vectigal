@@ -4179,6 +4179,583 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/v1/providers/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unified overview of provider accounts, credits, live Redis health, and routing aliases */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderOverview"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/providers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a provider account with linked deployments and append-only credit history */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderAccountDetail"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a provider account; toggling enabled bumps the policy version */
+        patch: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description The ETag of the version you read. */
+                    "If-Match": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateProviderAccount"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        /** @description The new version. */
+                        ETag?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderAccountSummary"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Precondition Failed */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Precondition Required */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/v1/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a provider account (never stores raw API keys) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateProviderAccount"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderAccountSummary"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/providers/{id}/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an append-only top-up or adjustment on a provider account */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecordProviderCredit"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderCreditEntry"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/providers/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an external balance sync and append a balance_synced entry */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SyncProviderBalance"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProviderAccountSummary"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/v1/providers/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atomically update routing draft priorities or deployment enabled state and publish a new PolicyVersion */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description The ETag of the version you read. */
+                    "If-Match": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RotateProvider"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PolicyVersionSummary"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description The token is missing or not valid. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Precondition Failed */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Precondition Required */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description The database is not available. A change may or may not have been saved. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4278,6 +4855,18 @@ export interface components {
             messages: components["schemas"]["PromptMessage"][];
             note?: null | string;
         };
+        CreateProviderAccount: {
+            name: string;
+            provider: string;
+            credential_ref: null | string;
+            billing_mode: string;
+            enabled?: null | boolean;
+            /** Format: int64 */
+            low_balance_threshold_micro_usd?: null | number;
+            /** Format: int64 */
+            monthly_token_quota?: null | number;
+            notes?: null | string;
+        };
         CreateTenant: {
             name: string;
             allowed_regions: string[];
@@ -4298,6 +4887,10 @@ export interface components {
             price: components["schemas"]["Price"];
             /** Format: int64 */
             answer_timeout_seconds?: null | number;
+            enabled?: null | boolean;
+            headers?: null | {
+                [key: string]: string;
+            };
         };
         EvaluationCase: {
             id: string;
@@ -4733,9 +5326,139 @@ export interface components {
             updated_at: string;
             etag: string;
         };
+        ProviderAccountDetail: {
+            account: components["schemas"]["ProviderAccountSummary"];
+            deployments: components["schemas"]["ProviderDeploymentView"][];
+            history: components["schemas"]["ProviderCreditEntry"][];
+        };
+        ProviderAccountSummary: {
+            id: string;
+            name: string;
+            provider: string;
+            credential_ref: null | string;
+            billing_mode: string;
+            enabled: boolean;
+            /** Format: int64 */
+            low_balance_threshold_micro_usd: null | number;
+            /** Format: int64 */
+            monthly_token_quota: null | number;
+            /** Format: int64 */
+            funded_micro_usd: number;
+            /** Format: int64 */
+            ledger_spent_micro_usd: number;
+            /** Format: int64 */
+            remaining_micro_usd: number;
+            /** Format: int64 */
+            external_remaining_micro_usd: null | number;
+            /** Format: int64 */
+            external_limit_micro_usd: null | number;
+            /** Format: date-time */
+            external_synced_at: null | string;
+            /** Format: int64 */
+            month_tokens: number;
+            /** Format: int64 */
+            cached_tokens: number;
+            /** Format: int32 */
+            deployments_count: number;
+            live_status: string;
+            /** Format: int64 */
+            remaining_requests: null | number;
+            /** Format: int64 */
+            limit_requests: null | number;
+            /** Format: int64 */
+            remaining_tokens: null | number;
+            /** Format: int64 */
+            limit_tokens: null | number;
+            reset_requests: null | string;
+            reset_tokens: null | string;
+            /** Format: date-time */
+            last_seen_at: null | string;
+            notes: null | string;
+            /** Format: int64 */
+            row_version: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ProviderAliasView: {
+            name: string;
+            strategy: string;
+            deployments: components["schemas"]["ProviderDeploymentView"][];
+        };
+        ProviderCreditEntry: {
+            id: string;
+            account_id: string;
+            entry_type: string;
+            /** Format: int64 */
+            amount_micro_usd: number;
+            note: null | string;
+            author_issuer: string;
+            author_subject: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ProviderDeploymentView: {
+            id: string;
+            provider: string;
+            upstream_model: string;
+            region: string;
+            retention: string;
+            /** Format: int32 */
+            priority: number;
+            enabled: boolean;
+            /** Format: int64 */
+            input_micro_usd_per_mtok: number;
+            /** Format: int64 */
+            output_micro_usd_per_mtok: number;
+            live_status: string;
+            /** Format: int64 */
+            remaining_requests: null | number;
+            /** Format: int64 */
+            remaining_tokens: null | number;
+            account_id: null | string;
+            account_name: null | string;
+            /** Format: int64 */
+            remaining_micro_usd: null | number;
+        };
+        ProviderOverview: {
+            /** Format: int64 */
+            policy_version: null | number;
+            draft_etag: string;
+            summary: components["schemas"]["ProviderOverviewSummary"];
+            accounts: components["schemas"]["ProviderAccountSummary"][];
+            unlinked_credential_refs: string[];
+            aliases: components["schemas"]["ProviderAliasView"][];
+        };
+        ProviderOverviewSummary: {
+            /** Format: int32 */
+            usable_deployments: number;
+            /** Format: int32 */
+            total_deployments: number;
+            /** Format: int32 */
+            needs_attention: number;
+            /** Format: int32 */
+            out_of_funds: number;
+            /** Format: int32 */
+            rate_limited: number;
+            /** Format: int32 */
+            paused: number;
+            /** Format: int64 */
+            total_remaining_micro_usd: number;
+            /** Format: int64 */
+            month_tokens_used: number;
+            /** Format: double */
+            free_tokens_share_percent: number;
+            /** Format: int32 */
+            gateways_reporting: number;
+        };
         Publish: {
             /** Format: int64 */
             current_version: null | number;
+        };
+        RecordProviderCredit: {
+            entry_type: string;
+            /** Format: int64 */
+            amount_micro_usd: number;
+            note?: null | string;
         };
         RequestView: {
             request_id: string;
@@ -4757,6 +5480,17 @@ export interface components {
             overlap_hours?: null | number;
             /** Format: date-time */
             expires_at?: null | string;
+        };
+        RotatePriority: {
+            id: string;
+            /** Format: int32 */
+            priority: number;
+        };
+        RotateProvider: {
+            alias?: null | string;
+            priorities?: null | components["schemas"]["RotatePriority"][];
+            deployment_id?: null | string;
+            enabled?: null | boolean;
         };
         RoutingChange: {
             kind: string;
@@ -4783,6 +5517,13 @@ export interface components {
         };
         /** @enum {unknown} */
         Status: "active" | "disabled";
+        SyncProviderBalance: {
+            /** Format: int64 */
+            remaining_micro_usd: number;
+            /** Format: int64 */
+            limit_micro_usd?: null | number;
+            source?: null | string;
+        };
         /** @enum {unknown} */
         TenantRole: "tenant_viewer" | "tenant_admin";
         TenantView: {
@@ -4827,6 +5568,16 @@ export interface components {
         UpdatePrompt: {
             description?: null | string;
             owner?: null | string;
+        };
+        UpdateProviderAccount: {
+            name?: null | string;
+            billing_mode?: null | string;
+            enabled?: null | boolean;
+            /** Format: int64 */
+            low_balance_threshold_micro_usd?: null | number;
+            /** Format: int64 */
+            monthly_token_quota?: null | number;
+            notes?: null | string;
         };
         UpdateTenant: {
             name?: null | string;

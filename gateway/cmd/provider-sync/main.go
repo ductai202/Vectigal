@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -78,7 +79,7 @@ func readSecret(envName, filePath, label string) (string, error) {
 		return v, nil
 	}
 	if filePath != "" {
-		raw, err := os.ReadFile(filePath)
+		raw, err := os.ReadFile(filePath) //nolint:gosec // path is an explicit CLI flag provided by the operator
 		if err != nil {
 			return "", fmt.Errorf("cannot read %s file", label)
 		}
@@ -122,7 +123,7 @@ func syncBalance(cfg config) error {
 		return err
 	}
 	url := strings.TrimRight(cfg.controlPlane, "/") + "/admin/v1/providers/" + cfg.accountID + "/balance"
-	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
@@ -141,7 +142,7 @@ func syncBalance(cfg config) error {
 }
 
 func fetchOpenRouterBalance(client *http.Client, baseURL, apiKey string) (balancePayload, error) {
-	req, err := http.NewRequest(http.MethodGet, strings.TrimRight(baseURL, "/")+"/api/v1/auth/key", nil)
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, strings.TrimRight(baseURL, "/")+"/api/v1/auth/key", nil)
 	if err != nil {
 		return balancePayload{}, err
 	}
@@ -185,7 +186,7 @@ func fetchOpenRouterBalance(client *http.Client, baseURL, apiKey string) (balanc
 }
 
 func fetchDeepSeekBalance(client *http.Client, baseURL, apiKey string) (balancePayload, error) {
-	req, err := http.NewRequest(http.MethodGet, strings.TrimRight(baseURL, "/")+"/user/balance", nil)
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, strings.TrimRight(baseURL, "/")+"/user/balance", nil)
 	if err != nil {
 		return balancePayload{}, err
 	}

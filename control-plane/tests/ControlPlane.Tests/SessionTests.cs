@@ -190,6 +190,8 @@ public sealed class SessionTests(PostgresServer server)
     [InlineData("DELETE", "/admin/v1/tenants/ten_x/members/mem_x")]
     [InlineData("POST", "/admin/v1/tenants/ten_x/projects/prj_x/evaluations")]
     [InlineData("GET", "/admin/v1/tenants/ten_x/projects/prj_x/evaluations")]
+    [InlineData("GET", "/admin/v1/providers/overview")]
+    [InlineData("POST", "/admin/v1/providers")]
     [InlineData("POST", "/signout")]
     public async Task The_cookie_counts_only_with_the_header(string method, string path)
     {
@@ -402,6 +404,7 @@ public sealed class SessionTests(PostgresServer server)
             "/tenants/ten_1/projects/prj_1/evaluations/evl_1",
             "/tenants/ten_1/projects/prj_1/evaluations/evl_1/compare/evl_2",
             "/routing",
+            "/providers",
             "/audit",
         })
         {

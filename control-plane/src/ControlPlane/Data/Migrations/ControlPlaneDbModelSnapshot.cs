@@ -735,6 +735,144 @@ namespace Tollgate.ControlPlane.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.ProviderAccount", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BillingMode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("billing_mode");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CredentialRef")
+                        .HasColumnType("text")
+                        .HasColumnName("credential_ref");
+
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("enabled");
+
+                    b.Property<long?>("ExternalLimitMicroUsd")
+                        .HasColumnType("bigint")
+                        .HasColumnName("external_limit_micro_usd");
+
+                    b.Property<long?>("ExternalRemainingMicroUsd")
+                        .HasColumnType("bigint")
+                        .HasColumnName("external_remaining_micro_usd");
+
+                    b.Property<DateTimeOffset?>("ExternalSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("external_synced_at");
+
+                    b.Property<long?>("LowBalanceThresholdMicroUsd")
+                        .HasColumnType("bigint")
+                        .HasColumnName("low_balance_threshold_micro_usd");
+
+                    b.Property<long?>("MonthlyTokenQuota")
+                        .HasColumnType("bigint")
+                        .HasColumnName("monthly_token_quota");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("row_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialRef")
+                        .IsUnique()
+                        .HasFilter("credential_ref IS NOT NULL AND credential_ref <> ''");
+
+                    b.ToTable("provider_accounts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_provider_accounts_billing_mode", "billing_mode IN ('tracked_ledger', 'free', 'external_synced')");
+
+                            t.HasCheckConstraint("ck_provider_accounts_external", "(external_remaining_micro_usd IS NULL OR external_remaining_micro_usd >= 0) AND (external_limit_micro_usd IS NULL OR external_limit_micro_usd >= 0)");
+
+                            t.HasCheckConstraint("ck_provider_accounts_provider", "provider IN ('fake', 'openai', 'anthropic', 'openai_compatible', 'openrouter', 'gemini')");
+
+                            t.HasCheckConstraint("ck_provider_accounts_thresholds", "(low_balance_threshold_micro_usd IS NULL OR low_balance_threshold_micro_usd >= 0) AND (monthly_token_quota IS NULL OR monthly_token_quota >= 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.ProviderAccountCredit", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccountId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("account_id");
+
+                    b.Property<long>("AmountMicroUsd")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_micro_usd");
+
+                    b.Property<string>("AuthorIssuer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("author_issuer");
+
+                    b.Property<string>("AuthorSubject")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("author_subject");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("entry_type");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("note");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId", "CreatedAt", "Id")
+                        .IsDescending(false, true, true);
+
+                    b.ToTable("provider_account_credits", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_provider_account_credits_type", "entry_type IN ('top_up', 'adjustment', 'balance_synced')");
+                        });
+                });
+
             modelBuilder.Entity("Tollgate.ControlPlane.Data.RoutingDraft", b =>
                 {
                     b.Property<string>("Id")
@@ -1127,6 +1265,15 @@ namespace Tollgate.ControlPlane.Data.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "PromptId")
                         .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tollgate.ControlPlane.Data.ProviderAccountCredit", b =>
+                {
+                    b.HasOne("Tollgate.ControlPlane.Data.ProviderAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

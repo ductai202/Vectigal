@@ -10,7 +10,8 @@ namespace Tollgate.ControlPlane.Snapshots;
 /// <summary>Everything a snapshot is made from, read at one moment.</summary>
 public sealed record SnapshotInput(long Version, DateTimeOffset ChangedAt, RoutingDocument Routing,
     IReadOnlyList<Tenant> Tenants, IReadOnlyList<Project> Projects, IReadOnlyList<ApiKey> Keys, IReadOnlyList<Limit> Limits,
-    IReadOnlyList<Prompt>? Prompts = null, IReadOnlyList<PromptVersion>? PromptVersions = null, IReadOnlyList<PromptRollout>? PromptRollouts = null);
+    IReadOnlyList<Prompt>? Prompts = null, IReadOnlyList<PromptVersion>? PromptVersions = null, IReadOnlyList<PromptRollout>? PromptRollouts = null,
+    IReadOnlyList<ProviderAccount>? ProviderAccounts = null);
 
 /// <summary>The document of contracts/snapshot/snapshot.schema.json.</summary>
 public sealed record Snapshot(int SchemaVersion, long Version, DateTimeOffset IssuedAt, IReadOnlyList<SnapshotKey> Keys,
@@ -84,10 +85,25 @@ public static class SnapshotCompiler
             select new SnapshotLimit(SnakeCase.From(limit.ScopeType.ToString()), limit.ScopeId, limit.Rpm, limit.Burst, limit.Tpm,
                 limit.Concurrency, limit.MonthlyBudgetMicroUsd);
 
+        var disabledRefs = input.ProviderAccounts is { Count: > 0 } accounts
+            ? accounts.Where(a => !a.Enabled && !string.IsNullOrEmpty(a.CredentialRef))
+                .Select(a => a.CredentialRef!)
+                .ToHashSet(StringComparer.Ordinal)
+            : [];
+        var deployments = input.Routing.Deployments.Select(d =>
+        {
+            var disabledByAccount = !string.IsNullOrEmpty(d.CredentialRef) && disabledRefs.Contains(d.CredentialRef);
+            var enabled = disabledByAccount ? (bool?)false : d.Enabled == true ? null : d.Enabled;
+            var headers = d.Headers is { Count: > 0 } ? d.Headers : null;
+            return enabled == d.Enabled && ReferenceEquals(headers, d.Headers)
+                ? d
+                : d with { Enabled = enabled, Headers = headers };
+        }).ToList();
+
         var prompts = CompilePrompts(input, tenants, projects);
         return new Snapshot(1, input.Version, input.ChangedAt, keys, [.. limits],
             [.. tenants.Values.OrderBy(t => t.Id).Select(t => new SnapshotTenant(t.Id, t.AllowedRegions, t.AllowedRetention))],
-            input.Routing.Aliases, input.Routing.Deployments, prompts.Count == 0 ? null : prompts);
+            input.Routing.Aliases, deployments, prompts.Count == 0 ? null : prompts);
     }
 
     private static List<SnapshotPrompt> CompilePrompts(SnapshotInput input, Dictionary<string, Tenant> tenants, HashSet<(string TenantId, string Id)> projects)

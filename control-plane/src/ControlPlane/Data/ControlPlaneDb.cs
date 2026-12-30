@@ -27,6 +27,8 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
     public DbSet<PromptVersion> PromptVersions => Set<PromptVersion>();
     public DbSet<PromptRollout> PromptRollouts => Set<PromptRollout>();
     public DbSet<Evaluation> Evaluations => Set<Evaluation>();
+    public DbSet<ProviderAccount> ProviderAccounts => Set<ProviderAccount>();
+    public DbSet<ProviderAccountCredit> ProviderAccountCredits => Set<ProviderAccountCredit>();
 
     /// <summary>True after a save that changed something a snapshot is made from.</summary>
     public bool PolicyChanged { get; private set; }
@@ -102,6 +104,24 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
         await Database.ExecuteSqlAsync($"SELECT set_config('app.ledger', 'on', true)", cancel);
         await SaveChangesAsync(cancel);
         await Database.ExecuteSqlAsync($"SELECT set_config('app.ledger', '', true)", cancel);
+    }
+
+    /// <summary>
+    /// Temporarily enables <c>app.ledger</c> for reading aggregate usage per deployment across tenants,
+    /// then clears it immediately.
+    /// </summary>
+    public async Task<T> ReadLedgerAggregateAsync<T>(Func<Task<T>> query, CancellationToken cancel)
+    {
+        RequireTransaction();
+        await Database.ExecuteSqlAsync($"SELECT set_config('app.ledger', 'on', true)", cancel);
+        try
+        {
+            return await query();
+        }
+        finally
+        {
+            await Database.ExecuteSqlAsync($"SELECT set_config('app.ledger', '', true)", cancel);
+        }
     }
 
     /// <summary>Takes a lock that ends with the transaction. False if someone else has it.</summary>
@@ -352,6 +372,36 @@ public sealed class ControlPlaneDb(DbContextOptions<ControlPlaneDb> options) : D
             e.HasOne<Prompt>().WithMany().HasForeignKey(x => new { x.TenantId, x.PromptId })
                 .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(x => x.TenantId == tenantId);
+        });
+
+        modelBuilder.Entity<ProviderAccount>(e =>
+        {
+            e.ToTable("provider_accounts", t =>
+            {
+                t.HasCheckConstraint("ck_provider_accounts_provider",
+                    "provider IN ('fake', 'openai', 'anthropic', 'openai_compatible', 'openrouter', 'gemini')");
+                t.HasCheckConstraint("ck_provider_accounts_billing_mode",
+                    "billing_mode IN ('tracked_ledger', 'free', 'external_synced')");
+                t.HasCheckConstraint("ck_provider_accounts_thresholds",
+                    "(low_balance_threshold_micro_usd IS NULL OR low_balance_threshold_micro_usd >= 0) AND (monthly_token_quota IS NULL OR monthly_token_quota >= 0)");
+                t.HasCheckConstraint("ck_provider_accounts_external",
+                    "(external_remaining_micro_usd IS NULL OR external_remaining_micro_usd >= 0) AND (external_limit_micro_usd IS NULL OR external_limit_micro_usd >= 0)");
+            });
+            e.Property(x => x.Name).HasMaxLength(128);
+            e.Property(x => x.Notes).HasMaxLength(500);
+            e.Property(x => x.Enabled).HasDefaultValue(true);
+            e.HasIndex(x => x.CredentialRef).IsUnique().HasFilter("credential_ref IS NOT NULL AND credential_ref <> ''");
+        });
+        modelBuilder.Entity<ProviderAccountCredit>(e =>
+        {
+            e.ToTable("provider_account_credits", t =>
+            {
+                t.HasCheckConstraint("ck_provider_account_credits_type",
+                    "entry_type IN ('top_up', 'adjustment', 'balance_synced')");
+            });
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.HasIndex(x => new { x.AccountId, x.CreatedAt, x.Id }).IsDescending(false, true, true);
+            e.HasOne<ProviderAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
         });
 
         foreach (var entity in modelBuilder.Model.GetEntityTypes())

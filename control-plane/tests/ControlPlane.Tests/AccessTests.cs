@@ -103,6 +103,13 @@ public sealed class AccessTests(PostgresServer server)
         ["GET /routing/versions/{version}"] = ("platform", null),
         ["GET /routing/versions/{version}/changes"] = ("platform", null),
         ["POST /routing/versions/{version}/rollback"] = ("platform", null),
+        ["GET /providers/overview"] = ("platform", null),
+        ["GET /providers/{id}"] = ("platform", null),
+        ["POST /providers"] = ("platform", null),
+        ["PATCH /providers/{id}"] = ("platform", null),
+        ["POST /providers/{id}/credits"] = ("platform", null),
+        ["POST /providers/{id}/balance"] = ("platform", null),
+        ["POST /providers/rotate"] = ("platform", null),
     };
 
     public static TheoryData<string> AllOperations => new(Operations.Keys);
@@ -140,6 +147,70 @@ public sealed class AccessTests(PostgresServer server)
             return await client.SendAsync(method, path, publish, seen.ETag);
         }
         return await client.SendAsync(method, path);
+    }
+
+    private async Task<Reply> CallProviders(Client client, string method, string path)
+    {
+        var platform = server.Api.As(ControlPlaneApi.Platform);
+        if (path == "/providers/overview")
+        {
+            return await client.SendAsync(method, path);
+        }
+        if (path == "/providers/rotate")
+        {
+            var depId = "d_" + Guid.NewGuid().ToString("N")[..12];
+            var draft = await platform.GetAsync("/routing/draft");
+            await platform.SendAsync("PUT", "/routing/draft", new
+            {
+                deployments = new[]
+                {
+                    new
+                    {
+                        id = depId,
+                        provider = "openai",
+                        region = "eu",
+                        base_url = "https://api.openai.com",
+                        upstream_model = "m",
+                        credential_ref = "openai",
+                        retention = "zero",
+                        context_tokens = 1000,
+                        capabilities = Array.Empty<string>(),
+                        price = new { input_micro_usd_per_mtok = 1, output_micro_usd_per_mtok = 1 },
+                    },
+                },
+                aliases = Array.Empty<object>(),
+            }, draft.ETag);
+            var etag = (await platform.GetAsync("/routing/draft")).ETag;
+            return await client.SendAsync(method, path, new { deployment_id = depId, enabled = false }, etag);
+        }
+        if (method == "POST" && path == "/providers")
+        {
+            return await client.SendAsync(method, path, new
+            {
+                name = World.Unique("Provider"),
+                provider = "openai",
+                credential_ref = "cred_" + Guid.NewGuid().ToString("N")[..12],
+                billing_mode = "tracked_ledger",
+            });
+        }
+        var created = await platform.PostAsync("/providers", new
+        {
+            name = World.Unique("Provider"),
+            provider = "openai",
+            credential_ref = "cred_" + Guid.NewGuid().ToString("N")[..12],
+            billing_mode = "tracked_ledger",
+        });
+        Assert.True(created.Status == HttpStatusCode.Created, created.Text);
+        var resolved = path.Replace("{id}", created["id"], StringComparison.Ordinal);
+        return (method, path) switch
+        {
+            ("PATCH", _) => await client.SendAsync(method, resolved, new { name = World.Unique("Updated") }, created.ETag),
+            ("POST", var p) when p.EndsWith("/credits", StringComparison.Ordinal) =>
+                await client.SendAsync(method, resolved, new { entry_type = "top_up", amount_micro_usd = 1000 }),
+            ("POST", var p) when p.EndsWith("/balance", StringComparison.Ordinal) =>
+                await client.SendAsync(method, resolved, new { remaining_micro_usd = 1000 }),
+            _ => await client.SendAsync(method, resolved),
+        };
     }
 
     private static object RandomRouting() => new
@@ -184,6 +255,10 @@ public sealed class AccessTests(PostgresServer server)
         if (pattern.StartsWith("/routing", StringComparison.Ordinal))
         {
             return await CallRouting(client, method, pattern);
+        }
+        if (pattern.StartsWith("/providers", StringComparison.Ordinal))
+        {
+            return await CallProviders(client, method, pattern);
         }
         var path = pattern.Replace("{tenant}", tenant.Tenant, StringComparison.Ordinal)
             .Replace("{project}", inner.Project, StringComparison.Ordinal)

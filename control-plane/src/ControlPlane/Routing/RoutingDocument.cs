@@ -26,6 +26,14 @@ public sealed record Deployment(string Id, string Provider, string Region, strin
     /// <summary>The longest time for one attempt without streaming. Without it, only the time limit of the whole request counts.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] // a gateway of v0.1.0 refuses the field
     public long? AnswerTimeoutSeconds { get; init; }
+
+    /// <summary>When false, the gateway skips this deployment for new requests. Omitted when null to stay compatible with v0.1.0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Enabled { get; init; }
+
+    /// <summary>Optional provider-specific headers (e.g. HTTP-Referer, X-Title). Omitted when null to stay compatible with v0.1.0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? Headers { get; init; }
 }
 
 /// <summary>In micro-USD per million tokens. The server sets the version when it publishes.</summary>

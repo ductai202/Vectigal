@@ -224,7 +224,7 @@ public sealed class StartupTests(PostgresServer server)
                 Assert.True(operation["security"]?.AsArray().Count == 1, name);
                 var ifMatch = operation["parameters"]?.AsArray().Any(p => (string?)p!["name"] == "If-Match" && (bool?)p["required"] == true) ?? false;
                 var edits = method is "put" or "patch";
-                Assert.True(ifMatch == (edits || path.EndsWith("/publish", StringComparison.Ordinal)), name);
+                Assert.True(ifMatch == (edits || path.EndsWith("/publish", StringComparison.Ordinal) || path.EndsWith("/providers/rotate", StringComparison.Ordinal)), name);
                 Assert.True(!edits || responses["200"]!["headers"]?["ETag"] is not null, name);
             }
         }

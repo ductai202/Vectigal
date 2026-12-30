@@ -20,7 +20,7 @@ GATEWAY = pathlib.Path(__file__).resolve().parents[2] / "gateway"
 
 CHAT, UPSTREAM = "internal/server/chat.go", "internal/server/upstream.go"
 EXCHANGE, SERVER = "internal/server/exchange.go", "internal/server/server.go"
-OPENAI, ANTHROPIC, MAIN = "internal/provider/openai.go", "internal/provider/anthropic.go", "cmd/gateway/main.go"
+OPENAI, OPENAI_COMPAT, ANTHROPIC, MAIN = "internal/provider/openai.go", "internal/provider/openai_compat.go", "internal/provider/anthropic.go", "cmd/gateway/main.go"
 STORE, POLLER = "internal/policy/store.go", "internal/distribution/poller.go"
 ADMIT, CLOSE, ADMISSION = "internal/admission/admit.lua", "internal/admission/close.lua", "internal/admission/admission.go"
 RESERVE, RESPONSE = "internal/server/reserve.go", "internal/api/response.go"
@@ -35,7 +35,7 @@ POLICY, REQUEST, SSE = "internal/policy/policy.go", "internal/api/request.go", "
 MUTATIONS = {
     "done-after-error": ("INV-06", EXCHANGE, r'string(body) + "\n\n"', r'string(body) + "\n\ndata: [DONE]\n\n"'),
     "silent-interruption": ("INV-06", ATTEMPTS, "outcome: outcomePartial, err: errInterrupted()}", "outcome: outcomePartial}"),
-    "ignore-missing-finish": ("INV-06", OPENAI, "if !s.finished {", "if false {"),
+    "ignore-missing-finish": ("INV-06", OPENAI_COMPAT, "if !s.finished {", "if false {"),
     "truncated-event-is-eof": ("FS-01", SSE, "err = io.ErrUnexpectedEOF", "err = io.EOF"),
     "accept-expired-key": ("INV-03", POLICY, "!now.Before(*key.ExpiresAt)", "false"),
     "accept-any-secret": ("INV-03", POLICY, "subtle.ConstantTimeCompare(actual[:], expected) != 1 || key == nil", "subtle.ConstantTimeCompare(actual[:], expected) > 1 || key == nil"),
@@ -167,10 +167,10 @@ MUTATIONS = {
     "no-drain": ("FS-21", SERVER, "err := s.public.Shutdown(drain)", "s.endLife()\n\terr := s.public.Shutdown(drain)"),
     "leak-provider-text": ("T-10", CHAT, "failed := refusal(resp, at)\n\t\tex.waitedSince(started)\n\t\treturn failed", "raw, _ := io.ReadAll(resp.Body)\n\t\treturn broken(errProvider(string(raw), false))"),
     "wrong-policy-version": ("INV-13", EXCHANGE, 'slog.Int64("policy_version", ex.snapshot.Version)', 'slog.Int64("policy_version", 0)'),
-    "http-for-real-provider": ("T-05", POLICY, '(u.Scheme != "http" || d.Provider != "fake")', 'u.Scheme != "http"'),
-    "claim-impossible": ("INV-11", POLICY, "if slices.Contains(cannot, c) {", "if false && slices.Contains(cannot, c) {"),
+    "http-for-real-provider": ("T-05", POLICY, '(u.Scheme != "http" || !spec.allowHTTPLocal)', 'u.Scheme != "http"'),
+    "claim-impossible": ("INV-11", POLICY, "if slices.Contains(spec.disallowed, c) {", "if false && slices.Contains(spec.disallowed, c) {"),
     "credential-path": ("INV-10", POLICY, "!credentialName.MatchString(d.CredentialRef)", 'd.CredentialRef == ""'),
-    "http-not-allowed-here": ("T-05", POLICY, 'case u.Scheme != "https" && !options.AllowInsecureFake:', "case false:"),
+    "http-not-allowed-here": ("T-05", POLICY, 'case u.Scheme != "https" && d.Provider == "fake" && !options.AllowInsecureFake:', "case false:"),
     "call-blocked-model": ("T-05", POLICY, "\treturn d.Blocked\n", '\treturn ""\n'),
     "call-without-secret": ("fail closed", ATTEMPTS, "ex.server.credentials(at.deployment.CredentialRef); err != nil {", "ex.server.credentials(at.deployment.CredentialRef); err != nil && false {"),
     "never-expires": ("INV-09", STORE, "case age > ServeFor:", "case false:"),
@@ -193,7 +193,7 @@ MUTATIONS = {
     "profiles-always": ("off by default", MAIN, 'if address == "" {\n\t\treturn func() {}, nil', "if false {\n\t\treturn func() {}, nil"),
     "start-without-secret": ("fail closed", MAIN, 'if secret == "" || ', "if "),
     "log-credential": ("INV-10", UPSTREAM, "at.adapter.Authorize(req.Header, at.credential)", 'at.adapter.Authorize(req.Header, at.credential)\n\t\ts.logger.Info("call", "credential", at.credential)'),
-    "ignore-openai-error": ("INV-06", OPENAI, "if chunk.Error != nil && chunk.Error.Kind() != 'n' {", "if false {"),
+    "ignore-openai-error": ("INV-06", OPENAI_COMPAT, "if chunk.Error != nil && chunk.Error.Kind() != 'n' {", "if false {"),
     "retry-out-of-funds": ("fail closed", CHAT, "failed.hopeless = said.OutOfFunds ||", "failed.hopeless ="),
     "ignore-anthropic-error": ("INV-06", ANTHROPIC, "return nil, false, &ReportedError{reported.Error.kind()}", "return nil, false, nil"),
     "accept-any-stop-reason": ("INV-06", ANTHROPIC, 'return "", errUnfinished', 'return "stop", nil'),

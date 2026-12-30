@@ -181,6 +181,9 @@ public sealed class AccessTests(PostgresServer server)
                 aliases = Array.Empty<object>(),
             }, draft.ETag);
             var etag = (await platform.GetAsync("/routing/draft")).ETag;
+            var seen = await platform.GetAsync("/routing/draft/changes");
+            var published = await platform.SendAsync("POST", "/routing/draft/publish", new { current_version = seen.Json.GetProperty("current_version") }, seen.ETag);
+            Assert.True(published.Status == HttpStatusCode.Created, published.Text);
             return await client.SendAsync(method, path, new { deployment_id = depId, enabled = false }, etag);
         }
         if (method == "POST" && path == "/providers")

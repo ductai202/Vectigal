@@ -289,9 +289,12 @@ test('the platform adds a provider account, records a top-up, and reads its cred
   await expect(page.getByTestId('providers-facts')).toBeVisible();
   await page.getByTestId('add-provider').click();
   await page.getByTestId('preset-openrouter').click();
+  await expect(page.getByTestId('add-name')).toHaveValue('OpenRouter Free Pool');
   await page.getByTestId('add-name').fill('OpenRouter Test Pool');
+  await expect(page.getByTestId('add-name')).toHaveValue('OpenRouter Test Pool');
   await page.getByTestId('add-billing').selectOption('tracked_ledger');
   await page.getByTestId('add-credential-ref').fill('openrouter_test');
+  await expect(page.getByTestId('add-credential-ref')).toHaveValue('openrouter_test');
   await page.getByTestId('add-submit').click();
   await expect(page.getByRole('dialog')).toContainText('Provider account created');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();

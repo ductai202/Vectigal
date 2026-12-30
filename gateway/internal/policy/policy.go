@@ -24,21 +24,75 @@ var capabilities = []string{
 	"json_object", "json_schema", "reasoning_effort", "mid_conversation_system",
 }
 
+// providerSpec describes the contract rules for one provider type.
+// Must stay aligned with contracts/providers/providers.json.
+type providerSpec struct {
+	allowPath          bool
+	allowHTTPLocal     bool
+	credentialRequired bool
+	disallowed         []string
+	allowedHeaders     []string
+}
+
+var providers = map[string]providerSpec{
+	"fake": {
+		allowPath:          false,
+		allowHTTPLocal:     true,
+		credentialRequired: false,
+	},
+	"openai": {
+		allowPath:          false,
+		allowHTTPLocal:     false,
+		credentialRequired: true,
+	},
+	"anthropic": {
+		allowPath:          false,
+		allowHTTPLocal:     false,
+		credentialRequired: true,
+		disallowed:         []string{"temperature", "top_p", "seed", "frequency_penalty", "presence_penalty", "json_object"},
+	},
+	"openai_compatible": {
+		allowPath:          true,
+		allowHTTPLocal:     true,
+		credentialRequired: false,
+		allowedHeaders:     []string{"HTTP-Referer", "X-Title"},
+	},
+	"openrouter": {
+		allowPath:          true,
+		allowHTTPLocal:     false,
+		credentialRequired: true,
+		allowedHeaders:     []string{"HTTP-Referer", "X-Title"},
+	},
+	"gemini": {
+		allowPath:          true,
+		allowHTTPLocal:     false,
+		credentialRequired: true,
+		disallowed:         []string{"frequency_penalty", "presence_penalty", "parallel_tool_calls", "strict_tools", "reasoning_effort", "mid_conversation_system"},
+	},
+}
+
 // impossible lists what a provider's API cannot do with any model.
 var impossible = map[string][]string{
-	"openai":    nil,
-	"anthropic": {"temperature", "top_p", "seed", "frequency_penalty", "presence_penalty", "json_object"},
-	"fake":      nil,
+	"fake":              nil,
+	"openai":            nil,
+	"anthropic":         {"temperature", "top_p", "seed", "frequency_penalty", "presence_penalty", "json_object"},
+	"openai_compatible": nil,
+	"openrouter":        nil,
+	"gemini":            {"frequency_penalty", "presence_penalty", "parallel_tool_calls", "strict_tools", "reasoning_effort", "mid_conversation_system"},
 }
+
+// safePathPrefix accepts 1 to 8 clean path segments without trailing slashes.
+var safePathPrefix = regexp.MustCompile(`^(/[A-Za-z0-9._-]+){1,8}$`)
 
 // credentialName keeps a reference from reaching outside the secrets directory.
 var credentialName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 
 // Options are gateway-local settings that a snapshot cannot change.
 type Options struct {
-	AllowedHosts      []string // exact host or host:port
-	AllowInsecureFake bool     // permits http for the fake provider only
-	EnforceLimits     bool     // the gateway has counters. Without them, limits are refused
+	AllowedHosts       []string // exact host or host:port
+	AllowInsecureFake  bool     // permits http for the fake provider only
+	AllowInsecureLocal bool     // permits http for openai_compatible local providers
+	EnforceLimits      bool     // the gateway has counters. Without them, limits are refused
 }
 
 // Snapshot is one complete policy version. It is read-only after Parse.
@@ -111,16 +165,18 @@ type Target struct {
 
 // Deployment is one upstream model in one region.
 type Deployment struct {
-	ID            string   `json:"id"`
-	Provider      string   `json:"provider"`
-	Region        string   `json:"region"`
-	BaseURL       string   `json:"base_url"`
-	UpstreamModel string   `json:"upstream_model"`
-	CredentialRef string   `json:"credential_ref"`
-	Retention     string   `json:"retention"`
-	ContextTokens int64    `json:"context_tokens"`
-	Capabilities  []string `json:"capabilities"`
-	Price         Price    `json:"price"`
+	ID            string            `json:"id"`
+	Provider      string            `json:"provider"`
+	Region        string            `json:"region"`
+	BaseURL       string            `json:"base_url"`
+	UpstreamModel string            `json:"upstream_model"`
+	CredentialRef string            `json:"credential_ref"`
+	Retention     string            `json:"retention"`
+	ContextTokens int64             `json:"context_tokens"`
+	Capabilities  []string          `json:"capabilities"`
+	Price         Price             `json:"price"`
+	Enabled       *bool             `json:"enabled"`
+	Headers       map[string]string `json:"headers"`
 	// AnswerTimeoutSeconds limits one attempt without streaming. Nil for no limit of its own.
 	AnswerTimeoutSeconds *int64 `json:"answer_timeout_seconds"`
 
@@ -220,8 +276,21 @@ func (d *Deployment) Supports(capability string) bool {
 	return slices.Contains(d.Capabilities, capability)
 }
 
+// IsEnabled reports whether traffic is allowed to this deployment.
+// An absent enabled field defaults to true.
+func (d *Deployment) IsEnabled() bool { return d.Enabled == nil || *d.Enabled }
+
 // NeedsCredential reports whether calls must carry a provider secret.
-func (d *Deployment) NeedsCredential() bool { return d.Provider != "fake" }
+func (d *Deployment) NeedsCredential() bool {
+	spec, ok := providers[d.Provider]
+	if !ok {
+		return true
+	}
+	if spec.credentialRequired {
+		return true
+	}
+	return d.Provider == "openai_compatible" && d.CredentialRef != ""
+}
 
 // Unusable says why this gateway cannot call the deployment at this moment, or
 // returns an empty text.
@@ -336,7 +405,7 @@ func index[T any](kind string, items []T, name func(*T) string) (map[string]*T, 
 }
 
 func (d *Deployment) validate(options Options) error {
-	cannot, known := impossible[d.Provider]
+	spec, known := providers[d.Provider]
 	if !known {
 		return fmt.Errorf("provider %q has no adapter in this version of the gateway", d.Provider)
 	}
@@ -350,8 +419,20 @@ func (d *Deployment) validate(options Options) error {
 		if !slices.Contains(capabilities, c) {
 			return fmt.Errorf("unknown capability %q", c)
 		}
-		if slices.Contains(cannot, c) {
+		if slices.Contains(spec.disallowed, c) {
 			return fmt.Errorf("provider %q does not offer capability %q", d.Provider, c)
+		}
+	}
+	for name, val := range d.Headers {
+		if !slices.Contains(spec.allowedHeaders, name) {
+			return fmt.Errorf("header %q is not allowed for provider %q", name, d.Provider)
+		}
+		maxLen := 256
+		if name == "X-Title" {
+			maxLen = 128
+		}
+		if len(val) == 0 || len(val) > maxLen || strings.ContainsFunc(val, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+			return fmt.Errorf("header %q has an invalid value", name)
 		}
 	}
 	p := d.Price
@@ -363,16 +444,29 @@ func (d *Deployment) validate(options Options) error {
 		return errors.New("answer_timeout_seconds must be from 1 to 600")
 	}
 	u, err := url.Parse(d.BaseURL)
-	if err != nil || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
-		return errors.New("base_url must be only a scheme and host")
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return errors.New("base_url must not contain userinfo, query, or fragment")
 	}
-	if u.Scheme != "https" && (u.Scheme != "http" || d.Provider != "fake") {
+	if !spec.allowPath {
+		if u.Path != "" || u.RawPath != "" {
+			return errors.New("base_url must be only a scheme and host")
+		}
+	} else if u.Path != "" || u.RawPath != "" {
+		if u.RawPath != "" || strings.Contains(u.Path, "%") || !safePathPrefix.MatchString(u.Path) || slices.Contains(strings.Split(u.Path, "/"), "..") {
+			return errors.New("base_url path prefix is not allowed")
+		}
+	}
+	if u.Scheme != "https" && (u.Scheme != "http" || !spec.allowHTTPLocal) {
 		return errors.New("base_url must use https")
 	}
-	// These two depend on this gateway. One model must not hold back the rest of
+	// These depend on this gateway. One model must not hold back the rest of
 	// the policy, which may contain a revocation.
 	switch {
-	case u.Scheme != "https" && !options.AllowInsecureFake:
+	case !d.IsEnabled():
+		d.Blocked = "deployment is paused"
+	case u.Scheme != "https" && d.Provider == "fake" && !options.AllowInsecureFake:
+		d.Blocked = "base_url must use https on this gateway"
+	case u.Scheme != "https" && d.Provider == "openai_compatible" && !options.AllowInsecureLocal:
 		d.Blocked = "base_url must use https on this gateway"
 	case !slices.Contains(options.AllowedHosts, u.Host):
 		d.Blocked = fmt.Sprintf("host %q is not on the gateway allowlist", u.Host)

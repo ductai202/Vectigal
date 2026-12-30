@@ -1,0 +1,113 @@
+{
+  "description": "Shared provider catalog and validation vectors tested by both the Go gateway and the .NET control plane.",
+  "providers": [
+    {
+      "name": "fake",
+      "allow_path": false,
+      "allow_http_local": true,
+      "credential_required": false,
+      "disallowed_capabilities": [],
+      "allowed_headers": []
+    },
+    {
+      "name": "openai",
+      "allow_path": false,
+      "allow_http_local": false,
+      "credential_required": true,
+      "disallowed_capabilities": [],
+      "allowed_headers": []
+    },
+    {
+      "name": "anthropic",
+      "allow_path": false,
+      "allow_http_local": false,
+      "credential_required": true,
+      "disallowed_capabilities": [
+        "temperature",
+        "top_p",
+        "seed",
+        "frequency_penalty",
+        "presence_penalty",
+        "json_object"
+      ],
+      "allowed_headers": []
+    },
+    {
+      "name": "openai_compatible",
+      "allow_path": true,
+      "allow_http_local": true,
+      "credential_required": false,
+      "disallowed_capabilities": [],
+      "allowed_headers": [
+        "HTTP-Referer",
+        "X-Title"
+      ]
+    },
+    {
+      "name": "openrouter",
+      "allow_path": true,
+      "allow_http_local": false,
+      "credential_required": true,
+      "disallowed_capabilities": [],
+      "allowed_headers": [
+        "HTTP-Referer",
+        "X-Title"
+      ]
+    },
+    {
+      "name": "gemini",
+      "allow_path": true,
+      "allow_http_local": false,
+      "credential_required": true,
+      "disallowed_capabilities": [
+        "frequency_penalty",
+        "presence_penalty",
+        "parallel_tool_calls",
+        "strict_tools",
+        "reasoning_effort",
+        "mid_conversation_system"
+      ],
+      "allowed_headers": []
+    }
+  ],
+  "url_cases": {
+    "valid": [
+      { "provider": "openai", "base_url": "https://api.openai.com" },
+      { "provider": "anthropic", "base_url": "https://api.anthropic.com" },
+      { "provider": "fake", "base_url": "http://127.0.0.1:9090" },
+      { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1" },
+      { "provider": "openai_compatible", "base_url": "https://api.groq.com/openai/v1" },
+      { "provider": "openai_compatible", "base_url": "https://api.deepseek.com/v1" },
+      { "provider": "openai_compatible", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai" },
+      { "provider": "openai_compatible", "base_url": "http://127.0.0.1:11434/v1" },
+      { "provider": "gemini", "base_url": "https://generativelanguage.googleapis.com/v1beta" },
+      { "provider": "gemini", "base_url": "https://generativelanguage.googleapis.com" }
+    ],
+    "invalid": [
+      { "provider": "openai", "base_url": "https://api.openai.com/v1", "reason": "host-only provider rejects path" },
+      { "provider": "anthropic", "base_url": "https://api.anthropic.com/v1", "reason": "host-only provider rejects path" },
+      { "provider": "openrouter", "base_url": "http://openrouter.ai/api/v1", "reason": "cloud provider rejects plain http" },
+      { "provider": "gemini", "base_url": "http://generativelanguage.googleapis.com/v1beta", "reason": "gemini rejects plain http" },
+      { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1/", "reason": "trailing slash rejected" },
+      { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1/../../admin", "reason": "dot-dot traversal rejected" },
+      { "provider": "openrouter", "base_url": "https://openrouter.ai/api%2fv1", "reason": "percent-encoding rejected" },
+      { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1?x=1", "reason": "query string rejected" },
+      { "provider": "openrouter", "base_url": "https://openrouter.ai/api/v1#frag", "reason": "fragment rejected" },
+      { "provider": "openai_compatible", "base_url": "https://user:pass@api.example.com/v1", "reason": "userinfo rejected" },
+      { "provider": "openai_compatible", "base_url": "https://api.example.com/a/b/c/d/e/f/g/h/i", "reason": "more than 8 path segments rejected" }
+    ]
+  },
+  "header_cases": {
+    "valid": [
+      { "provider": "openrouter", "headers": { "HTTP-Referer": "https://app.example.com", "X-Title": "Vectigal" } },
+      { "provider": "openai_compatible", "headers": { "X-Title": "Vectigal Dev" } }
+    ],
+    "invalid": [
+      { "provider": "openai", "headers": { "X-Title": "Vectigal" }, "reason": "openai does not allow extra headers" },
+      { "provider": "openrouter", "headers": { "Authorization": "Bearer sk-leak" }, "reason": "auth header forbidden" },
+      { "provider": "openrouter", "headers": { "Cookie": "a=b" }, "reason": "cookie header forbidden" },
+      { "provider": "openrouter", "headers": { "Host": "evil.example.com" }, "reason": "host header forbidden" },
+      { "provider": "openrouter", "headers": { "X-Title": "bad\r\nX-Evil: 1" }, "reason": "CRLF forbidden" }
+    ]
+  }
+}

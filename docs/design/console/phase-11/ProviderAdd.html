@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Add provider — Vectigal</title>
+<link rel="stylesheet" href="../phase-8/console.css">
+<style>
+  .dialog { --brand: var(--platform); --brand-dark: var(--platform-dark); --brand-text: var(--platform-text); }
+  .presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .preset { padding: 12px 14px; border: 1px solid var(--field); border-radius: 6px; background: var(--card); text-align: left; font: 600 14px/20px var(--font); color: var(--ink); text-decoration: none; display: block; }
+  .preset.active { border: 2px solid var(--brand); box-shadow: inset 4px 0 var(--brand); }
+  .preset small { display: block; font-weight: 400; color: var(--ink-quiet); font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 14px; }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
+  .checks input { width: 18px; height: 18px; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="app platform">
+  <div class="sign"><div>
+    <div class="name">Vectigal</div>
+    <div class="who"><b>All tenants</b>Platform administrator</div>
+    <nav aria-label="Main">
+      <a href="#">Tenants</a>
+      <a href="#" aria-current="page">Providers</a>
+      <a href="#">Models and routing</a>
+      <a href="#">Policy versions</a>
+      <a href="#">Request lookup</a>
+      <a href="#">Audit log</a>
+    </nav>
+    <div class="foot">admin@vectigal.example</div>
+  </div></div>
+  <main><div class="road"><h1>Providers and models</h1></div></main>
+</div>
+
+<div class="dialog-back">
+  <div class="dialog" style="width:min(760px, calc(100vw - 24px))">
+    <div>
+      <h1>Add provider &amp; model</h1>
+      <p class="quiet small">Pick a preset to pre-fill the endpoint and protocol, or use Custom OpenAI-compatible for any vendor.</p>
+    </div>
+
+    <div class="presets">
+      <a class="preset active" href="#">OpenRouter<small>Free (:free) &amp; paid</small></a>
+      <a class="preset" href="#">Groq<small>Fast inference / free</small></a>
+      <a class="preset" href="#">DeepSeek<small>Low-cost reasoning</small></a>
+      <a class="preset" href="#">Google Gemini<small>Native + cached</small></a>
+      <a class="preset" href="#">Ollama / vLLM<small>Local HTTP ($0)</small></a>
+      <a class="preset" href="#">Custom OpenAI<small>Any compatible URL</small></a>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Account name</label>
+        <input value="OpenRouter Free Pool">
+      </div>
+      <div>
+        <label>Provider protocol</label>
+        <select><option selected>openrouter (OpenAI-compatible + 402)</option><option>openai_compatible</option><option>gemini</option></select>
+      </div>
+      <div>
+        <label>Base URL (host must be on gateway allowlist)</label>
+        <input class="mono" value="https://openrouter.ai/api/v1">
+      </div>
+      <div>
+        <label>Upstream model ID</label>
+        <input class="mono" value="meta-llama/llama-3.3-70b-instruct:free">
+      </div>
+      <div>
+        <label>Credential file name on gateway</label>
+        <input class="mono" value="openrouter_free">
+        <p class="quiet small" style="margin-top:4px">Secret file name only — never paste an API key here.</p>
+      </div>
+      <div>
+        <label>Pricing (micro-USD per 1M tokens)</label>
+        <div class="row" style="gap:10px">
+          <input value="0" style="width:110px">
+          <input value="0" style="width:110px">
+          <span class="tag go">Free model ($0)</span>
+        </div>
+      </div>
+      <div>
+        <label>Attach to alias</label>
+        <select><option selected>chat-cheap — Priority 1 (primary)</option><option>chat-cheap — Backup (Priority 4)</option><option>Do not attach yet</option></select>
+      </div>
+      <div>
+        <label>Region &amp; retention</label>
+        <div class="row" style="gap:8px">
+          <input value="us" style="width:100px">
+          <select style="width:130px"><option selected>zero</option><option>30d</option></select>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <span class="label">Declared capabilities</span>
+      <div class="checks">
+        <label><input type="checkbox" checked> tools</label>
+        <label><input type="checkbox" checked> temperature</label>
+        <label><input type="checkbox" checked> top_p</label>
+        <label><input type="checkbox" checked> json_object</label>
+        <label><input type="checkbox"> json_schema</label>
+        <label><input type="checkbox"> strict_tools</label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <a class="btn" href="#">Cancel</a>
+      <a class="btn" href="#">Save to draft</a>
+      <a class="btn main" href="#">Review &amp; publish</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

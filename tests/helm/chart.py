@@ -214,9 +214,17 @@ def uses_a_digest_when_there_is_one():
     assert any(i.endswith("tollgate-gateway@" + digest) for i in images), images
 
 
+def allows_insecure_local_only_if_asked():
+    default_env = {e["name"]: e.get("value") for e in named(objects(GOOD), "Deployment", "gateway")["template"]["spec"]["containers"][0]["env"]}
+    assert "TOLLGATE_ALLOW_INSECURE_LOCAL" not in default_env, default_env
+    enabled_env = {e["name"]: e.get("value") for e in named(objects(changed("gateway", "allowInsecureLocal", to=True)), "Deployment", "gateway")["template"]["spec"]["containers"][0]["env"]}
+    assert enabled_env.get("TOLLGATE_ALLOW_INSECURE_LOCAL") == "true", enabled_env
+
+
 if __name__ == "__main__":
     for test in (refuses_what_is_missing_or_unknown, locks_every_container, keeps_secrets_apart, runs_the_migration_first, replaces_pods_one_by_one,
-                 starts_more_gateways_only_if_asked, limits_who_talks_to_whom, has_a_console_only_if_asked, uses_a_digest_when_there_is_one):
+                 starts_more_gateways_only_if_asked, limits_who_talks_to_whom, has_a_console_only_if_asked, uses_a_digest_when_there_is_one,
+                 allows_insecure_local_only_if_asked):
         test()
         print("ok  ", test.__name__.replace("_", " "))
     lint = subprocess.run(["helm", "lint", "--strict", str(CHART), "--values", "-"], input=json.dumps(GOOD), capture_output=True, text=True, encoding="utf-8")

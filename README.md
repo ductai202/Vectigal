@@ -132,7 +132,7 @@ Three ideas carry the design:
 2. **Check and reserve in one step.** One script in Redis checks all limits and reserves the money, so gateways cannot pass a limit together ([ADR-0003](docs/adr/0003-admission-and-ledger.md)).
 3. **An unknown cost is never free.** If nobody knows whether a provider did the work, the full estimate is charged until somebody corrects it.
 
-All 26 decisions, with their advantages and trade-offs, are in the [ADRs](docs/adr/README.md).
+All 27 decisions, with their advantages and trade-offs, are in the [ADRs](docs/adr/README.md).
 
 ## Known limitations
 
@@ -156,7 +156,7 @@ The design documents list more: [limits and ledger](docs/architecture/limits-and
 | If you want to | Read |
 | --- | --- |
 | Understand the system | [Requirements](docs/PRD.md), [architecture](docs/architecture/README.md), [data model](docs/architecture/data-model.md), [decisions](docs/adr/README.md) |
-| Use it | [Step by step](docs/guides/using-tollgate.md) |
+| Use it | [Step by step](docs/guides/using-tollgate.md), [configuring providers](docs/guides/providers.md) |
 | Call the gateway | [API contract](docs/architecture/api-contract.md), [OpenAPI](contracts/openapi/gateway.v1.yaml) |
 | Install and operate it | [Deployment](deploy/README.md), [runbooks](docs/runbooks/README.md), [incident reports](docs/incidents/README.md) |
 | Judge if it is safe and correct | [Threat model](docs/security/threat-model.md), [invariants](docs/architecture/invariants-and-failures.md), [the test of each failure](docs/architecture/failure-tests.md) |
@@ -196,6 +196,7 @@ The evidence says what was run, with which result, and what it does not show.
 | 9 | Kubernetes, signed releases, and a demo | Done, released as [v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0) |
 | 8 | Web console, prompt registry, and evaluation | Done, released as [v0.2.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.2.0) |
 | 10 | Correct costs, tests with real providers, article and demo | Done, released in [v0.2.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.2.0) |
+| 11 | Multi-provider engine (OpenRouter, Groq, DeepSeek, Gemini, Ollama/vLLM) & Providers console | In progress (`v0.4.0`) |
 
 Phase 9 came before Phase 8 [on purpose](docs/ROADMAP.md#changes-proposed-to-the-original-plan). What is still open in each phase is in the [progress table](docs/ROADMAP.md#progress).
 

@@ -19,6 +19,7 @@ erDiagram
     POLICY_VERSIONS ||..o{ USAGE_ENTRIES : "named in"
     API_KEYS ||..o{ USAGE_ENTRIES : "named in"
     PROMPTS ||..o{ USAGE_ENTRIES : "named in"
+    PROVIDER_ACCOUNTS ||--o{ PROVIDER_ACCOUNT_CREDITS : "tracks"
     TENANTS ||..o{ AUDIT_EVENTS : "named in"
 ```
 
@@ -94,6 +95,15 @@ All three prompt tables have forced row-level security with `tenant_isolation` (
 | `evaluations` | `id`, `tenant_id`, `project_id`, `test_set_name`, `test_set_sha256`, `model`, `prompt_id`, `prompt_environment`, `prompt_version`, `repeat`, `incomplete`, `stop_reason`, `total_cases`, `passed_cases`, `failed_cases`, `error_cases`, `total_requests`, `median_latency_ms`, `started_at`, `finished_at`, `uploader_issuer`, `uploader_subject`, `created_at`, `results` | `PK (id)`, `FK (tenant_id, project_id)` to `projects`, `ck_evaluations_counts` (`total_cases >= 1` and non-negative counts/latency), `ck_evaluations_repeat` (`repeat >= 1`), `ck_evaluations_sha256` (`^[0-9a-f]{64}$`). Indexed by `(tenant_id, project_id, created_at DESC, id DESC)` and `(tenant_id, project_id, test_set_sha256)`. Append-only: `tollgate_app` has `SELECT` and `INSERT` only |
 
 `evaluations` has forced row-level security with `tenant_isolation` (`tenant_id = NULLIF(current_setting('app.tenant_id', true), '')`). `results` (`jsonb`) stores per-case and per-run scores, check kinds, latencies, and `request_id`s only — never questions, variable values, or answers. Cost is never stored in `evaluations`; it is summed live from `usage_entries` for `(tenant_id, project_id)` on read.
+
+### Provider accounts (Phase 11)
+
+| Table | Key columns | Constraints |
+| --- | --- | --- |
+| `provider_accounts` | `id`, `name`, `provider`, `credential_ref`, `billing_mode`, `enabled`, `low_balance_threshold_micro_usd`, `monthly_token_quota`, `external_remaining_micro_usd`, `external_limit_micro_usd`, `external_synced_at`, `notes`, `row_version`, `created_at`, `updated_at` | `PK (id)`, unique partial index on `credential_ref` when non-empty. `provider IN ('fake', 'openai', 'anthropic', 'openai_compatible', 'openrouter', 'gemini')`, `billing_mode IN ('tracked_ledger', 'free', 'external_synced')`, non-negative thresholds/balances. Zero secrets stored |
+| `provider_account_credits` | `id`, `account_id`, `entry_type`, `amount_micro_usd`, `note`, `author_issuer`, `author_subject`, `created_at` | `PK (id)`, `FK (account_id)` to `provider_accounts` (`ON DELETE RESTRICT`). `entry_type IN ('top_up', 'adjustment', 'balance_synced')`. Indexed by `(account_id, created_at DESC, id DESC)`. Append-only: `tollgate_app` has `SELECT` and `INSERT` only |
+
+Both tables are platform-scoped with forced row-level security (`platform` policy using `app.platform = 'on'`, plus `compiler_read` on `provider_accounts` for snapshot compilation via `app.compiler = 'on'`). `provider_accounts` stores metadata and externally synced balance snapshots only—never provider API keys.
 
 ## Rules
 

@@ -1,6 +1,6 @@
 # Gateway (data plane)
 
-Go service on the LLM request path. An alias can lead to several deployments at OpenAI, Anthropic, or the scripted fake provider. The gateway chooses one for each request, and another one if that fails before the first output.
+Go service on the LLM request path. An alias can lead to several deployments across OpenAI, Anthropic, OpenRouter, Google Gemini, OpenAI-compatible services (such as Groq, DeepSeek, Ollama, or vLLM), or the scripted fake provider. The gateway chooses one for each request, and another one if that fails before the first output. See [Configuring Providers](../docs/guides/providers.md) for setup examples.
 
 ## Run
 
@@ -51,6 +51,7 @@ All options are listed in [`internal/fakeprovider/provider.go`](internal/fakepro
 | `TOLLGATE_ALLOW_INSECURE_REDIS` | `false` | Allows `redis://`, without TLS. Only for a private network |
 | `TOLLGATE_PROVIDER_HOSTS` | None | Hosts the gateway may call, separated by commas |
 | `TOLLGATE_ALLOW_INSECURE_FAKE` | `false` | Allows HTTP to the fake provider |
+| `TOLLGATE_ALLOW_INSECURE_LOCAL` | `false` | Allows plain `http://` only for `openai_compatible` deployments whose hosts are explicitly in `TOLLGATE_PROVIDER_HOSTS` (e.g. local Ollama/vLLM) |
 | `TOLLGATE_CREDENTIALS_DIR` | None | Directory with one file per `credential_ref`. Required for a real provider. Read for each call, so a secret can be added or replaced at any time |
 | `TOLLGATE_LISTEN` | `:8080` | Public API |
 | `TOLLGATE_OPS_LISTEN` | `:8081` | `/livez`, `/readyz`, and `/policy`. Keep it internal |

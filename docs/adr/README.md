@@ -34,6 +34,7 @@ Every ADR has Advantages, Trade-offs, and Implementation sections. Accepted ADRs
 | [0024](0024-console-sign-in.md) | Keep the console's session on the server, and no tokens anywhere | Accepted |
 | [0025](0025-prompt-registry.md) | Let the gateway build messages from a prompt ID | Accepted |
 | [0026](0026-evaluation.md) | Evaluate through the gateway with a tool, and store only scores | Accepted |
+| [0027](0027-extensible-providers.md) | Extensible providers without provider SDKs | Accepted |
 
 ## Backlog
 

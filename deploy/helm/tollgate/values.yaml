@@ -14,6 +14,8 @@ gateway:
   egressPorts: []
   # Allows plain HTTP to the fake provider. Only for tests
   allowFakeProvider: false
+  # Enables plain http:// only for openai_compatible deployments whose hosts are explicitly in gateway.providerHosts (for local Ollama/vLLM)
+  allowInsecureLocal: false
   redis: {} # url: rediss://host:port
   resources: # 1,000 streams at the same time needed 250 MiB, see docs/benchmarks
     requests: { cpu: 250m, memory: 128Mi }

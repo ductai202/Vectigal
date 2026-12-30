@@ -1,47 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Applications call the gateways. The gateways call the model providers, check limits in Redis, and get their policy from the control plane, which stores everything in PostgreSQL.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Applications call the Vectigal gateways. The gateways route across OpenAI, Anthropic, OpenRouter, Gemini, and OpenAI-compatible providers, check limits and report live health in Redis, and fetch policy from the control plane, which stores policy, ledger, provider accounts, credits, and audit logs in PostgreSQL.">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#475569"/></marker>
     <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0f766e"/></marker>
     <style>
-      .t{font-size:20px;font-weight:600;fill:#0f172a}.s{font-size:15px;fill:#475569}.l{font-size:14px;fill:#475569}.k{font-size:14px;fill:#0f766e;font-weight:600}
-      .w{fill:none;stroke:#475569;stroke-width:1.8}.h{fill:none;stroke:#0f766e;stroke-width:3}.b{fill:#fff;stroke:#cbd5e1;stroke-width:1.5}.m{text-anchor:middle}
+      .t{font-size:19px;font-weight:600;fill:#0f172a}.p{font-size:16px;font-weight:600;fill:#0f172a}.s{font-size:14px;fill:#475569}.ps{font-size:12px;fill:#64748b}.l{font-size:13px;fill:#475569}.k{font-size:13.5px;fill:#0f766e;font-weight:600}
+      .w{fill:none;stroke:#475569;stroke-width:1.8}.h{fill:none;stroke:#0f766e;stroke-width:2.8}.b{fill:#fff;stroke:#cbd5e1;stroke-width:1.5}.m{text-anchor:middle}
     </style>
   </defs>
   <rect width="1200" height="620" rx="16" fill="#f8fafc"/>
-  <rect x="290" y="40" width="620" height="540" rx="14" fill="#eef2f6" stroke="#cbd5e1"/>
-  <text x="312" y="70" class="s" font-weight="600">Tollgate</text>
+  <rect x="275" y="34" width="600" height="552" rx="14" fill="#eef2f6" stroke="#cbd5e1"/>
+  <text x="298" y="64" class="s" font-weight="600">Vectigal</text>
 
-  <rect x="40" y="115" width="190" height="100" rx="10" class="b"/>
-  <text x="135" y="157" class="t m">Applications</text><text x="135" y="183" class="s m">OpenAI chat format</text>
+  <rect x="34" y="112" width="186" height="100" rx="10" class="b"/>
+  <text x="127" y="155" class="t m">Applications</text>
+  <text x="127" y="180" class="s m">OpenAI chat format</text>
 
-  <rect x="346" y="101" width="508" height="130" rx="10" fill="#ccfbf1" stroke="#5eead4"/>
-  <rect x="338" y="93" width="508" height="130" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
-  <text x="592" y="129" class="t m">Gateways</text><text x="592" y="153" class="s m">Go, no state, as many as needed</text>
-  <text x="592" y="190" class="k m">Check key  ·  Reserve money  ·  Choose model  ·  Stream answer</text>
+  <rect x="323" y="96" width="510" height="132" rx="10" fill="#ccfbf1" stroke="#5eead4"/>
+  <rect x="315" y="88" width="510" height="132" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <text x="570" y="124" class="t m">Gateways</text>
+  <text x="570" y="148" class="s m">Go, stateless replicas · Provider registry &amp; adapters</text>
+  <text x="570" y="186" class="k m">Check key · Reserve money · Route &amp; failover · Stream</text>
 
-  <rect x="970" y="85" width="190" height="60" rx="10" class="b"/><text x="1065" y="121" class="t m">OpenAI</text>
-  <rect x="970" y="180" width="190" height="60" rx="10" class="b"/><text x="1065" y="216" class="t m">Anthropic</text>
+  <rect x="936" y="42" width="230" height="52" rx="9" class="b"/>
+  <text x="1051" y="66" class="p m">OpenAI &amp; Anthropic</text>
+  <text x="1051" y="84" class="ps m">Direct HTTPS APIs</text>
 
-  <rect x="338" y="310" width="210" height="90" rx="10" class="b"/>
-  <text x="443" y="349" class="t m">Redis</text><text x="443" y="375" class="s m">Limits and budgets</text>
+  <rect x="936" y="106" width="230" height="52" rx="9" class="b"/>
+  <text x="1051" y="130" class="p m">OpenRouter</text>
+  <text x="1051" y="148" class="ps m">Paid &amp; free models · HTTP 402</text>
 
-  <rect x="636" y="310" width="210" height="90" rx="10" class="b"/>
-  <text x="741" y="349" class="t m">Control plane</text><text x="741" y="375" class="s m">.NET, Admin API</text>
+  <rect x="936" y="170" width="230" height="52" rx="9" class="b"/>
+  <text x="1051" y="194" class="p m">Gemini</text>
+  <text x="1051" y="212" class="ps m">Native Google adapter</text>
 
-  <rect x="636" y="470" width="210" height="90" rx="10" class="b"/>
-  <text x="741" y="509" class="t m">PostgreSQL</text><text x="741" y="535" class="s m">Policy, ledger, audit</text>
+  <rect x="936" y="234" width="230" height="52" rx="9" class="b"/>
+  <text x="1051" y="258" class="p m">OpenAI-compatible</text>
+  <text x="1051" y="276" class="ps m">DeepSeek · Groq · vLLM · Ollama</text>
 
-  <rect x="970" y="310" width="190" height="90" rx="10" class="b"/>
-  <text x="1065" y="349" class="t m">Administrators</text><text x="1065" y="375" class="s m">Sign in with OIDC</text>
+  <rect x="315" y="308" width="222" height="92" rx="10" class="b"/>
+  <text x="426" y="347" class="t m">Redis</text>
+  <text x="426" y="373" class="s m">Limits, budgets &amp; live health</text>
 
-  <path class="h" d="M230 165H334" marker-end="url(#g)"/>
-  <path class="h" d="M854 150C910 150 910 115 966 115" marker-end="url(#g)"/>
-  <path class="h" d="M854 175C910 175 910 210 966 210" marker-end="url(#g)"/>
-  <path class="w" d="M443 231V306" marker-end="url(#a)"/><text x="455" y="275" class="l">Every request</text>
-  <path class="w" d="M741 231V306" marker-end="url(#a)"/><text x="753" y="275" class="l">Policy, every 5 s</text>
-  <path class="w" d="M636 355H552" marker-end="url(#a)" marker-start="url(#a)"/><text x="594" y="343" class="l m">Usage</text>
-  <path class="w" d="M741 400V466" marker-end="url(#a)"/>
-  <path class="w" d="M970 355H850" marker-end="url(#a)"/>
-  <path class="h" d="M338 500H388" marker-end="url(#g)"/><text x="400" y="505" class="l">Path of a request</text>
-  <path class="w" d="M338 530H388" marker-end="url(#a)"/><text x="400" y="535" class="l">Around it</text>
+  <rect x="603" y="308" width="222" height="92" rx="10" class="b"/>
+  <text x="714" y="347" class="t m">Control plane</text>
+  <text x="714" y="373" class="s m">.NET Admin API &amp; Console</text>
+
+  <rect x="603" y="470" width="222" height="92" rx="10" class="b"/>
+  <text x="714" y="509" class="t m">PostgreSQL</text>
+  <text x="714" y="535" class="s m">Policy, ledger, credits, audit</text>
+
+  <rect x="936" y="308" width="230" height="92" rx="10" class="b"/>
+  <text x="1051" y="347" class="t m">Administrators</text>
+  <text x="1051" y="373" class="s m">Web console · OIDC sign-in</text>
+
+  <path class="h" d="M220 162H311" marker-end="url(#g)"/>
+  <path class="h" d="M833 130C885 130 885 68 932 68" marker-end="url(#g)"/>
+  <path class="h" d="M833 145C885 145 885 132 932 132" marker-end="url(#g)"/>
+  <path class="h" d="M833 163C885 163 885 196 932 196" marker-end="url(#g)"/>
+  <path class="h" d="M833 178C885 178 885 260 932 260" marker-end="url(#g)"/>
+
+  <path class="w" d="M426 228V304" marker-end="url(#a)"/>
+  <text x="438" y="262" class="l">Every request</text>
+  <text x="438" y="280" class="ps">+ async health</text>
+
+  <path class="w" d="M714 228V304" marker-end="url(#a)"/>
+  <text x="726" y="271" class="l">Policy, every 5 s</text>
+
+  <path class="w" d="M603 354H541" marker-end="url(#a)" marker-start="url(#a)"/>
+  <text x="572" y="335" class="l m">Usage</text>
+  <text x="572" y="376" class="ps m">Health</text>
+
+  <path class="w" d="M714 400V466" marker-end="url(#a)"/>
+  <path class="w" d="M936 354H829" marker-end="url(#a)"/>
+
+  <path class="h" d="M315 504H365" marker-end="url(#g)"/><text x="377" y="509" class="l">Path of a request</text>
+  <path class="w" d="M315 534H365" marker-end="url(#a)"/><text x="377" y="539" class="l">Around it</text>
 </svg>

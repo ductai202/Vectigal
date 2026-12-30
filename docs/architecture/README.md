@@ -5,7 +5,7 @@
 
 Related: [API contract](api-contract.md) · [Data model](data-model.md) · [Invariants and failures](invariants-and-failures.md) · [Threat model](../security/threat-model.md) · [ADRs](../adr/README.md)
 
-This page is the overview that was approved first. Everything in it is built. Of the console, sign-in, projects, keys, and the other screens of the Admin API are. Prompts and evaluation are not. The details, and what changed since, are in the design of each part: [control plane](control-plane.md), [limits and ledger](limits-and-ledger.md), [routing](routing-and-resilience.md), [telemetry, faults, and load](observability-and-load.md), and [Kubernetes](kubernetes.md).
+This page is the overview that was approved first. Everything in it is built, including the web console (projects, keys, limits, usage, providers, routing, prompts, and evaluations). The details, and what changed since, are in the design of each part: [control plane](control-plane.md), [limits and ledger](limits-and-ledger.md), [routing](routing-and-resilience.md), [telemetry, faults, and load](observability-and-load.md), [Kubernetes](kubernetes.md), and [extensible providers](../adr/0027-extensible-providers.md).
 
 ## System context (C4 level 1)
 
@@ -14,17 +14,21 @@ flowchart LR
     app["Application or agent<br/>(OpenAI-compatible client)"]
     admin["Tenant or platform administrator"]
     oncall["On-call engineer"]
-    tollgate["<b>Tollgate AI</b><br/>Governs access, routing, cost,<br/>and failure handling for LLM calls"]
-    openai["OpenAI API"]
-    anthropic["Anthropic API"]
+    vectigal["<b>Vectigal</b><br/>Governs access, routing, cost,<br/>and failure handling for LLM calls"]
+    direct["OpenAI &amp; Anthropic APIs"]
+    openrouter["OpenRouter API<br/>(paid &amp; free models)"]
+    gemini["Gemini API<br/>(native adapter)"]
+    compat["OpenAI-compatible endpoints<br/>(DeepSeek, Groq, vLLM, Ollama)"]
     idp["OIDC identity provider"]
 
-    app -->|"Chat completions, SSE"| tollgate
-    admin -->|"Manages keys, policy, budgets"| tollgate
-    oncall -->|"Reads metrics and traces"| tollgate
-    tollgate -->|"HTTPS"| openai
-    tollgate -->|"HTTPS"| anthropic
-    tollgate -->|"Validates admin tokens"| idp
+    app -->|"Chat completions, SSE"| vectigal
+    admin -->|"Manages keys, providers, policy, budgets"| vectigal
+    oncall -->|"Reads metrics and traces"| vectigal
+    vectigal -->|"HTTPS"| direct
+    vectigal -->|"HTTPS"| openrouter
+    vectigal -->|"HTTPS"| gemini
+    vectigal -->|"HTTPS / local HTTP"| compat
+    vectigal -->|"Validates admin tokens"| idp
 ```
 
 ## Containers (C4 level 2)
@@ -33,26 +37,26 @@ flowchart LR
 flowchart TB
     client["Client"]
     admin["Administrator"]
-    providers["LLM providers"]
+    providers["Providers: OpenAI, Anthropic,<br/>OpenRouter, Gemini, OpenAI-compatible"]
 
-    subgraph tollgate["Tollgate AI"]
-        gw["<b>Gateway</b> (Go)<br/>Stateless replicas<br/>Auth, admission, routing,<br/>streaming, adapters"]
-        cp["<b>Control plane</b> (ASP.NET Core)<br/>Admin API, snapshot compiler,<br/>ledger consumer"]
-        console["<b>Console</b> (Angular)<br/>Administration"]
-        redis[("<b>Redis</b><br/>Limits, budget counters,<br/>revocations, usage stream")]
-        pg[("<b>PostgreSQL</b><br/>Configuration, ledger, audit")]
+    subgraph vectigal["Vectigal"]
+        gw["<b>Gateway</b> (Go)<br/>Stateless replicas<br/>Auth, admission, routing,<br/>streaming, provider registry"]
+        cp["<b>Control plane</b> (ASP.NET Core)<br/>Admin API, snapshot compiler,<br/>ledger consumer, provider health reader"]
+        console["<b>Console</b> (Angular)<br/>Tenants, providers, routing,<br/>prompts, evaluations"]
+        redis[("<b>Redis</b><br/>Limits, budget counters,<br/>revocations, usage stream,<br/>live provider health")]
+        pg[("<b>PostgreSQL</b><br/>Configuration, ledger, audit,<br/>provider accounts &amp; credits")]
         otel["<b>Prometheus, Jaeger, Grafana</b><br/>Metrics, traces, dashboards"]
     end
 
     client -->|"HTTPS, SSE"| gw
-    gw -->|"HTTPS"| providers
-    gw -->|"Atomic admission and settlement"| redis
+    gw -->|"HTTPS / local HTTP"| providers
+    gw -->|"Atomic admission, settlement &amp; async health"| redis
     gw -->|"Polls policy snapshot, off the request path"| cp
     admin --> console
     console -->|"HTTPS"| cp
     admin -->|"Admin API"| cp
     cp --> pg
-    cp -->|"Consumes usage stream, publishes revocations"| redis
+    cp -->|"Consumes usage, reads health, publishes revocations"| redis
     gw -->|"OTLP, off the request path"| otel
     cp -->|"OTLP"| otel
 ```

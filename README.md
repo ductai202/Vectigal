@@ -10,7 +10,7 @@
 
 [Quick start](#quick-start) · [How to use it](#how-to-use-it) · [Results](#results) · [Known limitations](#known-limitations) · [Documentation](#documentation) · [Roadmap](#roadmap)
 
-![Applications call the gateways. The gateways call OpenAI or Anthropic, check limits in Redis, and get their policy from the control plane, which stores everything in PostgreSQL](docs/architecture/images/overview.svg)
+![Applications call the Vectigal gateways. The gateways route across OpenAI, Anthropic, OpenRouter, Gemini, and OpenAI-compatible providers, check limits and report live health in Redis, and fetch policy from the control plane, which stores policy, ledger, provider accounts, credits, and audit logs in PostgreSQL](docs/architecture/images/overview.svg)
 
 > [!NOTE]
 > This is a portfolio project, not a product. It works and is tested, but it has only run on one laptop and in CI, and nobody has tested its security from outside. The web console covers most daily administration. A few tasks, and everything for scripts, use the Admin API.
@@ -21,7 +21,7 @@
 
 | | |
 | --- | --- |
-| **One API for several providers** | Applications use the chat completions of OpenAI, with streaming and tool calls. A model name can lead to OpenAI or Anthropic, and changes without a new version of the application |
+| **One API for several providers** | Applications use the chat completions of OpenAI, with streaming and tool calls. A model name can route to OpenAI, Anthropic, OpenRouter, Gemini, or any OpenAI-compatible endpoint (DeepSeek, Groq, vLLM, Ollama), and change without a new version of the application |
 | **Budgets that hold** | Money is reserved before each call and corrected after it. Limits for requests, tokens, and parallel calls are shared by all gateways |
 | **Fallback without mixed answers** | Another provider takes over only before the first word reaches the client. A provider that keeps failing is left alone for a while |
 | **No silent failure** | A stream that failed ends with an error. Without `[DONE]`, an answer is never complete, even if a gateway was killed |
@@ -124,7 +124,7 @@ Measured on one laptop, with a fake provider that answers at once. The [benchmar
 | [`contracts/`](contracts) | OpenAPI, JSON Schema | What both sides agree on. Go and .NET test the same files |
 | [`deploy/`](deploy) | Docker Compose, Helm | Local setups, the Kubernetes chart, dashboard, and alert rules |
 | [`tests/`](tests) | Python, k6 | Whole system, faults, Kubernetes, load, and tests of the tests |
-| [`console/`](console) | Angular 22 | Web console, in English and Vietnamese (projects, keys, limits, usage, routing, prompts, evaluations). The control plane serves it |
+| [`console/`](console) | Angular 22 | Web console, in English and Vietnamese (projects, keys, limits, usage, providers, routing, prompts, evaluations). The control plane serves it |
 
 Three ideas carry the design:
 
@@ -197,7 +197,7 @@ The evidence says what was run, with which result, and what it does not show.
 | 9 | Kubernetes, signed releases, and a demo | Done, released as [v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0) |
 | 8 | Web console, prompt registry, and evaluation | Done, released as [v0.2.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.2.0) |
 | 10 | Correct costs, tests with real providers, article and demo | Done, released in [v0.2.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.2.0) |
-| 11 | Multi-provider engine (OpenRouter, Groq, DeepSeek, Gemini, Ollama/vLLM) & Providers console | Done, releasing as [v0.4.0](https://github.com/ductai202/Vectigal/releases/tag/v0.4.0) |
+| 11 | Multi-provider engine (OpenRouter, Groq, DeepSeek, Gemini, Ollama/vLLM) & Providers console | Done, released as [v0.4.0](https://github.com/ductai202/Vectigal/releases/tag/v0.4.0) |
 
 Phase 9 came before Phase 8 [on purpose](docs/ROADMAP.md#changes-proposed-to-the-original-plan). What is still open in each phase is in the [progress table](docs/ROADMAP.md#progress).
 

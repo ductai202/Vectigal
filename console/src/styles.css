@@ -74,7 +74,8 @@ dialog {
   --brand-dark: var(--tenant-dark);
   --brand-text: var(--tenant-text);
 }
-.app.platform {
+.app.platform,
+.app.platform dialog {
   --brand: var(--platform);
   --brand-dark: var(--platform-dark);
   --brand-text: var(--platform-text);

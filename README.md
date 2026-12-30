@@ -179,6 +179,7 @@ The evidence says what was run, with which result, and what it does not show.
 | 9 | [Kubernetes](docs/architecture/kubernetes.md) | [9a](docs/guides/review/phase-9a.md), [9b](docs/guides/review/phase-9b.md), [9c](docs/guides/review/phase-9c.md) | [9a](docs/evidence/phase-9.md#phase-9a), [9b](docs/evidence/phase-9.md#phase-9b), [9c](docs/evidence/phase-9.md#phase-9c) |
 | 10 | [Correct costs](docs/architecture/correct-costs.md) | [10](docs/guides/review/phase-10.md) | [10](docs/evidence/phase-10.md) |
 | 8 | [Console and prompts](docs/architecture/console-and-prompts.md), [drawings](docs/design/console/README.md) | [8a](docs/guides/review/phase-8a.md), [8b](docs/guides/review/phase-8b.md), [8c](docs/guides/review/phase-8c.md), [8d](docs/guides/review/phase-8d.md) | [8a](docs/evidence/phase-8.md#phase-8a), [8b](docs/evidence/phase-8.md#phase-8b), [8c](docs/evidence/phase-8.md#phase-8c), [8d](docs/evidence/phase-8.md#phase-8d) |
+| 11 | [Extensible providers](docs/adr/0027-extensible-providers.md), [guide](docs/guides/providers.md) | | [11](docs/evidence/phase-11.md) |
 
 </details>
 
@@ -196,7 +197,7 @@ The evidence says what was run, with which result, and what it does not show.
 | 9 | Kubernetes, signed releases, and a demo | Done, released as [v0.1.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.1.0) |
 | 8 | Web console, prompt registry, and evaluation | Done, released as [v0.2.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.2.0) |
 | 10 | Correct costs, tests with real providers, article and demo | Done, released in [v0.2.0](https://github.com/ductai202/tollgate-ai/releases/tag/v0.2.0) |
-| 11 | Multi-provider engine (OpenRouter, Groq, DeepSeek, Gemini, Ollama/vLLM) & Providers console | In progress (`v0.4.0`) |
+| 11 | Multi-provider engine (OpenRouter, Groq, DeepSeek, Gemini, Ollama/vLLM) & Providers console | Done, releasing as [v0.4.0](https://github.com/ductai202/Vectigal/releases/tag/v0.4.0) |
 
 Phase 9 came before Phase 8 [on purpose](docs/ROADMAP.md#changes-proposed-to-the-original-plan). What is still open in each phase is in the [progress table](docs/ROADMAP.md#progress).
 
